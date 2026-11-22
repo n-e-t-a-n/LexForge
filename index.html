@@ -2514,7 +2514,8 @@
     // === Answering Mode ===
     // Setup, answering and results all live under ?answer=1. The sitting (answers, flags,
     // the chosen questions, time left) is saved in localStorage and never leaves the device.
-    const ans = { sitting: null, key: null, saveTimer: null, saveWarned: false };
+    const ans = { sitting: null, key: null, saveTimer: null, saveWarned: false,
+                  deadline: null, clockTimer: null, warned: false, lastClockSave: 0 };
 
     function getStorage() {
         try { return window.localStorage; } catch (e) { return null; }
@@ -2580,9 +2581,71 @@
             questions: pickQuestions(currentData, count, random), timeLimitMin, now: new Date(),
         });
         ans.saveWarned = false;
+        ans.warned = false;
         flushSave();
         renderQuestionScreen();
+        startClock();
         window.scrollTo(0, 0);
+    }
+
+    // The clock runs on real time from a deadline, so a background tab or a locked phone
+    // keeps counting. It stops only when the tab closes (time left is saved on pagehide)
+    // or the student leaves Answering Mode.
+    function syncRemaining() {
+        const s = ans.sitting;
+        if (!s || !s.timeLimitMs || s.finishedAt || ans.deadline == null) return;
+        s.remainingMs = Math.max(0, ans.deadline - Date.now());
+    }
+
+    function startClock() {
+        stopClock();
+        const s = ans.sitting;
+        if (!s || !s.timeLimitMs || s.finishedAt) return;
+        ans.deadline = Date.now() + s.remainingMs;
+        ans.lastClockSave = Date.now();
+        ans.clockTimer = setInterval(tickClock, 500);
+        tickClock();
+    }
+
+    function stopClock() {
+        if (ans.clockTimer) {
+            syncRemaining();
+            clearInterval(ans.clockTimer);
+        }
+        ans.clockTimer = null;
+        ans.deadline = null;
+    }
+
+    function paintClock() {
+        const s = ans.sitting;
+        const el = document.getElementById('ansClock');
+        if (!el || !s || !s.timeLimitMs) return;
+        el.textContent = formatClock(s.remainingMs) + ' left';
+        el.classList.toggle('is-low', s.remainingMs <= 300000);
+    }
+
+    function tickClock() {
+        const s = ans.sitting;
+        if (!s || ans.deadline == null) return;
+        syncRemaining();
+        paintClock();
+        if (s.remainingMs <= 0) {
+            stopClock();
+            // An open "Finish this sitting?" dialog is moot now; close it.
+            if (!document.getElementById('dialogOverlay').classList.contains('hidden')) {
+                document.getElementById('dialogCancel').click();
+            }
+            finishSitting(true);
+            return;
+        }
+        if (s.remainingMs <= 300000 && !ans.warned) {
+            ans.warned = true;
+            showToast('5 minutes left');
+        }
+        if (Date.now() - ans.lastClockSave >= 5000) {
+            ans.lastClockSave = Date.now();
+            flushSave();
+        }
     }
 
     function scheduleSave() {
@@ -2594,6 +2657,7 @@
         clearTimeout(ans.saveTimer);
         ans.saveTimer = null;
         if (!ans.sitting) return;
+        syncRemaining();
         if (!saveSitting(getStorage(), ans.sitting) && !ans.saveWarned) {
             ans.saveWarned = true;
             showToast("Couldn't save on this device. Your answers will be lost if you close this tab.", true);
@@ -2607,6 +2671,7 @@
 
     // Runs when Back (or the browser) leaves Answering Mode. Everything is saved, so no question.
     function leaveAnswering() {
+        stopClock();
         flushSave();
         if (ans.sitting && !ans.sitting.finishedAt) showToast('Sitting saved');
     }
@@ -2618,14 +2683,16 @@
             <div class="ans-card" id="ansResume">
                 <span class="q-tag">Answering Mode</span>
                 <h2 class="ans-title">You have a sitting in progress</h2>
-                <p class="ans-resume-line">${modeLabel(s.mode)} · ${sum.answered} of ${sum.total} answered</p>
+                <p class="ans-resume-line">${modeLabel(s.mode)} · ${sum.answered} of ${sum.total} answered${s.timeLimitMs ? ` · ${formatClock(s.remainingMs)} left` : ''}</p>
                 <div class="ans-nav">
                     <button type="button" class="btn-primary" id="ansContinue">Continue</button>
                     <button type="button" class="btn-secondary" id="ansRestart">Start over</button>
                 </div>
             </div>`;
         document.getElementById('ansContinue').addEventListener('click', () => {
+            ans.warned = false;
             renderQuestionScreen();
+            startClock();
             window.scrollTo(0, 0);
         });
         document.getElementById('ansRestart').addEventListener('click', async () => {
@@ -2721,6 +2788,7 @@
                 </div>
             </div>`;
 
+        paintClock();
         const strip = document.getElementById('ansStrip');
         const current = strip.querySelector('.is-current');
         if (current) strip.scrollLeft = current.offsetLeft - strip.clientWidth / 2 + current.offsetWidth / 2;
@@ -2804,6 +2872,8 @@
     function finishSitting(auto) {
         const s = ans.sitting;
         if (!s || s.finishedAt) return;
+        stopClock();
+        if (s.timeLimitMs) s.usedMs = s.timeLimitMs - (s.remainingMs ?? s.timeLimitMs);
         s.finishedAt = new Date().toISOString();
         flushSave();
         renderResults();
