@@ -632,6 +632,101 @@
         #ansCount { width: 90px; }
         #ansPool { color: var(--text-muted); }
 
+        .ans-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+        .ans-pos { font-weight: 800; color: var(--primary); }
+        .ans-flag {
+            margin-left: auto;
+            background: var(--card-bg);
+            border: 1px solid var(--scenario-border);
+            border-radius: 10px;
+            padding: 6px 14px;
+            font-weight: 700;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+        .ans-flag[aria-pressed="true"] { border-color: #e67e22; color: #e67e22; background: rgba(230, 126, 34, 0.08); }
+        .ans-clock { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text-muted); white-space: nowrap; }
+        .ans-clock:empty { display: none; }
+        .ans-clock.is-low { color: #c0392b; }
+        .ans-strip {
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            padding: 3px 3px 8px;
+            margin-bottom: 14px;
+            position: relative;
+            scrollbar-width: thin;
+        }
+        .ans-pill {
+            flex: none;
+            min-width: 36px;
+            height: 36px;
+            padding: 0 6px;
+            border-radius: 9px;
+            border: 1px solid var(--scenario-border);
+            background: var(--card-bg);
+            color: var(--text-muted);
+            font-weight: 700;
+            cursor: pointer;
+            position: relative;
+        }
+        .ans-pill.is-answered { background: var(--question-highlight); color: var(--primary); border-color: var(--accent); }
+        .ans-pill.is-submitted { box-shadow: inset 0 -3px 0 var(--answer-color); }
+        .ans-pill.is-current { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--primary); }
+        .ans-pill.is-flagged::after {
+            content: '';
+            position: absolute;
+            top: 3px;
+            right: 3px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #e67e22;
+        }
+        .ans-text, .ans-why {
+            width: 100%;
+            box-sizing: border-box;
+            border-radius: 12px;
+            border: 1px solid var(--scenario-border);
+            background: var(--card-bg);
+            color: var(--text-main);
+        }
+        .ans-text {
+            min-height: 220px;
+            resize: vertical;
+            font-family: var(--font-serif);
+            font-size: 1.05rem;
+            line-height: 1.6;
+            padding: 14px 16px;
+        }
+        .ans-why { padding: 10px 14px; font-size: 1rem; }
+        .ans-text:focus, .ans-why:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15); }
+        .ans-text[readonly], .ans-why[readonly] { background: var(--panel-bg); }
+        .ans-words { text-align: right; font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+        .ans-tf { display: flex; gap: 10px; margin-bottom: 10px; }
+        .ans-tf-btn {
+            flex: 1;
+            max-width: 180px;
+            padding: 12px;
+            border-radius: 12px;
+            border: 2px solid var(--scenario-border);
+            background: var(--card-bg);
+            color: var(--primary);
+            font-weight: 800;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+        .ans-tf-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--question-highlight); color: var(--accent); }
+        .ans-tf-btn:disabled { cursor: default; }
+        .ans-nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+        .ans-nav .ans-finish { margin-left: auto; }
+        .ans-nav button:disabled { opacity: 0.45; cursor: default; }
+        .ans-suggested { margin-top: 22px; padding-top: 18px; border-top: 2px solid var(--panel-bg); }
+        .ans-mark { font-weight: 900; margin: 0 0 12px; }
+        .ans-mark.is-right { color: var(--answer-color); }
+        .ans-mark.is-wrong { color: #c0392b; }
+        .ans-resume-line { color: var(--text-muted); margin: -12px 0 18px; }
+
         /* Flashcards: one card at a time, situation then answer, like a slide deck */
         /* Segmented progress: one segment per card, or per group of cards in big sets */
         .fc-progress {
@@ -1085,6 +1180,8 @@
             body.answering .fc-font { width: 88px; font-size: 0.8rem; padding: 5px 4px; }
             .ans-card { padding: 22px 18px; border-radius: 16px; }
             .ans-title { font-size: 1.2rem; }
+            .ans-nav .btn-secondary, .ans-nav .btn-primary { padding: 10px 14px; font-size: 0.9rem; }
+            .ans-text { min-height: 180px; font-size: 1rem; }
             .fc-nav .btn-secondary { padding: 10px 12px; }
             .fc-nav .btn-primary { padding: 10px 16px; }
 
@@ -2155,7 +2252,11 @@
         renderView();
     }
 
+    let lastView = viewMode;
+
     function renderView() {
+        if (lastView === 'answer' && viewMode !== 'answer') leaveAnswering();
+        lastView = viewMode;
         document.body.classList.toggle('flash', viewMode === 'flash');
         document.body.classList.toggle('answering', viewMode === 'answer');
         document.getElementById('fcCounter').textContent = '';
@@ -2413,7 +2514,7 @@
     // === Answering Mode ===
     // Setup, answering and results all live under ?answer=1. The sitting (answers, flags,
     // the chosen questions, time left) is saved in localStorage and never leaves the device.
-    const ans = { sitting: null, key: null };
+    const ans = { sitting: null, key: null, saveTimer: null, saveWarned: false };
 
     function getStorage() {
         try { return window.localStorage; } catch (e) { return null; }
@@ -2431,8 +2532,13 @@
             contentDiv.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);">This set has no questions.</div>';
             return;
         }
-        ans.sitting = loadSitting(getStorage(), ans.key);
-        renderSetup();
+        // A sitting kept only in memory (storage failed) still counts if it is for this set.
+        const inMemory = ans.sitting && ans.sitting.setKey === ans.key ? ans.sitting : null;
+        ans.sitting = loadSitting(getStorage(), ans.key) || inMemory;
+        ans.saveWarned = false;
+        if (!ans.sitting) renderSetup();
+        else if (ans.sitting.finishedAt) renderResults();
+        else renderResume();
     }
 
     function renderSetup() {
@@ -2473,14 +2579,239 @@
             setKey: ans.key, setName: currentSetName, mode,
             questions: pickQuestions(currentData, count, random), timeLimitMin, now: new Date(),
         });
-        saveSitting(getStorage(), ans.sitting);
+        ans.saveWarned = false;
+        flushSave();
         renderQuestionScreen();
         window.scrollTo(0, 0);
     }
 
+    function scheduleSave() {
+        clearTimeout(ans.saveTimer);
+        ans.saveTimer = setTimeout(flushSave, 400);
+    }
+
+    function flushSave() {
+        clearTimeout(ans.saveTimer);
+        ans.saveTimer = null;
+        if (!ans.sitting) return;
+        if (!saveSitting(getStorage(), ans.sitting) && !ans.saveWarned) {
+            ans.saveWarned = true;
+            showToast("Couldn't save on this device. Your answers will be lost if you close this tab.", true);
+        }
+    }
+
+    window.addEventListener('pagehide', () => { if (viewMode === 'answer') flushSave(); });
+    document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'hidden' && viewMode === 'answer') flushSave();
+    });
+
+    // Runs when Back (or the browser) leaves Answering Mode. Everything is saved, so no question.
+    function leaveAnswering() {
+        flushSave();
+        if (ans.sitting && !ans.sitting.finishedAt) showToast('Sitting saved');
+    }
+
+    function renderResume() {
+        const s = ans.sitting;
+        const sum = sittingSummary(s);
+        contentDiv.innerHTML = `
+            <div class="ans-card" id="ansResume">
+                <span class="q-tag">Answering Mode</span>
+                <h2 class="ans-title">You have a sitting in progress</h2>
+                <p class="ans-resume-line">${modeLabel(s.mode)} · ${sum.answered} of ${sum.total} answered</p>
+                <div class="ans-nav">
+                    <button type="button" class="btn-primary" id="ansContinue">Continue</button>
+                    <button type="button" class="btn-secondary" id="ansRestart">Start over</button>
+                </div>
+            </div>`;
+        document.getElementById('ansContinue').addEventListener('click', () => {
+            renderQuestionScreen();
+            window.scrollTo(0, 0);
+        });
+        document.getElementById('ansRestart').addEventListener('click', async () => {
+            const ok = await openDialog({ title: 'Start over?', text: 'Your answers in this sitting will be deleted.', confirmText: 'Start over', danger: true });
+            if (!ok) return;
+            clearSitting(getStorage(), ans.key);
+            ans.sitting = null;
+            renderSetup();
+        });
+    }
+
+    // The suggested answer in the List view's Answer / Legal Basis / Application layout.
+    function suggestedHtml(q) {
+        const sections = [
+            ['Answer', 'title-a', q.answer, ' style="font-weight: 700;"'],
+            ['Legal Basis', 'title-l', q.legal_basis, ''],
+            ['Application', 'title-app', q.application, ''],
+        ].filter(([, , text]) => String(text ?? '').trim());
+        return `<div class="ala-container">${sections.map(([label, cls, text, style]) => `
+            <div class="ala-section">
+                <span class="ala-title ${cls}">${label}</span>
+                <div class="ala-body"${style}>${formatParagraphs(text)}</div>
+            </div>`).join('')}</div>`;
+    }
+
+    function tfMarkHtml(q, e) {
+        if (!e.pick) return '<p class="ans-mark is-wrong">No answer</p>';
+        const right = e.pick === tfKey(q);
+        return `<p class="ans-mark ${right ? 'is-right' : 'is-wrong'}">${right ? 'Right' : 'Wrong'}</p>`;
+    }
+
+    function pillClass(k) {
+        const s = ans.sitting, e = s.entries[k];
+        return 'ans-pill'
+            + (k === s.current ? ' is-current' : '')
+            + (isBlank(e, s.questions[k]) ? '' : ' is-answered')
+            + (e.flagged ? ' is-flagged' : '')
+            + (s.mode === 'check' && e.submitted ? ' is-submitted' : '');
+    }
+
+    function refreshPill(k) {
+        const pill = document.querySelector(`#ansStrip [data-i="${k}"]`);
+        if (pill) pill.className = pillClass(k);
+    }
+
+    function wordsLabel(text) {
+        const n = wordCount(text);
+        return `${n} word${n === 1 ? '' : 's'}`;
+    }
+
     function renderQuestionScreen() {
         const s = ans.sitting;
-        contentDiv.innerHTML = `<div class="ans-card" id="ansScreenStub"><p id="ansPos">Question ${s.current + 1} of ${s.questions.length}</p></div>`;
+        const i = s.current, q = s.questions[i], e = s.entries[i];
+        const n = s.questions.length;
+        const tf = !!tfKey(q);
+        const check = s.mode === 'check';
+        const locked = check && e.submitted;
+        const hasScenario = String(q.scenario ?? '').trim() !== '';
+        const input = tf ? `
+                <span class="label-heading">Your answer</span>
+                <div class="ans-tf">
+                    <button type="button" class="ans-tf-btn" id="ansTrue" aria-pressed="${e.pick === 'TRUE'}"${locked ? ' disabled' : ''}>True</button>
+                    <button type="button" class="ans-tf-btn" id="ansFalse" aria-pressed="${e.pick === 'FALSE'}"${locked ? ' disabled' : ''}>False</button>
+                </div>
+                <input type="text" class="ans-why" id="ansWhy" placeholder="Why? (optional)" spellcheck="false" autocorrect="off" autocomplete="off"${locked ? ' readonly' : ''}>` : `
+                <label class="label-heading" for="ansText">Your answer</label>
+                <textarea class="ans-text" id="ansText" placeholder="Type your answer here" spellcheck="false" autocorrect="off" autocomplete="off"${locked ? ' readonly' : ''}></textarea>
+                <div class="ans-words" id="ansWords"></div>`;
+        contentDiv.innerHTML = `
+            <div id="ansScreen">
+                <div class="ans-bar">
+                    <span class="ans-pos" id="ansPos">Question ${i + 1} of ${n}</span>
+                    <button type="button" class="ans-flag" id="ansFlag" aria-pressed="${e.flagged}">${e.flagged ? 'Flagged' : 'Flag'}</button>
+                    <span class="ans-clock" id="ansClock"></span>
+                </div>
+                <div class="ans-strip" id="ansStrip">${s.questions.map((_, k) =>
+                    `<button type="button" class="${pillClass(k)}" data-i="${k}" aria-label="Question ${k + 1}">${k + 1}</button>`).join('')}</div>
+                <div class="ans-card">
+                    ${hasScenario ? `<span class="label-heading">Facts &amp; Scenario</span>
+                    <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
+                    <div class="question-highlight-box">
+                        <span class="label-heading" style="color: var(--accent)">Legal Question</span>
+                        <p class="question-text">${formatQuestion(q.question)}</p>
+                    </div>
+                    ${input}
+                    ${locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q)}</div>` : ''}
+                    <div class="ans-nav">
+                        <button type="button" class="btn-secondary" id="ansPrev"${i === 0 ? ' disabled' : ''}>Previous</button>
+                        ${check && !locked ? '<button type="button" class="btn-primary" id="ansSubmit">Submit</button>' : ''}
+                        <button type="button" class="btn-secondary" id="ansNext"${i === n - 1 ? ' disabled' : ''}>Next</button>
+                        <button type="button" class="btn-secondary ans-finish" id="ansFinish">Finish</button>
+                    </div>
+                </div>
+            </div>`;
+
+        const strip = document.getElementById('ansStrip');
+        const current = strip.querySelector('.is-current');
+        if (current) strip.scrollLeft = current.offsetLeft - strip.clientWidth / 2 + current.offsetWidth / 2;
+        strip.addEventListener('click', (ev) => {
+            const pill = ev.target.closest('[data-i]');
+            if (pill) goToQuestion(Number(pill.dataset.i));
+        });
+
+        if (tf) {
+            const why = document.getElementById('ansWhy');
+            why.value = e.text;
+            why.addEventListener('input', () => { e.text = why.value; scheduleSave(); });
+            for (const [id, pick] of [['ansTrue', 'TRUE'], ['ansFalse', 'FALSE']]) {
+                document.getElementById(id).addEventListener('click', () => {
+                    if (locked) return;
+                    e.pick = pick;
+                    document.getElementById('ansTrue').setAttribute('aria-pressed', String(pick === 'TRUE'));
+                    document.getElementById('ansFalse').setAttribute('aria-pressed', String(pick === 'FALSE'));
+                    refreshPill(i);
+                    scheduleSave();
+                });
+            }
+        } else {
+            const box = document.getElementById('ansText');
+            const words = document.getElementById('ansWords');
+            box.value = e.text;
+            words.textContent = wordsLabel(e.text);
+            box.addEventListener('input', () => {
+                e.text = box.value;
+                words.textContent = wordsLabel(e.text);
+                refreshPill(i);
+                scheduleSave();
+            });
+        }
+
+        document.getElementById('ansFlag').addEventListener('click', (ev) => {
+            e.flagged = !e.flagged;
+            ev.currentTarget.setAttribute('aria-pressed', String(e.flagged));
+            ev.currentTarget.textContent = e.flagged ? 'Flagged' : 'Flag';
+            refreshPill(i);
+            flushSave();
+        });
+        document.getElementById('ansPrev').addEventListener('click', () => goToQuestion(i - 1));
+        document.getElementById('ansNext').addEventListener('click', () => goToQuestion(i + 1));
+        const submit = document.getElementById('ansSubmit');
+        if (submit) submit.addEventListener('click', submitCurrent);
+        document.getElementById('ansFinish').addEventListener('click', confirmFinish);
+    }
+
+    function goToQuestion(k) {
+        const s = ans.sitting;
+        if (k < 0 || k >= s.questions.length) return;
+        s.current = k;
+        flushSave();
+        renderQuestionScreen();
+        window.scrollTo(0, 0);
+    }
+
+    function submitCurrent() {
+        ans.sitting.entries[ans.sitting.current].submitted = true;
+        flushSave();
+        renderQuestionScreen();
+        const box = document.querySelector('.ans-suggested');
+        if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    async function confirmFinish() {
+        flushSave();
+        const s = ans.sitting;
+        const sum = sittingSummary(s);
+        let text = null;
+        if (s.mode === 'mock') {
+            text = `${sum.blank} of ${sum.total} blank, ${sum.flagged} flagged. You can't change your answers after this.`;
+        } else if (sum.unsubmitted > 0) {
+            text = `${sum.unsubmitted} not submitted yet. They'll be kept as you left them.`;
+        }
+        if (text && !(await openDialog({ title: 'Finish this sitting?', text, confirmText: 'Finish' }))) return;
+        finishSitting(false);
+    }
+
+    function finishSitting(auto) {
+        const s = ans.sitting;
+        if (!s || s.finishedAt) return;
+        s.finishedAt = new Date().toISOString();
+        flushSave();
+        renderResults();
+        window.scrollTo(0, 0);
+    }
+
+    function renderResults() {
+        contentDiv.innerHTML = '<div class="ans-card" id="ansResults">Finished</div>';
     }
 </script>
 
