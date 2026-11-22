@@ -1702,6 +1702,10 @@
         }
     }
 
+    /* === Answering core: start === */
+    // Pure helpers with no DOM access. Tests extract this block from the page and run it
+    // in Node (tests/load-core.mjs), so keep it free of document, window and crypto.
+
     // Turn a block of text into <p> paragraphs.
     // Line breaks in the JSON (\n) always start a new paragraph. A long scenario with no
     // line breaks is split at sentence ends into paragraphs of about 45 words, without
@@ -1719,10 +1723,6 @@
             }
         }
         return sentences;
-    }
-
-    function formatParagraphs(text, autoSplit) {
-        return splitParagraphs(text, autoSplit).map(p => `<p>${p}</p>`).join('');
     }
 
     function splitParagraphs(text, autoSplit) {
@@ -1743,6 +1743,20 @@
             }
         }
         return paragraphs;
+    }
+
+    // A question in parts, "(a) ... (b) ... (c) ...", puts each part on its own line.
+    // Line breaks in the JSON also start a new line.
+    function questionParts(text) {
+        const str = String(text ?? '').trim();
+        const parts = /^\(a\)\s/.test(str) ? str.split(/\s+(?=\([b-z]\)\s)/) : str.split(/\s*\n\s*/);
+        return parts.filter(Boolean);
+    }
+
+    /* === Answering core: end === */
+
+    function formatParagraphs(text, autoSplit) {
+        return splitParagraphs(text, autoSplit).map(p => `<p>${p}</p>`).join('');
     }
 
     // Scenario paragraphs as displayed, then the legal question as its own
@@ -1849,14 +1863,6 @@
             html += `<div class="fc-seg"><span style="width:${fill * 100}%"></span></div>`;
         }
         return html;
-    }
-
-    // A question in parts, "(a) ... (b) ... (c) ...", puts each part on its own line.
-    // Line breaks in the JSON also start a new line.
-    function questionParts(text) {
-        const str = String(text ?? '').trim();
-        const parts = /^\(a\)\s/.test(str) ? str.split(/\s+(?=\([b-z]\)\s)/) : str.split(/\s*\n\s*/);
-        return parts.filter(Boolean);
     }
 
     function formatQuestion(text) {
