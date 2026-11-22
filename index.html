@@ -1842,6 +1842,7 @@
         if (existing && existing.length > 0) {
             // Already in the DB — skip the prompt and the upload, just surface the link.
             setShareId(existing[0].id);
+            adoptLibraryKey(existing[0].id, existing[0].name);
             showToast('Already in library');
             return;
         }
@@ -1867,6 +1868,7 @@
                 return;
             }
             setShareId(id);
+            adoptLibraryKey(id, trimmed);
             showToast('Saved to library');
         } catch (err) {
             console.error(err);
@@ -2532,11 +2534,33 @@
     // === Answering Mode ===
     // Setup, answering and results all live under ?answer=1. The sitting (answers, flags,
     // the chosen questions, time left) is saved in localStorage and never leaves the device.
-    const ans = { sitting: null, key: null, saveTimer: null, saveWarned: false,
+    const ans = { sitting: null, key: null, saveTimer: null, saveWarned: false, lastSaveOk: true,
                   deadline: null, clockTimer: null, warned: false, lastClockSave: 0 };
 
     function getStorage() {
         try { return window.localStorage; } catch (e) { return null; }
+    }
+
+    // On the live site an uploaded file switches to its library link (?id=...) once the
+    // library lookup or upload finishes, and a refresh then opens it by that id. So its
+    // sitting moves from the file key to the library key, even if Start came first.
+    function adoptLibraryKey(id, name) {
+        if (name) currentSetName = name;
+        const newKey = 'id:' + id;
+        const oldKeyP = currentSetKeyP;
+        currentSetKeyP = Promise.resolve(newKey);
+        oldKeyP.then((oldKey) => {
+            if (oldKey === newKey) return;
+            const store = getStorage();
+            const live = ans.sitting && ans.sitting.setKey === oldKey ? ans.sitting : null;
+            const s = live || loadSitting(store, oldKey);
+            if (s) {
+                s.setKey = newKey;
+                if (name) s.setName = name;
+                if (saveSitting(store, s)) clearSitting(store, oldKey);
+            }
+            if (ans.key === oldKey) ans.key = newKey;
+        });
     }
 
     const PDFMAKE_URL = 'https://cdn.jsdelivr.net/npm/pdfmake@0.3.13/build/pdfmake.min.js';
@@ -2548,15 +2572,23 @@
     ];
 
     async function renderAnswering() {
-        ans.key = await currentSetKeyP;
+        // The key can change while we wait (an uploaded file found in the library), so
+        // keep waiting until it settles.
+        let keyP;
+        do {
+            keyP = currentSetKeyP;
+            ans.key = await keyP;
+        } while (keyP !== currentSetKeyP);
         if (viewMode !== 'answer') return;
         if (!currentData.length) {
             contentDiv.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);">This set has no questions.</div>';
             return;
         }
-        // A sitting kept only in memory (storage failed) still counts if it is for this set.
+        // A sitting kept in memory for this set wins when its last save failed, because the
+        // stored copy (if any) is older.
         const inMemory = ans.sitting && ans.sitting.setKey === ans.key ? ans.sitting : null;
-        ans.sitting = loadSitting(getStorage(), ans.key) || inMemory;
+        const stored = loadSitting(getStorage(), ans.key);
+        ans.sitting = inMemory && !ans.lastSaveOk ? inMemory : (stored || inMemory);
         ans.saveWarned = false;
         if (!ans.sitting) renderSetup();
         else if (ans.sitting.finishedAt) renderResults();
@@ -2679,7 +2711,8 @@
         ans.saveTimer = null;
         if (!ans.sitting) return;
         syncRemaining();
-        if (!saveSitting(getStorage(), ans.sitting) && !ans.saveWarned) {
+        ans.lastSaveOk = saveSitting(getStorage(), ans.sitting);
+        if (!ans.lastSaveOk && !ans.saveWarned) {
             ans.saveWarned = true;
             showToast("Couldn't save on this device. Your answers will be lost if you close this tab.", true);
         }
@@ -2692,9 +2725,16 @@
 
     // Runs when Back (or the browser) leaves Answering Mode. Everything is saved, so no question.
     function leaveAnswering() {
+        // A Finish / Start over / New sitting dialog left open would act on the List view.
+        if (!document.getElementById('dialogOverlay').classList.contains('hidden')) {
+            document.getElementById('dialogCancel').click();
+        }
         stopClock();
         flushSave();
-        if (ans.sitting && !ans.sitting.finishedAt) showToast('Sitting saved');
+        if (ans.sitting && !ans.sitting.finishedAt) {
+            if (ans.lastSaveOk) showToast('Sitting saved');
+            else showToast("Couldn't save on this device. Keep this tab open or your answers will be lost.", true);
+        }
     }
 
     function renderResume() {
@@ -2999,7 +3039,9 @@
         document.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        // Keep the link alive for a minute: Safari on iPad and iPhone can still be reading
+        // the file while its "Download?" prompt waits for a tap.
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
     }
 
     async function downloadPdf(btn) {
