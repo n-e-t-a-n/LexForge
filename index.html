@@ -572,6 +572,66 @@
         body.flash .btn-fc-back { display: inline-block; }
         body.flash .btn-flash { display: none; }
 
+        /* Answering Mode: the button sits beside Flashcard Mode in the list toolbar. Like
+           Flashcard Mode it is a focus view (no header, search or shuffle), but the page
+           scrolls normally because answers and results can run long. */
+        .btn-answer { border-color: var(--accent); color: var(--accent); }
+        .btn-answer:hover { background: var(--accent); color: #fff; }
+        body.flash .btn-answer { display: none; }
+        body.answering header,
+        body.answering footer,
+        body.answering #searchBar,
+        body.answering .btn-new,
+        body.answering .btn-shuffle,
+        body.answering .btn-flash,
+        body.answering .btn-answer { display: none; }
+        body.answering .fc-theme { display: inline-flex; }
+        body.answering .fc-font { display: inline-block; margin-left: auto; }
+        body.answering .btn-fc-back { display: inline-block; }
+        body.answering .container { padding-top: 14px; max-width: 900px; }
+        body.answering .toolbar { align-items: center; margin-bottom: 16px; gap: 10px; }
+        body.answering .toolbar .btn-secondary { padding: 8px 16px; }
+
+        .ans-card {
+            background: var(--card-bg);
+            border-radius: 20px;
+            padding: 32px 36px;
+            margin-bottom: 24px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.05);
+            border: 1px solid rgba(0,0,0,0.03);
+        }
+        .ans-title {
+            font-family: var(--font-serif);
+            font-size: 1.4rem;
+            color: var(--primary);
+            margin: 0 0 24px;
+            line-height: 1.35;
+        }
+        .ans-title-count { color: var(--text-muted); font-weight: 600; font-size: 1rem; }
+        .ans-field { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; }
+        .ans-field legend { padding: 0; }
+        .ans-radio, .ans-check {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 8px 0;
+            cursor: pointer;
+            color: var(--text-main);
+        }
+        .ans-radio input, .ans-check input { margin-top: 4px; accent-color: var(--accent); }
+        .ans-count-row { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+        #ansCount, #ansTime {
+            font-family: inherit;
+            font-size: 1rem;
+            color: var(--text-main);
+            background: var(--card-bg);
+            border: 1px solid var(--scenario-border);
+            border-radius: 10px;
+            padding: 8px 12px;
+        }
+        #ansCount { width: 90px; }
+        #ansPool { color: var(--text-muted); }
+
         /* Flashcards: one card at a time, situation then answer, like a slide deck */
         /* Segmented progress: one segment per card, or per group of cards in big sets */
         .fc-progress {
@@ -1019,6 +1079,12 @@
             body.flash .fc-theme { position: absolute; left: 50%; transform: translateX(-50%); }
             body.flash .fc-counter { font-size: 0.85rem; white-space: nowrap; }
             body.flash .fc-font { width: 88px; font-size: 0.8rem; padding: 5px 4px; }
+            body.answering .container { padding: 10px 12px 20px; }
+            body.answering .toolbar { flex-wrap: nowrap; gap: 6px; }
+            body.answering .toolbar .btn-secondary { padding: 8px 11px; font-size: 0.85rem; }
+            body.answering .fc-font { width: 88px; font-size: 0.8rem; padding: 5px 4px; }
+            .ans-card { padding: 22px 18px; border-radius: 16px; }
+            .ans-title { font-size: 1.2rem; }
             .fc-nav .btn-secondary { padding: 10px 12px; }
             .fc-nav .btn-primary { padding: 10px 16px; }
 
@@ -1072,7 +1138,7 @@
         <div class="toolbar">
             <button type="button" class="btn-secondary btn-fc-back" id="fcExit">&larr; Back</button>
             <input type="text" id="searchBar" placeholder="Search facts or keywords...">
-            <button class="btn-secondary" onclick="shuffleQuestions()">Shuffle<span class="hide-mobile">&nbsp;Challenges</span></button>
+            <button class="btn-secondary btn-shuffle" onclick="shuffleQuestions()">Shuffle<span class="hide-mobile">&nbsp;Challenges</span></button>
             <button class="btn-secondary btn-new" onclick="window.location.href = window.location.pathname">New<span class="hide-mobile">&nbsp;Session</span></button>
             <span class="fc-counter" id="fcCounter"></span>
             <select id="fcFontSelect" class="font-select fc-font" aria-label="Font" title="Font"></select>
@@ -1086,6 +1152,7 @@
                 </svg>
             </button>
             <button type="button" class="btn-secondary btn-flash" id="fcEnter">Flashcard<span class="hide-mobile">&nbsp;Mode</span></button>
+            <button type="button" class="btn-secondary btn-answer" id="ansEnter">Answering<span class="hide-mobile">&nbsp;Mode</span></button>
         </div>
 
 
@@ -1137,6 +1204,10 @@
     }
 
     let currentData = [];
+    // The open set's name (library name, or file name for a private file) and the key
+    // its Answering Mode sitting is saved under on this device.
+    let currentSetName = '';
+    let currentSetKeyP = Promise.resolve('none');
 
     const fileInput = document.getElementById('fileInput');
     const contentDiv = document.getElementById('content');
@@ -1423,7 +1494,7 @@
 
     function setShareId(id) {
         const newUrl = new URL(window.location.href);
-        newUrl.search = '?id=' + id + (viewMode === 'flash' ? '&flash=1' : '');
+        newUrl.search = '?id=' + id + (viewMode === 'flash' ? '&flash=1' : viewMode === 'answer' ? '&answer=1' : '');
         window.history.replaceState({}, '', newUrl);
     }
 
@@ -1601,6 +1672,8 @@
         }
         const row = data[0];
         currentData = row.data;
+        currentSetName = row.name || 'Shared set';
+        currentSetKeyP = Promise.resolve('id:' + row.id);
         setShareId(row.id);
         renderQuestions(currentData);
     }
@@ -1628,6 +1701,8 @@
         }
 
         currentData = parsed;
+        currentSetName = file.name.replace(/\.json$/i, '');
+        currentSetKeyP = sha256Hex(text).then(h => 'file:' + h, () => 'name:' + currentSetName);
         dropZone.classList.add('hidden');
         mainUI.classList.remove('hidden');
         renderQuestions(currentData);
@@ -2022,7 +2097,13 @@
     // === View: List (all challenges) or Flashcard Mode (one card at a time) ===
     // Flashcard Mode is its own history entry (?flash=1), so the browser's back
     // button and the in-page Back button both return to the list.
-    let viewMode = new URLSearchParams(window.location.search).get('flash') === '1' ? 'flash' : 'list';
+    // Answering Mode (?answer=1) works the same way, as a third view.
+    function viewFromUrl() {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('answer') === '1') return 'answer';
+        return params.get('flash') === '1' ? 'flash' : 'list';
+    }
+    let viewMode = viewFromUrl();
     let shownData = [];
     let fcIndex = 0, fcBack = false;
 
@@ -2037,21 +2118,33 @@
         window.scrollTo(0, 0);
     });
 
+    document.getElementById('ansEnter').addEventListener('click', () => {
+        const url = new URL(window.location.href);
+        url.searchParams.delete('flash');
+        url.searchParams.set('answer', '1');
+        window.history.pushState({ answer: true }, '', url);
+        viewMode = 'answer';
+        renderView();
+        window.scrollTo(0, 0);
+    });
+
     document.getElementById('fcExit').addEventListener('click', () => {
-        if (window.history.state && window.history.state.flash) {
+        const state = window.history.state;
+        if (state && (state.flash || state.answer)) {
             window.history.back();
             return;
         }
-        // Opened straight on a ?flash=1 link: nothing to go back to, so drop the flag.
+        // Opened straight on a ?flash=1 or ?answer=1 link: nothing to go back to, so drop the flag.
         const url = new URL(window.location.href);
         url.searchParams.delete('flash');
+        url.searchParams.delete('answer');
         window.history.replaceState({}, '', url);
         viewMode = 'list';
         renderView();
     });
 
     window.addEventListener('popstate', () => {
-        viewMode = new URLSearchParams(window.location.search).get('flash') === '1' ? 'flash' : 'list';
+        viewMode = viewFromUrl();
         renderView();
     });
 
@@ -2064,7 +2157,12 @@
 
     function renderView() {
         document.body.classList.toggle('flash', viewMode === 'flash');
+        document.body.classList.toggle('answering', viewMode === 'answer');
         document.getElementById('fcCounter').textContent = '';
+        if (viewMode === 'answer') {
+            renderAnswering();
+            return;
+        }
         if (shownData.length === 0) {
             contentDiv.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);">No results found for your search.</div>';
             return;
@@ -2310,6 +2408,79 @@
             q.question.toLowerCase().includes(term) ||
             q.answer.toLowerCase().includes(term)
         );
+    }
+
+    // === Answering Mode ===
+    // Setup, answering and results all live under ?answer=1. The sitting (answers, flags,
+    // the chosen questions, time left) is saved in localStorage and never leaves the device.
+    const ans = { sitting: null, key: null };
+
+    function getStorage() {
+        try { return window.localStorage; } catch (e) { return null; }
+    }
+
+    const TIME_LIMITS = [
+        [0, 'None'], [15, '15 minutes'], [30, '30 minutes'], [45, '45 minutes'], [60, '1 hour'],
+        [90, '1 hour 30 minutes'], [120, '2 hours'], [180, '3 hours'], [240, '4 hours'],
+    ];
+
+    async function renderAnswering() {
+        ans.key = await currentSetKeyP;
+        if (viewMode !== 'answer') return;
+        if (!currentData.length) {
+            contentDiv.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);">This set has no questions.</div>';
+            return;
+        }
+        ans.sitting = loadSitting(getStorage(), ans.key);
+        renderSetup();
+    }
+
+    function renderSetup() {
+        const n = currentData.length;
+        contentDiv.innerHTML = `
+            <div class="ans-card" id="ansSetup">
+                <span class="q-tag">Answering Mode</span>
+                <h2 class="ans-title">${escapeHtml(currentSetName)} <span class="ans-title-count">(${n} question${n === 1 ? '' : 's'})</span></h2>
+                <fieldset class="ans-field">
+                    <legend class="label-heading">How do you want to answer?</legend>
+                    <label class="ans-radio"><input type="radio" name="ansMode" value="mock" checked><span><strong>Mock exam:</strong> suggested answers only after you finish</span></label>
+                    <label class="ans-radio"><input type="radio" name="ansMode" value="check"><span><strong>Answer, then check:</strong> see each one after you submit</span></label>
+                </fieldset>
+                <div class="ans-field">
+                    <label class="label-heading" for="ansCount">How many questions?</label>
+                    <div class="ans-count-row">
+                        <input type="number" id="ansCount" min="1" max="${n}" value="${clampCount('', n)}" inputmode="numeric">
+                        <span id="ansPool">of ${n}</span>
+                    </div>
+                    <label class="ans-check"><input type="checkbox" id="ansRandom" checked><span>Pick them at random</span></label>
+                </div>
+                <div class="ans-field">
+                    <label class="label-heading" for="ansTime">Time limit</label>
+                    <select id="ansTime">${TIME_LIMITS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select>
+                </div>
+                <button type="button" class="btn-primary" id="ansStart">Start</button>
+            </div>`;
+        document.getElementById('ansStart').addEventListener('click', startSitting);
+    }
+
+    function startSitting() {
+        const n = currentData.length;
+        const mode = document.querySelector('input[name="ansMode"]:checked').value;
+        const count = clampCount(document.getElementById('ansCount').value, n);
+        const random = document.getElementById('ansRandom').checked;
+        const timeLimitMin = Number(document.getElementById('ansTime').value) || 0;
+        ans.sitting = newSitting({
+            setKey: ans.key, setName: currentSetName, mode,
+            questions: pickQuestions(currentData, count, random), timeLimitMin, now: new Date(),
+        });
+        saveSitting(getStorage(), ans.sitting);
+        renderQuestionScreen();
+        window.scrollTo(0, 0);
+    }
+
+    function renderQuestionScreen() {
+        const s = ans.sitting;
+        contentDiv.innerHTML = `<div class="ans-card" id="ansScreenStub"><p id="ansPos">Question ${s.current + 1} of ${s.questions.length}</p></div>`;
     }
 </script>
 
