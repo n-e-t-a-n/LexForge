@@ -1864,6 +1864,127 @@
         try { if (storage) storage.removeItem(storageKey(setKey)); } catch (e) { /* nothing to clear */ }
     }
 
+    // --- Answering Mode: the report (Markdown, Copy and PDF all carry the same content) ---
+
+    function reportDate(now) {
+        const pad = (n) => String(n).padStart(2, '0');
+        return {
+            iso: `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`,
+            long: now.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }),
+        };
+    }
+
+    function reportFileName(setName, isoDate, ext) {
+        const name = String(setName ?? '').replace(/[\\/:*?"<>|\u0000-\u001f\u007f-\u009f]/g, ' ')
+            .replace(/\s+/g, ' ').trim() || 'LexForge set';
+        return `${name} - Answering Mode - ${isoDate}.${ext}`;
+    }
+
+    // Everything the report shows, worked out once for both output formats.
+    function reportModel(s, longDate) {
+        const sum = sittingSummary(s);
+        const stats = [`${sum.total} question${sum.total === 1 ? '' : 's'}`, `${sum.answered} answered`, `${sum.flagged} flagged`];
+        if (s.timeLimitMs > 0 && s.usedMs != null) stats.push(`Time used ${formatClock(s.usedMs)}`);
+        if (sum.tfTotal > 0) stats.push(`${sum.tfRight} of ${sum.tfTotal} True or False right`);
+        const items = s.questions.map((q, i) => {
+            const e = s.entries[i];
+            const tf = tfKey(q);
+            const pickWord = e.pick === 'TRUE' ? 'True' : e.pick === 'FALSE' ? 'False' : null;
+            return {
+                heading: `Question ${i + 1}${e.flagged ? ' (flagged)' : ''}`,
+                facts: splitParagraphs(q.scenario, true),
+                parts: questionParts(q.question),
+                tf: !!tf,
+                tfLine: pickWord ? `${pickWord} (${e.pick === tf ? 'Right' : 'Wrong'})` : null,
+                text: String(e.text ?? '').trim(),
+                suggested: [['Answer', q.answer], ['Legal Basis', q.legal_basis], ['Application', q.application]]
+                    .map(([label, value]) => [label, String(value ?? '').trim()])
+                    .filter(([, value]) => value),
+            };
+        });
+        return {
+            title: s.setName,
+            meta: `Answering Mode report · ${modeLabel(s.mode)} · ${longDate}`,
+            stats: stats.join(' · '),
+            items,
+        };
+    }
+
+    function buildReportMarkdown(s, longDate) {
+        const m = reportModel(s, longDate);
+        const out = [`# ${m.title}`, '', m.meta, '', m.stats, ''];
+        for (const it of m.items) {
+            out.push('---', '', `## ${it.heading}`, '');
+            if (it.facts.length) out.push('**Facts**', '', it.facts.join('\n\n'), '');
+            if (it.parts.length) out.push('**Question**', '', it.parts.join('\n\n'), '');
+            if (it.tf) {
+                out.push(`**Your answer:** ${it.tfLine || '_(no answer)_'}`, '');
+                if (it.text) out.push(`**Why:** ${it.text}`, '');
+            } else {
+                out.push('**Your answer**', '', it.text || '_(no answer)_', '');
+            }
+            out.push('**Suggested answer**', '');
+            for (const [label, value] of it.suggested) out.push(`**${label}:** ${value}`, '');
+        }
+        return out.join('\n');
+    }
+
+    // A pdfmake document definition. pdfmake's bundled Roboto covers the peso sign, ñ,
+    // curly quotes and dashes, so no extra font is needed.
+    function buildPdfDoc(s, longDate) {
+        const m = reportModel(s, longDate);
+        const noAnswer = { text: '(no answer)', italics: true, color: '#6B7280' };
+        const content = [
+            { text: m.title, style: 'title' },
+            { text: m.meta, style: 'meta' },
+            { text: m.stats, style: 'meta', margin: [0, 0, 0, 6] },
+        ];
+        for (const it of m.items) {
+            content.push({ text: it.heading, style: 'qhead' });
+            if (it.facts.length) {
+                content.push({ text: 'Facts', style: 'label' });
+                it.facts.forEach(p => content.push({ text: p, style: 'body' }));
+            }
+            if (it.parts.length) {
+                content.push({ text: 'Question', style: 'label' });
+                it.parts.forEach(p => content.push({ text: p, style: 'body', bold: true }));
+            }
+            let yours;
+            if (it.tf) {
+                yours = [it.tfLine ? { text: it.tfLine, bold: true } : noAnswer];
+                if (it.text) yours.push({ text: [{ text: 'Why: ', bold: true }, it.text], margin: [0, 4, 0, 0] });
+            } else {
+                yours = it.text
+                    ? it.text.split(/\n\s*\n/).map(p => ({ text: p, margin: [0, 0, 0, 4] }))
+                    : [noAnswer];
+            }
+            content.push({ text: 'Your answer', style: 'label' });
+            content.push({
+                table: { widths: ['*'], body: [[{ stack: yours, fillColor: '#F3F4F6', margin: [8, 6, 8, 6] }]] },
+                layout: 'noBorders',
+            });
+            content.push({ text: 'Suggested answer', style: 'label' });
+            for (const [label, value] of it.suggested) {
+                content.push({ text: [{ text: label + ': ', bold: true }, value], style: 'body' });
+            }
+        }
+        return {
+            pageSize: 'LETTER',
+            pageMargins: [54, 54, 54, 54],
+            info: { title: m.title },
+            defaultStyle: { font: 'Roboto', fontSize: 10.5, lineHeight: 1.25 },
+            styles: {
+                title: { fontSize: 16, bold: true, margin: [0, 0, 0, 4] },
+                meta: { fontSize: 9.5, color: '#4B5563' },
+                qhead: { fontSize: 12.5, bold: true, margin: [0, 16, 0, 2] },
+                label: { fontSize: 9, bold: true, color: '#6B7280', margin: [0, 8, 0, 3] },
+                body: { margin: [0, 0, 0, 4] },
+            },
+            footer: (current, count) => ({ text: `${current} / ${count}`, alignment: 'center', fontSize: 8, color: '#9CA3AF', margin: [0, 20, 0, 0] }),
+            content,
+        };
+    }
+
     /* === Answering core: end === */
 
     function formatParagraphs(text, autoSplit) {
