@@ -726,6 +726,24 @@
         .ans-mark.is-right { color: var(--answer-color); }
         .ans-mark.is-wrong { color: #c0392b; }
         .ans-resume-line { color: var(--text-muted); margin: -12px 0 18px; }
+        .ans-summary { font-weight: 700; color: var(--text-muted); margin: -14px 0 4px; }
+        .ans-result-title { font-size: 1rem; font-weight: 900; color: var(--accent); margin: 0 0 16px; }
+        .ans-flagged { color: #e67e22; }
+        .ans-yours {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            padding: 14px 16px;
+            margin-bottom: 24px;
+            font-family: var(--font-serif);
+            line-height: 1.6;
+            overflow-wrap: anywhere;
+        }
+        .ans-yours.is-text { white-space: pre-wrap; }
+        .ans-none { color: var(--text-muted); font-style: italic; }
+        .ans-tf-pick { margin: 0; font-weight: 800; }
+        .ans-tf-pick .ans-mark { margin: 0 0 0 8px; }
+        .ans-why-line { margin: 8px 0 0; }
 
         /* Flashcards: one card at a time, situation then answer, like a slide deck */
         /* Segmented progress: one segment per card, or per group of cards in big sets */
@@ -2521,6 +2539,9 @@
         try { return window.localStorage; } catch (e) { return null; }
     }
 
+    const PDFMAKE_URL = 'https://cdn.jsdelivr.net/npm/pdfmake@0.3.13/build/pdfmake.min.js';
+    const PDFMAKE_FONTS_URL = 'https://cdn.jsdelivr.net/npm/pdfmake@0.3.13/build/vfs_fonts.js';
+
     const TIME_LIMITS = [
         [0, 'None'], [15, '15 minutes'], [30, '30 minutes'], [45, '45 minutes'], [60, '1 hour'],
         [90, '1 hour 30 minutes'], [120, '2 hours'], [180, '3 hours'], [240, '4 hours'],
@@ -2881,7 +2902,145 @@
     }
 
     function renderResults() {
-        contentDiv.innerHTML = '<div class="ans-card" id="ansResults">Finished</div>';
+        stopClock();
+        const s = ans.sitting;
+        const sum = sittingSummary(s);
+        const stats = ['Finished', `${sum.total} question${sum.total === 1 ? '' : 's'}`];
+        if (s.timeLimitMs && s.usedMs != null) stats.push(`${formatClock(s.usedMs)} used`);
+        stats.push(`${sum.flagged} flagged`);
+        if (sum.tfTotal) stats.push(`${sum.tfRight} of ${sum.tfTotal} True or False right`);
+
+        const items = s.questions.map((q, i) => {
+            const e = s.entries[i];
+            const tf = tfKey(q);
+            const typed = String(e.text ?? '').trim();
+            let yours;
+            if (tf) {
+                const right = e.pick === tf;
+                yours = `<div class="ans-yours">${e.pick
+                    ? `<p class="ans-tf-pick">${e.pick === 'TRUE' ? 'True' : 'False'}<span class="ans-mark ${right ? 'is-right' : 'is-wrong'}">${right ? 'Right' : 'Wrong'}</span></p>`
+                    : '<span class="ans-none">(no answer)</span>'}${typed ? `<p class="ans-why-line"><strong>Why:</strong> ${escapeHtml(typed)}</p>` : ''}</div>`;
+            } else {
+                yours = `<div class="ans-yours is-text">${typed ? escapeHtml(typed) : '<span class="ans-none">(no answer)</span>'}</div>`;
+            }
+            const hasScenario = String(q.scenario ?? '').trim() !== '';
+            return `
+                <div class="ans-card ans-result">
+                    <h3 class="ans-result-title">Question ${i + 1}${e.flagged ? ' <span class="ans-flagged">(flagged)</span>' : ''}</h3>
+                    ${hasScenario ? `<span class="label-heading">Facts &amp; Scenario</span>
+                    <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
+                    <div class="question-highlight-box">
+                        <span class="label-heading" style="color: var(--accent)">Legal Question</span>
+                        <p class="question-text">${formatQuestion(q.question)}</p>
+                    </div>
+                    <span class="label-heading">Your answer</span>
+                    ${yours}
+                    <span class="label-heading">Suggested answer</span>
+                    ${suggestedHtml(q)}
+                </div>`;
+        }).join('');
+
+        contentDiv.innerHTML = `
+            <div id="ansResults">
+                <div class="ans-card">
+                    <span class="q-tag">Answering Mode · ${modeLabel(s.mode)}</span>
+                    <h2 class="ans-title">${escapeHtml(s.setName)}</h2>
+                    <p class="ans-summary" id="ansSummary">${stats.join(' · ')}</p>
+                    <div class="ans-nav">
+                        <button type="button" class="btn-primary" id="ansPdf">Download PDF</button>
+                        <button type="button" class="btn-secondary" id="ansMd">Download Markdown</button>
+                        <button type="button" class="btn-secondary" id="ansCopy">Copy</button>
+                        <button type="button" class="btn-secondary ans-finish" id="ansNew">New sitting</button>
+                    </div>
+                </div>
+                ${items}
+            </div>`;
+
+        document.getElementById('ansPdf').addEventListener('click', (ev) => downloadPdf(ev.currentTarget));
+        document.getElementById('ansMd').addEventListener('click', downloadMarkdown);
+        document.getElementById('ansCopy').addEventListener('click', (ev) => copyReport(ev.currentTarget));
+        document.getElementById('ansNew').addEventListener('click', async () => {
+            const ok = await openDialog({ title: 'Start a new sitting?', text: 'These results will be cleared from this device.', confirmText: 'New sitting', danger: true });
+            if (!ok) return;
+            clearSitting(getStorage(), ans.key);
+            ans.sitting = null;
+            renderSetup();
+            window.scrollTo(0, 0);
+        });
+    }
+
+    function loadScript(src) {
+        return new Promise((resolve, reject) => {
+            const el = document.createElement('script');
+            el.src = src;
+            el.onload = resolve;
+            el.onerror = () => { el.remove(); reject(new Error('Could not load ' + src)); };
+            document.head.appendChild(el);
+        });
+    }
+
+    // pdfmake (about 1.5 MB with its fonts) loads only the first time Download PDF is pressed.
+    let pdfMakeP = null;
+    function loadPdfMake() {
+        if (!pdfMakeP) {
+            pdfMakeP = loadScript(PDFMAKE_URL)
+                .then(() => loadScript(PDFMAKE_FONTS_URL))
+                .then(() => { if (!window.pdfMake) throw new Error('pdfMake missing after load'); });
+            pdfMakeP.catch(() => { pdfMakeP = null; });
+        }
+        return pdfMakeP;
+    }
+
+    function downloadBlob(blob, fileName) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function downloadPdf(btn) {
+        const label = btn.textContent;
+        btn.disabled = true;
+        btn.textContent = 'Preparing…';
+        try {
+            try {
+                await loadPdfMake();
+            } catch (err) {
+                console.error(err);
+                showToast("Couldn't load the PDF maker. Check your connection and try again.", true);
+                return;
+            }
+            const { iso, long } = reportDate(new Date());
+            await window.pdfMake.createPdf(buildPdfDoc(ans.sitting, long)).download(reportFileName(ans.sitting.setName, iso, 'pdf'));
+        } catch (err) {
+            console.error(err);
+            showToast("Couldn't make the PDF. Try Download Markdown instead.", true);
+        } finally {
+            btn.disabled = false;
+            btn.textContent = label;
+        }
+    }
+
+    function downloadMarkdown() {
+        const { iso, long } = reportDate(new Date());
+        const md = buildReportMarkdown(ans.sitting, long);
+        downloadBlob(new Blob([md], { type: 'text/markdown;charset=utf-8' }), reportFileName(ans.sitting.setName, iso, 'md'));
+    }
+
+    async function copyReport(btn) {
+        const { long } = reportDate(new Date());
+        try {
+            await copyText(buildReportMarkdown(ans.sitting, long));
+            btn.textContent = 'Copied';
+        } catch {
+            btn.textContent = 'Failed';
+        }
+        clearTimeout(btn._reset);
+        btn._reset = setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
     }
 </script>
 
