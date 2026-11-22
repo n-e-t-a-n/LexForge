@@ -1753,6 +1753,117 @@
         return parts.filter(Boolean);
     }
 
+    // --- Answering Mode: picking questions and the sitting record ---
+
+    // "How many questions?" never goes below 1 or above the set size. A blank or
+    // unreadable entry falls back to 10 (or the whole set when it is smaller).
+    function clampCount(value, poolSize) {
+        if (!poolSize) return 0;
+        const n = Number(value);
+        if (String(value ?? '').trim() === '' || !Number.isFinite(n)) return Math.min(10, poolSize);
+        return Math.min(poolSize, Math.max(1, Math.floor(n)));
+    }
+
+    // Copies of the chosen questions, so a later edit to the set can't change a sitting.
+    // Random picks use a partial Fisher-Yates shuffle and keep the order they were drawn in.
+    function pickQuestions(data, count, random, rng = Math.random) {
+        const n = data.length;
+        const take = Math.min(count, n);
+        const idx = data.map((_, i) => i);
+        if (random) {
+            for (let i = 0; i < take; i++) {
+                const j = i + Math.floor(rng() * (n - i));
+                [idx[i], idx[j]] = [idx[j], idx[i]];
+            }
+        }
+        return idx.slice(0, take).map(i => JSON.parse(JSON.stringify(data[i])));
+    }
+
+    // True or False items have an answer of just "TRUE." or "FALSE." (any case, period optional).
+    function tfKey(q) {
+        const m = String(q?.answer ?? '').trim().match(/^(true|false)\.?$/i);
+        return m ? m[1].toUpperCase() : null;
+    }
+
+    function wordCount(text) {
+        return (String(text ?? '').match(/\S+/g) || []).length;
+    }
+
+    // 42:10 under an hour, 1:12:40 from an hour up. Seconds round up so 0:00 means time is out.
+    function formatClock(ms) {
+        const total = Math.max(0, Math.ceil((Number(ms) || 0) / 1000));
+        const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+        const ss = String(s).padStart(2, '0');
+        return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`;
+    }
+
+    function modeLabel(mode) {
+        return mode === 'check' ? 'Answer, then check' : 'Mock exam';
+    }
+
+    function newSitting({ setKey, setName, mode, questions, timeLimitMin, now }) {
+        const timeLimitMs = (Number(timeLimitMin) || 0) * 60000;
+        return {
+            v: 1, setKey, setName, mode, questions,
+            entries: questions.map(() => ({ text: '', pick: null, flagged: false, submitted: false })),
+            current: 0,
+            timeLimitMs,
+            remainingMs: timeLimitMs ? timeLimitMs : null,
+            startedAt: now.toISOString(),
+            finishedAt: null,
+            usedMs: null,
+        };
+    }
+
+    function isBlank(entry, q) {
+        return tfKey(q) ? entry.pick === null : String(entry.text ?? '').trim() === '';
+    }
+
+    function sittingSummary(s) {
+        const sum = { total: s.questions.length, answered: 0, blank: 0, flagged: 0, unsubmitted: 0, tfTotal: 0, tfRight: 0 };
+        s.questions.forEach((q, i) => {
+            const e = s.entries[i];
+            if (isBlank(e, q)) sum.blank++; else sum.answered++;
+            if (e.flagged) sum.flagged++;
+            if (!e.submitted) sum.unsubmitted++;
+            const key = tfKey(q);
+            if (key) {
+                sum.tfTotal++;
+                if (e.pick === key) sum.tfRight++;
+            }
+        });
+        return sum;
+    }
+
+    // One saved sitting per set, on this device only.
+    function storageKey(setKey) {
+        return 'lexforge-sitting:' + setKey;
+    }
+
+    function saveSitting(storage, s) {
+        if (!storage) return false;
+        try {
+            storage.setItem(storageKey(s.setKey), JSON.stringify(s));
+            return true;
+        } catch (e) {
+            return false;
+        }
+    }
+
+    function loadSitting(storage, setKey) {
+        if (!storage) return null;
+        try {
+            const s = JSON.parse(storage.getItem(storageKey(setKey)));
+            return s && s.v === 1 && s.setKey === setKey ? s : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    function clearSitting(storage, setKey) {
+        try { if (storage) storage.removeItem(storageKey(setKey)); } catch (e) { /* nothing to clear */ }
+    }
+
     /* === Answering core: end === */
 
     function formatParagraphs(text, autoSplit) {
