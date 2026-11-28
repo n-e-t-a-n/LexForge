@@ -166,7 +166,7 @@ When the upload page says all checks passed, tell the person:
 
 ## Drawing catalog
 
-112 drawings. Size is width x height in panel units at size 1, for the default options. Anchor is the point that sits at the item's x, y, measured from the drawing's top-left corner. Points are named spots (in units from the anchor) you can aim bubble tails and arrows at. Every color slot takes any CSS color, such as "#c62828".
+126 drawings. Size is width x height in panel units at size 1, for the default options. Anchor is the point that sits at the item's x, y, measured from the drawing's top-left corner. Points are named spots (in units from the anchor) you can aim bubble tails and arrows at. Every color slot takes any CSS color, such as "#c62828".
 
 ### People
 
@@ -185,7 +185,7 @@ When the upload page says all checks passed, tell the person:
 - **size**: about 54 x 112 standing, anchor at the feet; points: head, top, mouth, chest, hand_l, hand_r, hold, feet
 - Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Point speech tails at 'top'. Poses: 'sign' writes at a desk or table (holds 'pen'); 'shake' reaches out at waist height, so two people facing each other (flip one) whose x are about 80 apart meet hand to hand; 'oath' raises the right hand (holds goes to the left hand, e.g. 'law-book'); 'carry' cradles 'baby' in both arms; 'cuffed' has the hands behind the back (add police beside); 'run' and 'punch' are mid-action; 'lie' lays the person on the ground with the head to the left of x (flip to put the head right), for the injured, the ill, the sleeping or the dead (faces 'hurt', 'ko', 'sleep'). Walking out with one's things: pose 'walk' holding 'box'. A bride: outfit 'bride' with headwear 'veil'.
 
-### Buildings (25)
+### Buildings (26)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -214,8 +214,9 @@ When the upload page says all checks passed, tell the person:
 | `jail` | Jail (barred windows and watchtower) | 184 x 164 | 92, 164 | top (0,-164), door (0,0), left (-92,-82), right (92,-82) | sign: (text) | main, trim, bars, gate |
 | `mall` | Shopping mall | 208 x 116 | 104, 116 | top (0,-116), door (0,0), left (-104,-58), right (104,-58) | sign: (text) | main, trim, window |
 | `gas-station` | Gas station (canopy and pumps) | 196 x 112 | 92, 112 | top (0,-112), door (0,0), left (-92,-56), right (104,-56) | sign: (text) | main, accent |
+| `embassy` | Embassy (gate, flag, crest). A foreign state's embassy or consulate: diplomatic premises, asylum, immunity. sign: the country or EMBASSY. Recolour flag and flag2 for the sending state. | 196 x 176 | 98, 176 | top (0,-124), flag (76,-172), sign (0,-100), door (0,-30), gate (0,0), left (-98,-60), right (98,-60) | sign: (text) | main, roof, window, flag, flag2, fence |
 
-### Scenery (12)
+### Scenery (15)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -231,8 +232,11 @@ When the upload page says all checks passed, tell the person:
 | `mountains` | Mountains (layered peaks, grass). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). | 800 x 300 (varies) | 0, 0 | floor (400,270) | width: (number); height: (number) | sky, far, near, grass |
 | `skyline` | City skyline. Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). | 800 x 300 (varies) | 0, 0 | floor (400,270) | width: (number); height: (number) | sky, city, window, ground |
 | `sky` | Open sky (sun and clouds). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 300 when the panel is 300 tall). For planes, birds or anything in the air. | 800 x 300 (varies) | 0, 0 | floor (400,300), sun (680,50) | width: (number); height: (number) | sky, sun |
+| `assembly-hall` | Assembly hall (UN General Assembly, Security Council, a conference). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). layout: assembly (rows of desks) or council (a horseshoe table, for the Security Council). For a speech, put a person at the podium point and the podium drawing after them at the same point, so they stand behind it; delegates can be people or a crowd in front. | 800 x 300 (varies) | 0, 0 | floor (400,270), podium (400,186), emblem (400,56) | width: (number); height: (number); layout: assembly, council | wall, floor, desk, emblem |
+| `tribunal-hall` | International court or tribunal (a bench of robed judges). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 274 when the panel is 300 tall). judges: how many sit on the bench (3 to 21, default 15). The ICJ, ITLOS, an arbitral tribunal, any international court. Parties and their agents stand at the floor point in front. | 800 x 300 (varies) | 0, 0 | floor (400,274), bench (400,188), emblem (400,56) | width: (number); height: (number); judges: (number) | wall, panel, bench, robe, emblem |
+| `island` | Island, rock, reef or atoll (sits on the water). Anchor is the waterline; put it on a sea backdrop's water point or a maritime-zones zone point. kind: island (sand and a palm tree), rock (bare rock above water), reef (mostly under water) or atoll (a ring of sand around a lagoon). For territory, maritime features and features in dispute. | 150 x 90 | 75, 76 | top (0,-76), center (0,-10), water (0,0) | kind: island, rock, reef, atoll | sand, grass, rock, water, reef |
 
-### Vehicles (9)
+### Vehicles (11)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -245,6 +249,8 @@ When the upload page says all checks passed, tell the person:
 | `ship` | Ship (hull, cabin, funnel). Faces right; flip the item to face left. Anchor is the waterline at the middle of the hull; set y to the sea backdrop's water point. sign writes the ship's name on the hull. | 244 x 140 | 122, 140 | top (41,-128), deck (-80,-48), bow (120,-48) | sign: (text) | main, hull, cabin, window, funnel |
 | `boat` | Boat (banca with outriggers). Faces right; flip the item to face left. Anchor is the waterline. | 126 x 70 | 63, 70 | top (0,-68), seat (-14,-20) | sign: (text) | main, trim, sail |
 | `plane` | Plane. Faces right; flip the item to face left. Anchored at its centre, for the sky. | 206 x 74 | 103, 37 | nose (98,0), tail (-96,-30), center (0,0) | sign: (text) | main, accent, window |
+| `warship` | Warship (navy or coast guard). Faces right; flip the item to face left. A navy ship or coast guard cutter. Anchor is the waterline; set y to a sea backdrop's water point or a maritime-zones zone point. sign writes its name or number on the hull. | 200 x 78 | 100, 78 | top (-30,-76), deck (0,-28), bow (100,-28), gun (82,-36) | sign: (text) | main, deck, stripe, window |
+| `tank` | Tank (armed forces, occupation). Faces right; flip the item to face left. Armed forces, invasion, occupation, use of force. Pair with troops and an explosion for armed conflict. | 150 x 74 | 75, 74 | top (-3,-60), gun (74,-52) | sign: (text) | main, track |
 
 ### Animals (8)
 
@@ -259,7 +265,7 @@ When the upload page says all checks passed, tell the person:
 | `goat` | Goat. Faces right; flip the item to face left. | 78 x 72 | 39, 72 | head (28,-50), top (30,-68) | none | main, horn |
 | `chicken` | Chicken (hen or rooster). Faces right; flip to face left. kind rooster gives a fighting cock (sabong). | 50 x 58 | 25, 58 | head (10,-34), top (10,-44) | kind: hen, rooster | main, comb, tail, beak |
 
-### Objects (44)
+### Objects (48)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -307,8 +313,12 @@ When the upload page says all checks passed, tell the person:
 | `shield` | Shield (protection), optional text | 54 x 64 | 27, 64 | top (0,-64), center (0,-32) | text: (text) | main, rim |
 | `trophy` | Trophy | 54 x 68 | 27, 68 | top (0,-68), center (0,-34) | none | main, base |
 | `judge-bench` | Judge's bench (front panel, draw after the judge). Put the judge (pose stand) with feet at judge_feet, then this bench later in the items list so it hides the judge's legs. | 224 x 96 | 112, 96 | top (0,-96), judge_feet (0,-40) | text: (text) | main, top, seal |
+| `flag` | Flag on a pole (8 designs, any colours). A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116). mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left). | 96 x 110 | 30, 110 | top (0,-108), cloth (33,-80), base (0,0) | design: plain, bicolor, tricolor-h, tricolor-v, cross, disc, triangle, star; mound: False, True | field, second, third, emblem, pole |
+| `treaty` | Treaty (an agreement between states, one seal per party). A treaty, convention or international agreement. parties: how many states signed (2 to 8 seals). title: its name (keep it short, e.g. UNCLOS). | 84 x 102 | 42, 102 | top (0,-102), seals (0,-24) | title: (text); parties: (number) | paper, seal, ribbon |
+| `globe` | Globe (the world, the international community). The world, the international community, customary law, a state's place among nations. | 72 x 96 | 36, 96 | top (0,-90), center (0,-58) | none | sea, land, stand |
+| `passport` | Passport (with an optional visa stamp). Nationality, citizenship, travel, deportation, a foreign spouse. stamped: true adds a visa stamp. A person can hold it (holds: passport, holds_scale about 1.4). | 50 x 64 | 25, 64 | top (0,-64), center (0,-34) | stamped: False, True | cover, gold, stamp |
 
-### Effects (5)
+### Effects (6)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -317,8 +327,9 @@ When the upload page says all checks passed, tell the person:
 | `motion-lines` | Motion lines (something moving left to right). Anchored at its centre. Place behind whatever is moving; flip for leftward motion. | 44 x 30 | 22, 15 | center (0,0) | none | main |
 | `sparkle` | Sparkle. Anchored at its centre. For something new, shiny or important. | 30 x 30 | 15, 15 | center (0,0) | none | main |
 | `divider` | Panel divider (splits a panel in two). A vertical gutter like the gap between two panels. Place x at the split, y=0, height = panel height. | 10 x 300 (varies) | 5, 0 | top (0,0) | height: (number) | main |
+| `explosion` | Explosion (a blast with smoke). Anchored at its centre. Armed conflict, bombing, an attack, an accident or a fire. Keep it about events, not injuries. | 124 x 114 | 62, 57 | center (0,0) | none | main, core, smoke |
 
-### Charts (7)
+### Charts (9)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -329,4 +340,6 @@ When the upload page says all checks passed, tell the person:
 | `pie` | Pie chart (shares of a whole). slices: [{value, label, color}]; each slice is its value's share of the total (percentages or plain counts both work). Every labelled slice gets a legend row under the circle; a big enough slice also shows its label inside. diameter 60 to 400 (default 150). For nationality splits, shareholdings, partners' shares, heirs' shares. | 162 x 212 (varies) | 0, 0 | center (81,81), top (81,6) | slices: (list); title: (text); diameter: (number) | none |
 | `flow` | Flow of money, goods or papers between parties. parties: [{id, name, kind}] in a row, left to right (up to 8; kind as in org-chart). moves: [{from, to, label, what}] in the order they happened (up to 12); each is a numbered arrow, curving above when it goes right and below when it goes left. what: money (green), goods (brown), paper (blue) or service (purple). For sales, loans, assignments, kickbacks, layered transactions, a chain of title. Points: each party's id is the top of its box. | 640 x 190 (varies) | 0, 0 | buyer (106.67,56), seller (320,56), bank (533.33,56) | parties: (list); moves: (list); title: (text); width: (number) | box |
 | `bars` | Bar chart (votes, amounts or holdings compared). bars: [{label, value, note, color}] drawn left to right from the same start (up to 20). The scale runs to max (default: the biggest value). note is printed after the bar (else the value). threshold draws a dashed line at that value with threshold_label above it (a quorum, a 2/3 vote, a legal cap). For votes, quorum counts, amounts claimed versus awarded, holdings compared. | 380 x 98 (varies) | 0, 0 | top (190,0), bars_left (56.2,26) | bars: (list); max: (number); threshold: (number); threshold_label: (text); title: (text); width: (number) | threshold |
+| `map` | Map of territories (borders, a disputed zone, a river, the sea). regions: [{label, note, color}] side by side, left to right (1 to 5): states, provinces, or the lots of a land dispute. Borders between them are dashed. disputed: a label for a shaded zone on the first border (between regions 1 and 2). river: true makes the first border a river. sea: water on the left, right or both sides. Points: region1, region2... (centres), border1..., disputed, sea_left, sea_right, for flags, troops, ships and arrows. width and height default 420 x 220. | 420 x 220 (varies) | 0, 0 | top (210,0), region1 (110,113), region2 (310,113), border1 (220,113.09) | regions: (list); disputed: (text); river: False, True; sea: none, left, right, both; title: (text); width: (number); height: (number) | sea, line, dispute, river |
+| `maritime-zones` | Maritime zones (baseline, territorial sea, EEZ, high seas). Land on the left, then the sea in bands: by default internal waters, territorial sea (12 nm), contiguous zone (24 nm), EEZ (200 nm) and high seas, with the baseline marked. zones: [{label, note, width, color}] replaces the bands (up to 8; width is a relative share, e.g. archipelagic waters). shelf: true draws the continental shelf under the sea. Not to scale. Points: land, baseline, zone1, zone2... (at the bottom of each band, under its label, where a ship or island sits; keep ships and islands under about 45 units tall, e.g. size 0.5). | 640 x 130 (varies) | 0, 0 | top (320,0), land (36,58), baseline (155.56,108), zone1 (113.78,102), zone2 (207.78,102), zone3 (312.22,102), zone4 (442.78,102), zone5 (578.56,102) | zones: (list); shelf: False, True; title: (text); width: (number) | land, seabed, line |
 

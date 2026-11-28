@@ -71,6 +71,22 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     poly([[-20, 4], [20, 4], [-6, 32], [-30, 32]], c.accent) + poly([[-20, -4], [16, -4], [-4, -26], [-26, -26]], c.accent, { sw: 2 }) +
     [0, 1, 2, 3, 4, 5].map((i) => circle(-50 + i * 18, -3, 3.4, c.window, { sw: 1.2 })).join("") + path("M84,-6 Q92,-2 96,2", { stroke: c.window, sw: 3 }),
     { anchor: [103, 37], size: [206, 74], points: { nose: [98, 0], tail: [-96, -30], center: [0, 0] }, note: "Anchored at its centre, for the sky." });
+
+  // ------------------------------------------------------------ batch 3: armed forces
+  veh("warship", "Warship (navy or coast guard)", [200, 78], { main: "#7d8a99", deck: "#5e6b78", stripe: "#c62828", window: GLASS }, (o, c) =>
+    path("M-30,-76 V-48 M-40,-68 H-20", { sw: 2.4 }) + rect(-46, -48, 52, 22, c.main, { sw: 2 }) + rect(-36, -62, 30, 14, c.main, { sw: 2 }) +
+    [0, 1, 2].map((i) => rect(-32 + i * 9, -58, 6, 5, c.window, { sw: 1 })).join("") +
+    rect(30, -40, 22, 12, c.deck, { rx: 3, sw: 2 }) + path("M50,-36 H82", { sw: 4.5 }) +
+    poly([[-98, -28], [100, -28], [84, 0], [-92, 0]], c.main) + path("M-90,-14 H88", { stroke: c.stripe, sw: 3 }) +
+    (o.sign ? txt(-50, -5, o.sign, { size: Math.min(12, 90 / Math.max(o.sign.length, 1) / 0.56), fill: "#ffffff" }) : ""),
+    { points: { top: [-30, -76], deck: [0, -28], bow: [100, -28], gun: [82, -36] },
+      note: "A navy ship or coast guard cutter. Anchor is the waterline; set y to a sea backdrop's water point or a maritime-zones zone point. sign writes its name or number on the hull." });
+
+  veh("tank", "Tank (armed forces, occupation)", [150, 74], { main: "#5b6b3a", track: "#3a3a32" }, (o, c) =>
+    rect(-66, -24, 132, 22, c.track, { rx: 11, sw: 2.2 }) + [-50, -26, -2, 22, 46].map((x) => circle(x, -13, 7, "#6b6b60", { sw: 1.6 })).join("") +
+    poly([[-60, -24], [-52, -42], [56, -42], [64, -24]], c.main) + rect(-30, -60, 54, 20, c.main, { rx: 7, sw: 2.2 }) + path("M24,-52 H74", { sw: 5 }) +
+    path("M24,-52 H72", { stroke: c.main, sw: 2.5 }) + circle(-14, -50, 3, "#3f4a28", { sw: 1 }),
+    { points: { top: [-3, -60], gun: [74, -52] }, note: "Armed forces, invasion, occupation, use of force. Pair with troops and an explosion for armed conflict." });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

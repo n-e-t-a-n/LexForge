@@ -145,6 +145,83 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     (w, h) => h,
     (w, h, o, c) => rect(0, 0, w, h, c.sky, none) + circle(w * 0.85, 50, 26, c.sun, { sw: 2 }) + clouds([[w * 0.15, 50, 1], [w * 0.45, 90, 1.2], [w * 0.7, 140, 0.8]]),
     "For planes, birds or anything in the air.", (w, h) => ({ sun: [w * 0.85, 50] }));
+
+  // ------------------------------------------------------------ batch 3: halls of the international community, islands
+  const unEmblem = (x, y, r, col) => circle(x, y, r, col, { sw: 2 }) + circle(x, y, r * 0.6, "none", { stroke: "#ffffff", sw: 1.5 }) +
+    path(`M${x - r * 0.6},${y} H${x + r * 0.6} M${x},${y - r * 0.6} V${y + r * 0.6}`, { stroke: "#ffffff", sw: 1.2 }) +
+    path(`M${x - r * 1.25},${y + r * 0.2} Q${x - r * 1.2},${y + r} ${x},${y + r * 1.2} Q${x + r * 1.2},${y + r} ${x + r * 1.25},${y + r * 0.2}`, { stroke: "#7fa88c", sw: 3 });
+  backdrop("assembly-hall", "Assembly hall (UN General Assembly, Security Council, a conference)",
+    { wall: "#c9d6e6", floor: "#8aa0b8", desk: "#e8e1cf", emblem: "#4a90c8" },
+    (w, h) => h - 30,
+    (w, h, o, c) => {
+      const f = h - 30, cx = w / 2;
+      let g = rect(0, 0, w, h, c.wall, none) + rect(cx - 70, 16, 140, f - 120, "#b5c5d9", { sw: 2 }) + unEmblem(cx, 56, 22, c.emblem) +
+        rect(0, f, w, h - f, c.floor, none) + path(`M0,${f} H${w}`, { sw: 2 });
+      if (o.layout === "council") {
+        g += `<path d="M${cx - 150},${f - 90} V${f - 30} Q${cx - 150},${f + 10} ${cx - 100},${f + 10} H${cx + 100} Q${cx + 150},${f + 10} ${cx + 150},${f - 30} V${f - 90}" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round"/>` +
+          `<path d="M${cx - 150},${f - 90} V${f - 30} Q${cx - 150},${f + 10} ${cx - 100},${f + 10} H${cx + 100} Q${cx + 150},${f + 10} ${cx + 150},${f - 30} V${f - 90}" fill="none" stroke="${c.desk}" stroke-width="11" stroke-linecap="round"/>`;
+        for (let i = 0; i < 7; i++) g += circle(cx - 120 + i * 40, f - 12, 6, "#2f6fae", { sw: 1.4 });
+      } else {
+        for (let row = 0; row < 3; row++) {
+          const y = f - 18 - row * 26, half = 0.16 + row * 0.09;
+          for (let i = 0; i < 9 + row * 2; i++) {
+            const t = i / (8 + row * 2), x = w * (0.5 - half - 0.1) + t * w * (2 * half + 0.2);
+            g += rect(x - 12, y - 8, 24, 10, c.desk, { rx: 2, sw: 1.4 });
+          }
+        }
+      }
+      return g;
+    },
+    "layout: assembly (rows of desks) or council (a horseshoe table, for the Security Council). For a speech, put a person at the podium point and the podium drawing after them at the same point, so they stand behind it; delegates can be people or a crowd in front.",
+    (w, h) => ({ podium: [w / 2, h - 30 - 84], emblem: [w / 2, 56] }));
+  CC.get("assembly-hall").options.layout = ["assembly", "council"];
+  CC.get("assembly-hall").defaults.layout = "assembly";
+
+  const TRIBUNAL_SKIN = ["#eabf96", "#c18656", "#f6d7b8", "#9b6640", "#d9a273", "#6e4529"];
+  backdrop("tribunal-hall", "International court or tribunal (a bench of robed judges)",
+    { wall: "#d8cfc0", panel: "#b89b76", bench: "#7a4b2a", robe: "#1d1d22", emblem: "#d4a017" },
+    (w, h) => h - 26,
+    (w, h, o, c) => {
+      const f = h - 26, n = Math.max(3, Math.min(21, Math.round(CC.num(o.judges, 15)))), bw = w * 0.86, bx = (w - bw) / 2, top = f - 86;
+      let g = rect(0, 0, w, h, c.wall, none) + rect(0, 30, w, top - 30, c.panel, none) + circle(w / 2, 56, 18, c.emblem, { sw: 2 }) +
+        path(`M${w / 2 - 9},56 H${w / 2 + 9} M${w / 2},47 V65`, { sw: 1.6 });
+      for (let i = 0; i < n; i++) {
+        const x = bx + ((i + 0.5) * bw) / n, s = Math.min(1, (bw / n) / 34);
+        g += `<g data-judge="${i + 1}">` + rect(x - 12 * s, top - 40 * s, 24 * s, 40 * s, "#5a3a22", { rx: 4, sw: 1.4 }) +
+          `<path d="M${x - 13 * s},${top} Q${x - 13 * s},${top - 22 * s} ${x},${top - 22 * s} Q${x + 13 * s},${top - 22 * s} ${x + 13 * s},${top} Z" fill="${c.robe}" stroke="${INK}" stroke-width="1.6"/>` +
+          poly([[x - 4 * s, top - 22 * s], [x + 4 * s, top - 22 * s], [x, top - 15 * s]], "#ffffff", { sw: 1 }) +
+          circle(x, top - 30 * s, 8 * s, TRIBUNAL_SKIN[i % TRIBUNAL_SKIN.length], { sw: 1.6 }) + "</g>";
+      }
+      return g + rect(bx - 6, top, bw + 12, f - top, c.bench, { rx: 3 }) + rect(bx - 12, top - 6, bw + 24, 10, "#a0703f", { rx: 2, sw: 2 }) +
+        circle(w / 2, top + 40, 14, c.emblem, { sw: 2 }) + rect(0, f, w, h - f, "#a9825a", none) + path(`M0,${f} H${w}`, { sw: 2 });
+    },
+    "judges: how many sit on the bench (3 to 21, default 15). The ICJ, ITLOS, an arbitral tribunal, any international court. Parties and their agents stand at the floor point in front.",
+    (w, h) => ({ bench: [w / 2, h - 26 - 86], emblem: [w / 2, 56] }));
+  CC.get("tribunal-hall").options.judges = "number";
+  CC.get("tribunal-hall").defaults.judges = 15;
+
+  CC.register("island", {
+    category: "scenery", label: "Island, rock, reef or atoll (sits on the water)", size: [150, 90], anchor: [75, 76],
+    points: { top: [0, -76], center: [0, -10], water: [0, 0] },
+    options: { kind: ["island", "rock", "reef", "atoll"] }, defaults: { kind: "island" },
+    colors: { sand: "#f2d49b", grass: "#7fb069", rock: "#9aa0a8", water: "#9fd0ee", reef: "#e8836b" },
+    notes: "Anchor is the waterline; put it on a sea backdrop's water point or a maritime-zones zone point. kind: island (sand and a palm tree), rock (bare rock above water), reef (mostly under water) or atoll (a ring of sand around a lagoon). For territory, maritime features and features in dispute.",
+    draw(o, c) {
+      const ring = ellipse(0, 2, 72, 11, c.water, { sw: 1.6 });
+      switch (o.kind) {
+        case "rock": return ring + poly([[-40, 0], [-30, -26], [-12, -36], [4, -30], [20, -44], [34, -22], [44, 0]], c.rock, { sw: 2.2 }) +
+          path("M-20,-20 l8,-6 M14,-28 l6,8", { stroke: "#6b7078", sw: 1.6 });
+        case "reef": return ring + ellipse(0, 0, 58, 9, "#6fb5d9", { sw: 1.4 }) +
+          [[-36, -2], [-14, -4], [8, -2], [30, -3]].map(([x, y]) => path(`M${x},${y} q-4,-9 0,-14 M${x},${y} q5,-8 2,-12`, { stroke: c.reef, sw: 3 })).join("") +
+          path("M-60,6 q6,-4 12,0 t12,0 M20,7 q6,-4 12,0 t12,0", { stroke: "#ffffff", sw: 1.6 });
+        case "atoll": return ring + ellipse(0, -4, 64, 14, c.sand, { sw: 2.2 }) + ellipse(0, -4, 44, 8, c.water, { sw: 1.6 }) +
+          path("M-50,-10 q-2,-18 4,-26 M48,-10 q2,-16 -4,-24", { stroke: "#6b4f35", sw: 3 }) + ellipse(-48, -38, 9, 4, c.grass, { sw: 1.4 }) + ellipse(42, -36, 9, 4, c.grass, { sw: 1.4 });
+        default: return ring + ellipse(0, -4, 58, 14, c.sand, { sw: 2.2 }) + ellipse(-10, -9, 30, 6, c.grass, { sw: 0, stroke: "none" }) +
+          path("M14,-8 Q10,-36 20,-60", { stroke: "#6b4f35", sw: 4 }) +
+          [[-22, -6], [-8, -14], [8, -14], [22, -4]].map(([dx, dy]) => `<path d="M20,-60 q${dx / 2},${dy - 6} ${dx},${dy}" fill="none" stroke="${c.grass}" stroke-width="5" stroke-linecap="round"/>`).join("");
+      }
+    },
+  });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

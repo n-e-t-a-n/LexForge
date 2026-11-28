@@ -256,6 +256,23 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     rect(-32, -46, 22, 46, c.accent) + rect(-28, -40, 14, 9, "#e8f4ff", { sw: 1.4 }) + rect(12, -46, 22, 46, c.accent) + rect(16, -40, 14, 9, "#e8f4ff", { sw: 1.4 }) +
     path("M-10,-30 q8,4 6,14 M34,-30 q8,4 6,14", { sw: 2 }) + path("M84,0 V-70", { sw: 3 }) + signBoard(84, -84, 38, 24, o.sign, { max: 12 }),
     { anchor: [92, 112], defaults: { sign: "GAS" } });
+
+  // ------------------------------------------------------------ batch 3
+  CC.register("embassy", {
+    category: "buildings", label: "Embassy (gate, flag, crest)", size: [196, 176], anchor: [98, 176],
+    points: { top: [0, -124], flag: [76, -172], sign: [0, -100], door: [0, -30], gate: [0, 0], left: [-98, -60], right: [98, -60] },
+    options: { sign: "text" }, defaults: { sign: "EMBASSY" },
+    colors: { main: "#f2ede3", roof: "#8a6d4b", window: "#bfe3f2", flag: "#c62828", flag2: "#ffffff", fence: "#2f3e5c" },
+    notes: "A foreign state's embassy or consulate: diplomatic premises, asylum, immunity. sign: the country or EMBASSY. Recolour flag and flag2 for the sending state.",
+    draw(o, c) {
+      let g = rect(-80, -122, 160, 92, c.main) + rect(-86, -128, 172, 10, c.roof, { rx: 2, sw: 2 }) + CC.art.signBoard(0, -100, 96, 20, o.sign) +
+        CC.art.windows(-66, -80, 4, 1, 18, 18, 18, 0, c.window) + CC.art.windows(42, -80, 1, 1, 18, 18, 0, 0, c.window) + rect(-14, -60, 28, 30, "#6b4f35", { rx: 2, sw: 2 }) +
+        circle(0, -70, 6, "#d4a017", { sw: 1.4 }) + path("M76,-128 V-176", { sw: 2.5 }) + poly([[76, -176], [98, -170], [76, -164]], c.flag, { sw: 1.6 }) +
+        poly([[76, -164], [98, -158], [76, -152]], c.flag2, { sw: 1.6 });
+      for (let x = -94; x <= 94; x += 9) if (Math.abs(x) > 22) g += path(`M${x},-30 V0`, { stroke: c.fence, sw: 2.6 });
+      return g + path("M-96,-28 H-22 M22,-28 H96", { stroke: c.fence, sw: 3.2 }) + rect(-22, -4, 44, 4, "#c9ccd2", { sw: 1.4 });
+    },
+  });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

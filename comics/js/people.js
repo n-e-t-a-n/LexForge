@@ -426,6 +426,32 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       return g;
     },
   });
+
+  // Troops: soldiers on the march, rifles on their shoulders.
+  const troopCount = (o) => Math.max(2, Math.min(10, Math.round(CC.num(o.count, 4))));
+  const troopWidth = (n) => 32 * (n - 1) + 50;
+  CC.register("troops", {
+    category: "people", label: "Troops (soldiers on the march)", size: [146, 116], anchor: [73, 116],
+    sizeFor: (o) => [troopWidth(troopCount(o)), 116], anchorFor: (o) => [troopWidth(troopCount(o)) / 2, 116],
+    pointsFor: () => ({ top: [0, -116], center: [0, -60] }), points: { top: [0, -116], center: [0, -60] },
+    options: { count: "number" }, defaults: { count: 4 },
+    colors: { uniform: "#5b6b3a", helmet: "#4d5a30" },
+    notes: "Armed forces on the move: invasion, occupation, armed conflict, a military operation. count is 2 to 10 soldiers, marching right (flip to march left). For a single soldier use a person with outfit military and headwear helmet.",
+    draw(o, c) {
+      const n = troopCount(o), w = troopWidth(n);
+      let g = "";
+      for (let i = 0; i < n; i++) {
+        const x = -w / 2 + 25 + i * 32, skin = SKIN[CROWD_SKIN[i % CROWD_SKIN.length]];
+        g += `<g data-soldier="${i + 1}">` +
+          path(`M${x - 4},-40 L${x - 14},-2 M${x + 4},-40 L${x + 12},-2`, { stroke: INK, sw: 9 }) + path(`M${x - 4},-40 L${x - 14},-2 M${x + 4},-40 L${x + 12},-2`, { stroke: c.uniform, sw: 6 }) +
+          ellipse(x - 15, -2, 6, 3, INK, { sw: 0 }) + ellipse(x + 13, -2, 6, 3, INK, { sw: 0 }) +
+          rect(x - 12, -76, 24, 38, c.uniform, { rx: 8, sw: 2 }) + path(`M${x + 10},-70 L${x + 26},-102`, { stroke: "#3a3a32", sw: 4 }) +
+          circle(x, -88, 11, skin, { sw: 2 }) + `<path d="M${x - 13},-88 Q${x - 13},-106 ${x},-106 Q${x + 13},-106 ${x + 13},-88 Z" fill="${c.helmet}" stroke="${INK}" stroke-width="2"/>` +
+          circle(x + 4, -86, 1.6, INK, { sw: 0 }) + path(`M${x - 10},-68 L${x + 12},-58`, { stroke: INK, sw: 1.6 }) + "</g>";
+      }
+      return g;
+    },
+  });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

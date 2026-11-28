@@ -407,6 +407,126 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       return g;
     },
   });
+
+  // ------------------------------------------------------------ batch 3: map and maritime zones
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const LAND = ["#c9e4a6", "#f2d49b", "#e8b4a0", "#b8d8d0", "#d6c7e8"];
+  function mapLayout(o) {
+    const W = clamp(CC.num(o.width, 420), 200, 1000), H = clamp(CC.num(o.height, 220), 120, 600);
+    const regions = rows(o.regions).slice(0, 5), n = Math.max(1, regions.length);
+    const sea = ["left", "right", "both"].includes(o.sea) ? o.sea : "none";
+    const top = o.title ? 30 : 8, seaL = sea === "left" || sea === "both", seaR = sea === "right" || sea === "both";
+    const L = seaL ? 58 : 10, R = W - (seaR ? 58 : 10), T = top + 10, B = H - 12;
+    const bx = Array.from({ length: n + 1 }, (_, i) => L + (i * (R - L)) / n);
+    return { W, H, regions, n, sea, seaL, seaR, top, L, R, T, B, bx };
+  }
+  const coastTop = (M, x) => M.T + 7 * Math.sin(x * 0.035);
+  const coastBot = (M, x) => M.B - 7 * Math.sin(x * 0.03 + 1);
+  function borderPts(M, i) {
+    const x0 = M.bx[i], amp = i === 0 || i === M.n ? 0 : i % 2 ? 10 : -10, y0 = coastTop(M, x0), y1 = coastBot(M, x0);
+    return Array.from({ length: 7 }, (_, k) => { const t = k / 6; return [x0 + amp * Math.sin(t * Math.PI), y0 + (y1 - y0) * t]; });
+  }
+  const edge = (M, a, b, f) => { const pts = [], step = a < b ? 16 : -16; for (let x = a; step > 0 ? x < b : x > b; x += step) pts.push([x, f(M, x)]); return pts; };
+  const pathOf = (pts, close) => "M" + pts.map(([x, y]) => `${CC.r2(x)},${CC.r2(y)}`).join(" L") + (close ? " Z" : "");
+  CC.register("map", {
+    category: "charts", label: "Map of territories (borders, a disputed zone, a river, the sea)", size: [420, 220], anchor: [0, 0],
+    sizeFor: (o) => { const M = mapLayout(o); return [M.W, M.H]; }, anchorFor: () => [0, 0],
+    pointsFor: (o) => {
+      const M = mapLayout(o), my = (M.T + M.B) / 2, pts = { top: [CC.r2(M.W / 2), 0] };
+      for (let i = 0; i < M.n; i++) pts[`region${i + 1}`] = [CC.r2((M.bx[i] + M.bx[i + 1]) / 2), CC.r2(my)];
+      for (let i = 1; i < M.n; i++) pts[`border${i}`] = borderPts(M, i)[3].map(CC.r2);
+      if (M.n > 1 && o.disputed) pts.disputed = [CC.r2(M.bx[1]), CC.r2(my)];
+      if (M.seaL) pts.sea_left = [CC.r2(M.L / 2), CC.r2(my)];
+      if (M.seaR) pts.sea_right = [CC.r2((M.R + M.W) / 2), CC.r2(my)];
+      return pts;
+    },
+    options: { regions: "list", disputed: "text", river: [false, true], sea: ["none", "left", "right", "both"], title: "text", width: "number", height: "number" },
+    defaults: { regions: [{ label: "State A" }, { label: "State B" }], disputed: "", river: false, sea: "none", title: "", width: 420, height: 220 },
+    colors: { sea: "#9fd0ee", line: INK, dispute: "#c62828", river: "#3a86c8" },
+    notes: "regions: [{label, note, color}] side by side, left to right (1 to 5): states, provinces, or the lots of a land dispute. Borders between them are dashed. disputed: a label for a shaded zone on the first border (between regions 1 and 2). river: true makes the first border a river. sea: water on the left, right or both sides. Points: region1, region2... (centres), border1..., disputed, sea_left, sea_right, for flags, troops, ships and arrows. width and height default 420 x 220.",
+    draw(o, c) {
+      const M = mapLayout(o), my = (M.T + M.B) / 2;
+      let g = o.title ? txt(M.W / 2, 20, str(o.title, 80), { size: 15 }) : "";
+      const water = (x, w, side) => `<g data-sea="${side}">${rect(x, M.top, w, M.H - M.top, c.sea, { sw: 0, stroke: "none" })}` +
+        [0.3, 0.55, 0.8].map((f, i) => path(`M${CC.r2(x + w * 0.2)},${CC.r2(M.top + (M.H - M.top) * f)} q6,-4 12,0 t12,0`, { stroke: "#ffffff", sw: 1.8 })).join("") + "</g>";
+      if (M.seaL) g += water(0, M.L + 14, "left");
+      if (M.seaR) g += water(M.R - 14, M.W - M.R + 14, "right");
+      for (let i = 0; i < M.n; i++) {
+        const reg = M.regions[i] || {}, a = M.bx[i], b = M.bx[i + 1];
+        const pts = [...edge(M, a, b, coastTop), ...borderPts(M, i + 1), ...edge(M, b, a, coastBot), ...borderPts(M, i).reverse()];
+        g += `<g data-region="${i + 1}"><path d="${pathOf(pts, true)}" fill="${CC.safeColor(reg.color, LAND[i % LAND.length])}" stroke="none"/></g>`;
+      }
+      const outline = [...edge(M, M.L, M.R, coastTop), ...borderPts(M, M.n), ...edge(M, M.R, M.L, coastBot), ...borderPts(M, 0).reverse()];
+      g += `<path d="${pathOf(outline, true)}" fill="none" stroke="${c.line}" stroke-width="2.6" stroke-linejoin="round"/>`;
+      if (M.n > 1 && o.disputed) {
+        const b1 = borderPts(M, 1);
+        const zone = [...b1.map(([x, y]) => [x - 22, y]), ...b1.reverse().map(([x, y]) => [x + 22, y])];
+        g += `<g data-disputed="1"><path d="${pathOf(zone, true)}" fill="${c.dispute}" fill-opacity="0.22" stroke="${c.dispute}" stroke-width="2" stroke-dasharray="5 4"/></g>`;
+      }
+      for (let i = 1; i < M.n; i++) {
+        const d = pathOf(borderPts(M, i));
+        g += i === 1 && o.river === true
+          ? `<g data-border="${i}" data-river="1"><path d="${d}" fill="none" stroke="${INK}" stroke-width="9" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c.river}" stroke-width="6" stroke-linecap="round"/></g>`
+          : `<g data-border="${i}">${path(d, { stroke: c.line, sw: 2.4, dash: "7 5" })}</g>`;
+      }
+      for (let i = 0; i < M.n; i++) {
+        const reg = M.regions[i] || {}, cx = (M.bx[i] + M.bx[i + 1]) / 2, room = M.bx[i + 1] - M.bx[i] - 20;
+        if (reg.label) g += txt(cx, my - (reg.note ? 4 : -5), str(reg.label, 40), { size: 14, maxw: room });
+        if (reg.note) g += txt(cx, my + 14, str(reg.note, 40), { size: 12, weight: 400, maxw: room });
+      }
+      if (M.n > 1 && o.disputed) g += pill(CC.r2(M.bx[1]), CC.r2(M.B - 22), str(o.disputed, 30), { fill: c.dispute, size: 12 });
+      return g;
+    },
+  });
+
+  const STD_ZONES = [{ label: "internal waters", note: "", width: 0.8 }, { label: "territorial sea", note: "12 nm", width: 1 },
+    { label: "contiguous zone", note: "24 nm", width: 1 }, { label: "EEZ", note: "200 nm", width: 1.5 }, { label: "high seas", note: "", width: 1.1 }];
+  const BLUES = ["#d6ecf9", "#b4daf2", "#8fc5ea", "#66aee0", "#3f8fcf", "#2f73b4", "#255e95", "#1d4b78"];
+  function zonesLayout(o) {
+    const W = clamp(CC.num(o.width, 640), 300, 1200), landW = 72, top = o.title ? 30 : 8, bandH = 100;
+    const given = rows(o.zones).slice(0, 8);
+    const zones = (given.length ? given : STD_ZONES).map((z, i) => ({ label: str(z.label, 40), note: str(z.note, 20),
+      w: clamp(CC.num(z.width, 1), 0.3, 4), color: CC.safeColor(z.color, BLUES[i % BLUES.length]) }));
+    const total = zones.reduce((s, z) => s + z.w, 0), avail = W - landW - 4;
+    let x = landW;
+    zones.forEach((z) => { z.x = x; z.wd = (z.w / total) * avail; x += z.wd; });
+    const internal = zones.length && /internal/i.test(zones[0].label);
+    const baseX = internal ? zones[0].x + zones[0].wd : landW;
+    const shelf = o.shelf === true;
+    return { W, landW, top, bandH, zones, baseX, shelf, H: top + bandH + (shelf ? 64 : 0) + 22 };
+  }
+  CC.register("maritime-zones", {
+    category: "charts", label: "Maritime zones (baseline, territorial sea, EEZ, high seas)", size: [640, 130], anchor: [0, 0],
+    sizeFor: (o) => { const Z = zonesLayout(o); return [Z.W, Z.H]; }, anchorFor: () => [0, 0],
+    pointsFor: (o) => {
+      const Z = zonesLayout(o), pts = { top: [CC.r2(Z.W / 2), 0], land: [CC.r2(Z.landW / 2), CC.r2(Z.top + Z.bandH / 2)], baseline: [CC.r2(Z.baseX), CC.r2(Z.top + Z.bandH)] };
+      Z.zones.forEach((z, i) => { pts[`zone${i + 1}`] = [CC.r2(z.x + z.wd / 2), CC.r2(Z.top + Z.bandH - 6)]; });
+      return pts;
+    },
+    options: { zones: "list", shelf: [false, true], title: "text", width: "number" },
+    defaults: { zones: [], shelf: false, title: "", width: 640 },
+    colors: { land: "#8cc63f", seabed: "#a7895c", line: INK },
+    notes: "Land on the left, then the sea in bands: by default internal waters, territorial sea (12 nm), contiguous zone (24 nm), EEZ (200 nm) and high seas, with the baseline marked. zones: [{label, note, width, color}] replaces the bands (up to 8; width is a relative share, e.g. archipelagic waters). shelf: true draws the continental shelf under the sea. Not to scale. Points: land, baseline, zone1, zone2... (at the bottom of each band, under its label, where a ship or island sits; keep ships and islands under about 45 units tall, e.g. size 0.5).",
+    draw(o, c) {
+      const Z = zonesLayout(o), y0 = Z.top, y1 = Z.top + Z.bandH;
+      let g = o.title ? txt(Z.W / 2, 20, str(o.title, 80), { size: 15 }) : "";
+      Z.zones.forEach((z, i) => {
+        const fg = lum(z.color) < 0.45 ? "#ffffff" : INK, room = z.wd - 8;
+        g += `<g data-zone="${i + 1}">${rect(z.x, y0, z.wd, Z.bandH, z.color, { sw: 0, stroke: "none" })}` +
+          (i ? path(`M${CC.r2(z.x)},${y0} V${y1}`, { stroke: "#ffffff", sw: 2, dash: "5 4" }) : "") +
+          txt(z.x + z.wd / 2, y0 + 24, z.label, { size: 12, fill: fg, maxw: room }) + (z.note ? txt(z.x + z.wd / 2, y0 + 41, z.note, { size: 12, fill: fg, weight: 400, maxw: room }) : "") + "</g>";
+      });
+      g += rect(0, y0, Z.landW, Z.bandH, c.land, { sw: 2.4 }) + txt(Z.landW / 2, y0 + Z.bandH / 2 + 5, "land", { size: 13 });
+      g += `<g data-baseline="1">${path(`M${CC.r2(Z.baseX)},${y0 - 4} V${y1 + 4}`, { stroke: c.line, sw: 3.2 })}${txt(Z.baseX, y1 + 16, "baseline", { size: 12 })}</g>`;
+      g += rect(0, y0, Z.W, Z.bandH, "none", { sw: 2.4 });
+      if (Z.shelf) {
+        const sy = y1 + 26, ex = Math.min(Z.W - 10, Z.landW + (Z.W - Z.landW) * 0.62);
+        g += `<g data-shelf="1"><path d="M${Z.landW},${sy} L${CC.r2(ex)},${sy + 12} L${CC.r2(ex + 40)},${sy + 40} L${Z.W},${sy + 42} L${Z.W},${sy + 46} L${Z.landW},${sy + 46} Z" fill="${c.seabed}" stroke="${INK}" stroke-width="2"/>` +
+          txt((Z.landW + ex) / 2, sy + 30, "continental shelf", { size: 12, fill: "#ffffff" }) + "</g>";
+      }
+      return g;
+    },
+  });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

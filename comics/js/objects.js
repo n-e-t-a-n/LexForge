@@ -321,6 +321,70 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     rect(-104, -86, 208, 86, c.main) + rect(-112, -96, 224, 12, c.top, { rx: 2, sw: 2 }) + rect(-90, -72, 180, 58, "none", { stroke: "#6b4420", sw: 2 }) +
     circle(0, -44, 16, c.seal, { sw: 2 }) + path("M-8,-44 H8 M0,-52 V-36", { sw: 1.4 }) + (o.text ? txt(0, -18, o.text, { size: fit(o.text, 160, 12, 0.56), fill: "#f6e7d0", maxw: 190 }) : ""),
     Object.assign(textOpt(""), { points: { top: [0, -96], judge_feet: [0, -40] }, notes: "Put the judge (pose stand) with feet at judge_feet, then this bench later in the items list so it hides the judge's legs." }));
+
+  // ------------------------------------------------------------ batch 3: states and territory
+  const star = (cx, cy, r, fill) => poly(Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+    return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
+  }), fill, { sw: 0, stroke: "none" });
+  const FLAG = { x: 2, y: -100, w: 62, h: 40 };
+  function flagCloth(design, c) {
+    const { x, y, w, h } = FLAG, flat = { sw: 0, stroke: "none" };
+    const r = (xx, yy, ww, hh, col) => rect(xx, yy, ww, hh, col, flat);
+    let g;
+    switch (design) {
+      case "bicolor": g = r(x, y, w, h / 2, c.field) + r(x, y + h / 2, w, h / 2, c.second); break;
+      case "tricolor-h": g = r(x, y, w, h / 3, c.field) + r(x, y + h / 3, w, h / 3, c.second) + r(x, y + (2 * h) / 3, w, h / 3, c.third); break;
+      case "tricolor-v": g = r(x, y, w / 3, h, c.field) + r(x + w / 3, y, w / 3, h, c.second) + r(x + (2 * w) / 3, y, w / 3, h, c.third); break;
+      case "cross": g = r(x, y, w, h, c.field) + r(x + w * 0.27, y, w * 0.14, h, c.second) + r(x, y + h * 0.42, w, h * 0.16, c.second); break;
+      case "disc": g = r(x, y, w, h, c.field) + circle(x + w / 2, y + h / 2, h * 0.27, c.emblem, flat); break;
+      case "triangle": g = r(x, y, w, h / 2, c.field) + r(x, y + h / 2, w, h / 2, c.third) + poly([[x, y], [x + w * 0.42, y + h / 2], [x, y + h]], c.second, flat) +
+        circle(x + w * 0.13, y + h / 2, 4.5, c.emblem, flat); break;
+      case "star": g = r(x, y, w, h, c.field) + star(x + 13, y + 11, 8, c.emblem); break;
+      default: g = r(x, y, w, h, c.field);
+    }
+    return g + rect(x, y, w, h, "none", { sw: 2 });
+  }
+  CC.register("flag", {
+    category: "objects", label: "Flag on a pole (8 designs, any colours)", size: [96, 110], anchor: [30, 110],
+    points: { top: [0, -108], cloth: [33, -80], base: [0, 0] },
+    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star"], mound: [false, true] },
+    defaults: { design: "tricolor-h", mound: false },
+    colors: { field: "#2e6db4", second: "#ffffff", third: "#c62828", emblem: "#f5c518", pole: "#9aa0a8" },
+    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116). mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
+    draw: (o, c) => (o.mound ? ellipse(0, -9, 28, 9, "#a7895c", { sw: 2 }) + path("M-16,-12 q6,-4 12,0 M4,-8 q6,-4 12,0", { stroke: "#7d6440", sw: 1.6 }) : "") +
+      rect(-2.5, -106, 5, o.mound ? 100 : 106, c.pole, { rx: 2, sw: 1.6 }) + circle(0, -106, 3.5, "#d4a017", { sw: 1.2 }) + flagCloth(o.design, c),
+  });
+
+  obj("treaty", "Treaty (an agreement between states, one seal per party)", [84, 102], { paper: "#fbf6e6", seal: "#c62828", ribbon: "#2e6db4" }, (o, c) => {
+    const n = Math.max(2, Math.min(8, Math.round(CC.num(o.parties, 2))));
+    let g = rect(-38, -100, 76, 94, c.paper, { rx: 2, sw: 2 }) + paperTitle(o.title, 64, -84, 12) +
+      path("M-28,-70 H28 M-28,-62 H28 M-28,-54 H28 M-28,-46 H18", { stroke: "#9aa0a8", sw: 1.6 });
+    const r = Math.min(8, 56 / n / 1.15);
+    for (let i = 0; i < n; i++) {
+      const cx = n === 1 ? 0 : -28 + (56 * i) / (n - 1);
+      g += `<g data-seal="${i + 1}">` + path(`M${cx - r * 0.5},-20 l-2,${r + 6} M${cx + r * 0.5},-20 l2,${r + 6}`, { stroke: c.ribbon, sw: 2.4 }) +
+        circle(cx, -24, r, c.seal, { sw: 1.6 }) + circle(cx, -24, r * 0.55, "none", { stroke: "#ffffff99", sw: 1 }) + "</g>";
+    }
+    return g + path("M-28,-34 H-6 M6,-34 H28", { sw: 1.4 });
+  }, { options: { title: "text", parties: "number" }, defaults: { title: "TREATY", parties: 2 },
+    notes: "A treaty, convention or international agreement. parties: how many states signed (2 to 8 seals). title: its name (keep it short, e.g. UNCLOS).",
+    points: { top: [0, -102], seals: [0, -24] } });
+
+  obj("globe", "Globe (the world, the international community)", [72, 96], { sea: "#5aa9e6", land: "#7fb069", stand: "#8b5a2b" }, (o, c) =>
+    path("M-34,-58 A34,34 0 0 0 26,-24", { stroke: c.stand, sw: 4 }) + rect(-4, -24, 8, 16, c.stand, { sw: 1.6 }) + rect(-22, -8, 44, 8, c.stand, { rx: 3, sw: 2 }) +
+    circle(0, -58, 30, c.sea, { sw: 2.4 }) +
+    `<path d="M-20,-74 q8,-8 16,-2 q4,10 -6,14 q-8,6 -12,-2 Z M4,-66 q10,-6 16,4 q2,12 -8,14 q-10,-4 -8,-18 Z M-12,-48 q8,-2 10,8 q-4,8 -10,4 Z" fill="${c.land}" stroke="${INK}" stroke-width="1.4"/>` +
+    ellipse(0, -58, 12, 30, "none", { stroke: "#ffffff88", sw: 1.2 }) + path("M-30,-58 H30", { stroke: "#ffffff88", sw: 1.2 }),
+    { notes: "The world, the international community, customary law, a state's place among nations.", points: { top: [0, -90], center: [0, -58] } });
+
+  obj("passport", "Passport (with an optional visa stamp)", [50, 64], { cover: "#6b1d2a", gold: "#d4a017", stamp: "#2e6db4" }, (o, c) =>
+    rect(-21, -62, 42, 58, c.cover, { rx: 3, sw: 2 }) + circle(0, -38, 9, "none", { stroke: c.gold, sw: 1.6 }) + path("M-5,-38 H5 M0,-43 V-33", { stroke: c.gold, sw: 1.2 }) +
+    txt(0, -16, "PASSPORT", { size: 6.5, fill: c.gold, font: "head", maxw: 38 }) +
+    (o.stamped ? `<g transform="rotate(-14 10 -50)">${ellipse(10, -50, 15, 9, "#ffffffcc", { stroke: c.stamp, sw: 1.8 })}${txt(10, -47.5, "VISA", { size: 8, fill: c.stamp, font: "head" })}</g>` : ""),
+    { options: { stamped: [false, true] }, defaults: { stamped: false },
+      notes: "Nationality, citizenship, travel, deportation, a foreign spouse. stamped: true adds a visa stamp. A person can hold it (holds: passport, holds_scale about 1.4).",
+      points: { top: [0, -64], center: [0, -34] } });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

@@ -36,6 +36,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     notes: "A vertical gutter like the gap between two panels. Place x at the split, y=0, height = panel height.",
     draw: (o, c) => rect(-5, -4, 10, o.height + 8, c.main, { sw: 3 }),
   });
+
+  // batch 3
+  mark("explosion", "Explosion (a blast with smoke)", [124, 114], { main: "#f28c28", core: "#ffd23f", smoke: "#9aa0a8" }, (o, c) => {
+    const ring = (r1, r2, n, rot) => Array.from({ length: n * 2 }, (_, i) => { const a = (i * Math.PI) / n + rot, r = i % 2 ? r2 : r1; return [r * Math.cos(a), r * Math.sin(a)]; });
+    return [[-34, -34, 14], [-6, -44, 16], [26, -36, 13]].map(([x, y, r]) => CC.svg.circle(x, y, r, c.smoke, { sw: 1.8 })).join("") +
+      CC.svg.poly(ring(54, 34, 12, 0.1), c.main, { sw: 2.4 }) + CC.svg.poly(ring(30, 18, 9, 0.4), c.core, { sw: 1.8 });
+  }, "Armed conflict, bombing, an attack, an accident or a fire. Keep it about events, not injuries.");
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;
