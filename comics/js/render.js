@@ -263,12 +263,24 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       `<svg class="tails" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg></div>${quote}${note}</figure>`;
   }
 
+  // where the full text was read: case.source_url, or the digest's "**Source:** <link>" line.
+  // Only plain web links, with nothing that could leave the href attribute.
+  CC.WEB_LINK = /^https?:\/\/[^\s"'<>`\\]{1,500}$/;
+  CC.sourceUrl = function (data) {
+    const c = isObj(data) && isObj(data.case) ? data.case : {};
+    if (typeof c.source_url === "string" && CC.WEB_LINK.test(c.source_url.trim())) return c.source_url.trim();
+    const m = /^\*\*Source:\*\*[ \t]*(\S+)/m.exec(typeof data.digest_text === "string" ? data.digest_text.slice(0, 5000) : "");
+    return m && CC.WEB_LINK.test(m[1]) ? m[1] : null;
+  };
+  CC.siteName = function (url) {
+    try { return new URL(url).hostname.replace(/^www\./, ""); } catch (e) { return "the source"; }
+  };
+
   CC.comicHTML = function (data) {
     const errors = [];
     if (!isObj(data)) data = {};
     const c = objOr(data.case);
     const ctx = { cast: castMap(data), budget: { left: CC.LIMITS.bytes, told: false } };
-    const kicker = c.kicker || [`Case ${c.no ?? ""}`.trim(), c.subject, c.topic].filter(Boolean).join(" · ");
     const panels = (Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : []).map((p, i) => panelHTML(ctx, p, i + 1, errors)).join("");
     const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
     const remember = rememberLines.length
@@ -278,8 +290,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       ? `<section class="digest cc-off" id="digest" data-section="digest"><h2 class="top">The full digest</h2>${CC.renderMarkdown(data.digest_text)}</section>` : "";
     // the cover's links are tabs: each shows one section (the comic, Remember this, or the digest)
     const tab = (key, label) => `<a href="#${key}" data-tab="${key}"${key === "comic" ? ' class="on" aria-current="true"' : ""}>${label}</a>`;
-    const html = `<header class="cover" id="top"><div class="kicker">${esc(kicker)}</div><h1>${esc(c.short_title || "")}</h1>` +
-      `<div class="cite">${esc([c.full_title, c.cite].filter(Boolean).join(" · "))}</div>` +
+    const src = CC.sourceUrl(data);
+    const source = src ? `<div class="source"><a href="${esc(src)}" target="_blank" rel="noopener noreferrer">Full text on ${esc(CC.siteName(src))}</a></div>` : "";
+    const html = `<header class="cover" id="top"><h1>${esc(c.short_title || "")}</h1>` +
+      `<div class="cite">${esc([c.full_title, c.cite].filter(Boolean).join(" · "))}</div>${source}` +
       (c.short_version ? `<div class="short"><b>The short version:</b> ${md(c.short_version)}</div>` : "") +
       `<nav class="tabs">${tab("comic", "Comic")}${remember ? tab("remember", "Remember this") : ""}${digest ? tab("digest", "Full digest") : ""}</nav></header>` +
       `<main class="grid" data-section="comic">${panels}</main>${remember}${digest}`;

@@ -41,6 +41,7 @@ The comic is a memory aid for a law student. Each panel should make one part of 
 - **Numbers.** Every number, percentage and date you write must appear in the digest, including those on drawings (timeline dates, chart labels, title numbers) and in `case.cite`. Copy amounts as the digest gives them; P800,000.00, PhP 800,000 and ₱800,000 count as the same amount. If you work a figure out yourself (for example 60% of 60.51% is about 36%), put it in an item of its own with `"computed": true` and `"working": "how you got it"`.
 - Use the names the digest uses. If the digest doesn't name a person, use a role ("the buyer", "a minority stockholder").
 - `short_version`: one or two sentences, the case in a nutshell.
+- The title box shows `short_title` as the heading, then `full_title` and `cite`, then a "Full text" link. The link comes from `case.source_url` if you give one, else from the digest's `**Source:** <link>` line. Give `source_url` (a web link to the decision's full text) when the digest names its source some other way.
 - `remember`: 4 to 8 lines, each a rule to remember, starting with a bold label (`**Estoppel.** ...`).
 - Text uses `**bold**` and `*italic*` only.
 
@@ -56,6 +57,7 @@ The comic is a memory aid for a law student. Each panel should make one part of 
     "subject": "Securities Regulation Code",
     "topic": "Tender Offers",
     "digest": "Year 2 - 1st Sem (2026)/Corporation Law (Gaviola)/digests/94-cemco-v-national-life.md",
+    "source_url": "https://elibrary.judiciary.gov.ph/... (optional: the full text's address)",
     "short_version": "..."
   },
   "cast": [ { "id": "cemco", "name": "Cemco", "asset": "person", "opts": { ... }, "colors": { ... }, "looks": { ... } } ],

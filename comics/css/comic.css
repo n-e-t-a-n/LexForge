@@ -30,9 +30,11 @@ body{margin:0;background-color:var(--page);color:var(--text);font-family:'Comic 
 
 /* header */
 header.cover{background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);padding:18px 22px 16px;margin-bottom:26px}
-header.cover .kicker{font-family:'Bangers','Impact',sans-serif;letter-spacing:.06em;color:var(--red);font-size:19px}
 header.cover h1{font-family:'Bangers','Impact',sans-serif;font-weight:400;letter-spacing:.03em;font-size:clamp(38px,6vw,64px);line-height:1;margin:4px 0 8px}
 header.cover .cite{font-size:15px;font-weight:700;color:#444}
+header.cover .source{margin-top:5px;font-size:15px;font-weight:700}
+header.cover .source a{color:var(--navy);text-decoration:underline;text-underline-offset:2px}
+header.cover .source a:hover{color:var(--red)}
 header.cover .short{background:var(--cap);border:2px solid var(--ink);padding:9px 12px;margin:14px 0 4px;font-size:17px;font-weight:700}
 header.cover .short b,header.cover .short strong,.cap b,.cap strong{color:var(--red)}
 header.cover nav{margin-top:12px;display:flex;gap:10px;flex-wrap:wrap}

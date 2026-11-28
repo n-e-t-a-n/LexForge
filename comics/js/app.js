@@ -129,7 +129,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     `<div class="report app-error"><h2 class="err">${esc(title)}</h2><p class="err">${esc(msg)}</p></div>`;
 
   function header(active) {
-    const link = (href, label, key) => `<a href="${href}"${active === key ? ' class="on"' : ""}>${label}</a>`;
+    // a comic sits inside the library, so Library stays lit on a comic's page
+    const lit = (key) => active === key || (key === "library" && active === "comic");
+    const link = (href, label, key) => `<a href="${href}"${lit(key) ? ' class="on"' : ""}>${label}</a>`;
     return `<header class="app-head"><a class="app-title" href="./">Case Comics</a><nav class="app-nav">` +
       link("./", "Library", "library") +
       (uploadLinks() ? link("?upload=1", "Upload a comic", "upload") + link("gallery.html", "Drawings", "") + link("INSTRUCTIONS.md", "Instructions for your AI", "") : "") +

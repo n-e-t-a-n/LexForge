@@ -208,6 +208,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const c = data.case;
     if (!isObj(c)) err(0, null, "schema", 'missing "case"');
     else for (const f of ["short_title", "digest"]) if (!c[f]) err(0, null, "schema", `case.${f} is missing`);
+    if (isObj(c) && c.source_url !== undefined && !(typeof c.source_url === "string" && CC.WEB_LINK.test(c.source_url.trim())))
+      err(0, null, "schema", "case.source_url must be a web link (https://...) to the full text");
     if (!Array.isArray(data.cast)) err(0, null, "schema", '"cast" must be a list');
     else if (data.cast.length > LIM.cast) err(0, null, "too-many", `a comic can have at most ${LIM.cast} cast members (this one has ${data.cast.length})`);
     if (!Array.isArray(data.panels) || !data.panels.length) { err(0, null, "schema", '"panels" must be a non-empty list'); return { errors, warnings }; }
