@@ -206,6 +206,50 @@ begin
 end;
 $$;
 
+-- Replace a comic's content and keep its share code and name (for a comic redrawn after it was uploaded).
+create or replace function admin_replace_comic(p_secret text, p_id text, p_data jsonb)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_hash  text;
+    v_size  integer;
+    v_other text;
+begin
+    if not admin_check(p_secret) then
+        raise exception 'Wrong admin passphrase';
+    end if;
+    if jsonb_typeof(p_data) is distinct from 'object'
+       or jsonb_typeof(p_data->'case') is distinct from 'object'
+       or jsonb_typeof(p_data->'cast') is distinct from 'array'
+       or jsonb_typeof(p_data->'panels') is distinct from 'array'
+       or jsonb_typeof(p_data->'digest_text') is distinct from 'string' then
+        raise exception 'Not a case comic: it needs case, cast, panels and digest_text';
+    end if;
+    v_size := octet_length(p_data::text);
+    if v_size > 1048576 then
+        raise exception 'Comic exceeds the 1MB limit';
+    end if;
+    v_hash := encode(extensions.digest(convert_to(p_data::text, 'UTF8'), 'sha256'), 'hex');
+    select id into v_other from comics where hash = v_hash and id <> p_id;
+    if found then
+        raise exception 'That comic is already in the library as %', v_other;
+    end if;
+    update comics
+       set data = p_data, hash = v_hash, size_bytes = v_size,
+           subject = left(p_data->'case'->>'subject', 100),
+           topic = left(p_data->'case'->>'topic', 100),
+           case_no = left(p_data->'case'->>'no', 20)
+     where id = p_id;
+    if not found then
+        raise exception 'Comic % not found', p_id;
+    end if;
+    return jsonb_build_object('id', p_id, 'replaced', true);
+end;
+$$;
+
 create or replace function admin_delete_comic(p_secret text, p_id text)
 returns void
 language plpgsql
@@ -228,3 +272,4 @@ grant execute on function get_comic(text)                            to anon;
 grant execute on function upload_comic(text, jsonb)                  to anon;
 grant execute on function admin_rename_comic(text, text, text)       to anon;
 grant execute on function admin_delete_comic(text, text)             to anon;
+grant execute on function admin_replace_comic(text, text, jsonb)    to anon;

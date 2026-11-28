@@ -389,7 +389,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     defaults: { title: "", width: 380, max: 100, threshold: 66.67, threshold_label: "2/3 vote needed",
       bars: [{ label: "For", value: 72, note: "72%" }, { label: "Against", value: 28, note: "28%" }] },
     colors: { threshold: "#c62828" },
-    notes: "bars: [{label, value, note, color}] drawn left to right from the same start (up to 20). The scale runs to max (default: the biggest value). note is printed after the bar (else the value). threshold draws a dashed line at that value with threshold_label above it (a quorum, a 2/3 vote, a legal cap). For votes, quorum counts, amounts claimed versus awarded, holdings compared.",
+    notes: "bars: [{label, value, note, color}] drawn left to right from the same start (up to 20). The scale runs to max (default: the biggest value). note is printed after the bar (else the value). threshold draws a dashed line at that value with threshold_label above it (a quorum, a 2/3 vote, a legal cap). For votes, quorum counts, amounts claimed versus awarded, holdings compared. value, max and threshold go up to 2000, so give big amounts in a unit that fits (e.g. millions: 51.78 and 1) and print the real amounts in note.",
     draw(o, c) {
       const L = barsLayout(o);
       let g = o.title ? txt(L.W / 2, 18, str(o.title, 80), { size: 15 }) : "";

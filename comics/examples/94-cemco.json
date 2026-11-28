@@ -325,26 +325,13 @@
           }
         },
         {
-          "kind": "cast",
-          "who": "minority",
-          "x": 720,
+          "kind": "asset",
+          "asset": "crowd",
+          "x": 745,
           "y": 262,
-          "size": 0.62,
+          "size": 0.7,
           "opts": {
-            "pose": "stand",
-            "face": "smile"
-          }
-        },
-        {
-          "kind": "cast",
-          "who": "minority",
-          "x": 760,
-          "y": 262,
-          "size": 0.62,
-          "flip": true,
-          "opts": {
-            "pose": "stand",
-            "face": "smile"
+            "count": 4
           }
         },
         {
@@ -409,146 +396,70 @@
     {
       "role": "story",
       "width": "half",
-      "height": 280,
+      "height": 340,
       "caption": "**Who owns UCHC?** BCI owns 21.31%. ACC, a subsidiary of BCI, owns 29.69%. Cemco already owns 9%.",
       "items": [
         {
           "kind": "asset",
-          "asset": "ground",
-          "x": 0,
-          "y": 250,
+          "asset": "org-chart",
+          "x": 44,
+          "y": 12,
           "opts": {
-            "width": 400,
-            "height": 30
-          }
-        },
-        {
-          "kind": "cast",
-          "who": "uchc",
-          "x": 255,
-          "y": 250,
-          "size": 0.84
-        },
-        {
-          "kind": "cast",
-          "who": "bci",
-          "x": 52,
-          "y": 250,
-          "opts": {
-            "pose": "stand",
-            "face": "smile"
-          }
-        },
-        {
-          "kind": "pill",
-          "x": 52,
-          "y": 269,
-          "text": "BCI",
-          "opts": {
-            "size": 12
-          },
-          "colors": {
-            "main": "#2f8f5b"
-          }
-        },
-        {
-          "kind": "cast",
-          "who": "acc",
-          "x": 132,
-          "y": 250,
-          "size": 0.82,
-          "opts": {
-            "pose": "stand",
-            "face": "smile"
-          }
-        },
-        {
-          "kind": "pill",
-          "x": 132,
-          "y": 268,
-          "text": "ACC",
-          "opts": {
-            "size": 12
-          },
-          "colors": {
-            "main": "#5fb57f"
-          }
-        },
-        {
-          "kind": "cast",
-          "who": "cemco",
-          "x": 350,
-          "y": 250,
-          "opts": {
-            "pose": "hips",
-            "face": "neutral"
-          }
-        },
-        {
-          "kind": "pill",
-          "x": 350,
-          "y": 269,
-          "text": "Cemco",
-          "opts": {
-            "size": 12
-          },
-          "colors": {
-            "main": "#e07a1f"
-          }
-        },
-        {
-          "kind": "pill",
-          "x": 52,
-          "y": 128,
-          "text": "owns 21.31%",
-          "opts": {
-            "size": 12
-          },
-          "colors": {
-            "main": "#2f8f5b"
-          }
-        },
-        {
-          "kind": "pill",
-          "x": 136,
-          "y": 146,
-          "text": "owns 29.69%",
-          "opts": {
-            "size": 12
-          },
-          "colors": {
-            "main": "#5fb57f"
-          }
-        },
-        {
-          "kind": "pill",
-          "x": 350,
-          "y": 122,
-          "text": "owns 9%",
-          "opts": {
-            "size": 12
-          },
-          "colors": {
-            "main": "#e07a1f"
-          }
-        },
-        {
-          "kind": "asset",
-          "asset": "bracket",
-          "x": 8,
-          "y": 96,
-          "opts": {
-            "width": 176,
-            "label": ""
+            "nodes": [
+              {
+                "id": "bci",
+                "name": "BCI",
+                "level": 0,
+                "note": "owns 21.31%"
+              },
+              {
+                "id": "acc",
+                "name": "ACC",
+                "level": 1,
+                "note": "owns 29.69%"
+              },
+              {
+                "id": "cemco",
+                "name": "Cemco",
+                "level": 1,
+                "highlight": true,
+                "note": "owns 9%"
+              },
+              {
+                "id": "uchc",
+                "name": "UCHC",
+                "level": 2
+              }
+            ],
+            "links": [
+              {
+                "from": "bci",
+                "to": "acc",
+                "label": "subsidiary"
+              },
+              {
+                "from": "bci",
+                "to": "uchc"
+              },
+              {
+                "from": "acc",
+                "to": "uchc"
+              },
+              {
+                "from": "cemco",
+                "to": "uchc"
+              }
+            ]
           }
         },
         {
           "kind": "text",
-          "x": 96,
-          "y": 86,
+          "x": 200,
+          "y": 325,
           "text": "BCI + ACC together: 51%",
           "opts": {
-            "size": 13
+            "size": 14,
+            "anchor": "middle"
           }
         }
       ]
@@ -1134,27 +1045,14 @@
           }
         },
         {
-          "kind": "cast",
-          "who": "minority",
-          "x": 228,
+          "kind": "asset",
+          "asset": "crowd",
+          "x": 248,
           "y": 262,
-          "size": 0.62,
           "opts": {
-            "pose": "stand",
-            "face": "smile"
-          }
-        },
-        {
-          "kind": "cast",
-          "who": "minority",
-          "x": 268,
-          "y": 262,
-          "size": 0.62,
-          "flip": true,
-          "opts": {
-            "pose": "stand",
-            "face": "neutral"
-          }
+            "count": 4
+          },
+          "size": 0.8
         },
         {
           "kind": "cast",

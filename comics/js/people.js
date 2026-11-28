@@ -400,6 +400,20 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const CROWD_SKIN = ["t2", "t4", "t3", "t5", "t1", "t6"];
   const CROWD_HAIR = ["#2b2118", "#5a3a22", "#1d1d22", "#8a6a3a"];
   const crowdCount = (o) => Math.max(2, Math.min(12, Math.round(CC.num(o.count, 5))));
+  // one mood for the whole group: the mouth, plus brows for worried and angry
+  function crowdMouth(face, x, y) {
+    const m = (d) => path(d, { sw: 1.6 });
+    switch (face) {
+      case "neutral": return m(`M${x - 3.5},${y - 40} H${x + 3.5}`);
+      case "sad": return m(`M${x - 4},${y - 38} Q${x},${y - 42} ${x + 4},${y - 38}`);
+      case "worried": return m(`M${x - 4},${y - 39} Q${x - 2},${y - 41} ${x},${y - 39} Q${x + 2},${y - 37} ${x + 4},${y - 39}`) +
+        path(`M${x - 8},${y - 51} L${x - 2},${y - 53} M${x + 2},${y - 53} L${x + 8},${y - 51}`, { sw: 1.4 });
+      case "angry": return m(`M${x - 4},${y - 38} Q${x},${y - 42} ${x + 4},${y - 38}`) +
+        path(`M${x - 8},${y - 53} L${x - 2},${y - 50} M${x + 2},${y - 50} L${x + 8},${y - 53}`, { sw: 1.6 });
+      case "shock": return ellipse(x, y - 39.5, 2.6, 3.2, "#7a2020", { sw: 1.2 });
+      default: return m(`M${x - 4},${y - 41} Q${x},${y - 38} ${x + 4},${y - 41}`);
+    }
+  }
   const crowdWidth = (n) => 26 * (n - 1) + 40;
   CC.register("crowd", {
     category: "people", label: "Crowd (a group of people, chest up)",
@@ -407,9 +421,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     sizeFor: (o) => [crowdWidth(crowdCount(o)), 78], anchorFor: (o) => [crowdWidth(crowdCount(o)) / 2, 78],
     pointsFor: (o) => ({ top: [0, -78], center: [0, -40] }),
     points: { top: [0, -78], center: [0, -40] },
-    options: { count: "number" }, defaults: { count: 5 },
+    options: { count: "number", face: ["smile", "neutral", "sad", "worried", "angry", "shock"] }, defaults: { count: 5, face: "smile" },
     colors: {},
-    notes: "Any group: the investing public, employees, residents, protesters, a class suit. count is 2 to 12 people. Feet line at the anchor; give it a label pill or a sign above.",
+    notes: "Any group: the investing public, employees, residents, protesters, a class suit. count is 2 to 12 people. face sets the whole group's mood (defrauded investors: sad or angry). Feet line at the anchor; give it a label pill or a sign above.",
     draw(o) {
       const n = crowdCount(o), w = crowdWidth(n);
       const one = (i) => {
@@ -417,7 +431,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         const skin = SKIN[CROWD_SKIN[i % CROWD_SKIN.length]], shirt = CROWD_SHIRTS[(i * 3) % CROWD_SHIRTS.length];
         return `<g data-person="${i + 1}">` + rect(x - 17, y - 34, 34, 34, shirt, { rx: 11 }) + circle(x, y - 48, 13, skin, { sw: 2.2 }) +
           `<path d="M${x - 13},${y - 50} Q${x - 13},${y - 64} ${x},${y - 63} Q${x + 13},${y - 64} ${x + 13},${y - 50} Q${x + 6},${y - 57} ${x},${y - 56} Q${x - 6},${y - 57} ${x - 13},${y - 50} Z" fill="${CROWD_HAIR[i % CROWD_HAIR.length]}" stroke="${INK}" stroke-width="1.6"/>` +
-          circle(x - 4.5, y - 47, 1.7, INK, { sw: 0 }) + circle(x + 4.5, y - 47, 1.7, INK, { sw: 0 }) + path(`M${x - 4},${y - 41} Q${x},${y - 38} ${x + 4},${y - 41}`, { sw: 1.6 }) + "</g>";
+          circle(x - 4.5, y - 47, 1.7, INK, { sw: 0 }) + circle(x + 4.5, y - 47, 1.7, INK, { sw: 0 }) + crowdMouth(o.face, x, y) + "</g>";
       };
       // back row first, so the front row overlaps it
       let g = "";
