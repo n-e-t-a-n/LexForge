@@ -211,7 +211,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   };
   const searchText = (r) => [r.name, r.subject, r.topic, r.cite].join(" ").toLowerCase();
   const cardHTML = (r) => `<div class="lib-card" data-id="${esc(r.id)}" data-text="${esc(searchText(r))}">` +
-    `<a href="?id=${encodeURIComponent(r.id)}"><div class="t" data-name="${esc(r.name)}">${esc(cardTitle(r))}</div>` +
+    `<a href="?id=${encodeURIComponent(r.id)}"><div class="t" data-name="${esc(r.name)}" title="${esc(cardTitle(r))}">${esc(cardTitle(r))}</div>` +
     `<div class="gr">${esc(app.caseNumber(r.cite))}</div></a><div class="card-admin"></div></div>`;
 
   function renderLibrary(rows) {
@@ -270,7 +270,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
           await api().adminRename(adminSecret, id, name);
           const row = Object.assign({}, rowsById.get(id) || {}, { name });
           rowsById.set(id, row);
-          t.dataset.name = name; t.textContent = cardTitle(row); card.dataset.text = searchText(row);
+          t.dataset.name = name; t.textContent = t.title = cardTitle(row); card.dataset.text = searchText(row);
           addAdminButtons(card);
         }
         catch (e) { box.querySelector(".card-msg").textContent = e.message; }

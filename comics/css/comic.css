@@ -120,7 +120,7 @@ html[data-theme="dark"] .theme-toggle .icon-moon,html:not([data-theme="dark"]) .
 .lib-card:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
 .lib-card a{display:block;padding:12px 14px;color:var(--text);text-decoration:none;border-top:7px solid var(--accent)}
 .lib-card a:hover{background:var(--hover)}
-.lib-card .t{font-weight:700;font-size:17px;line-height:1.25;color:var(--heading)}
+.lib-card .t{font-weight:700;font-size:17px;line-height:1.25;color:var(--heading);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lib-card .gr{font-size:14.5px;font-weight:700;color:var(--muted);margin-top:4px}
 .card-admin{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px}
 .card-admin:not(:empty){padding:0 14px 12px}
