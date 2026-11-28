@@ -8,4 +8,6 @@ CC.config = {
   liveBase: "https://lex-forge.vercel.app/comics/",
   // show the Upload, Drawings and Instructions links (hidden for now; the pages still open by address)
   uploadLinks: false,
+  // let people upload their own comics (closed for now; the database only takes admin uploads)
+  uploads: false,
 };

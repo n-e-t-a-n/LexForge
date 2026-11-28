@@ -125,6 +125,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   };
 
   const uploadLinks = () => !!(CC.config && CC.config.uploadLinks);
+  // people may upload their own comics (closed for now: the page still draws and checks a dropped comic)
+  const uploadsOpen = () => !!(CC.config && CC.config.uploads);
+  const CLOSED = "Uploading your own comics is closed for now.";
   const errorBox = (msg, title = "Something went wrong") =>
     `<div class="report app-error"><h2 class="err">${esc(title)}</h2><p class="err">${esc(msg)}</p></div>`;
 
@@ -297,8 +300,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   function showUpload() {
     pending = null;
     root.innerHTML = header("upload") +
-      '<div class="report upload-intro"><h2>Upload a comic</h2><p>Make a comic JSON with your AI using the <a href="INSTRUCTIONS.md">instructions for your AI</a>, then drop it below. ' +
-      'The page draws it and checks it. If the check finds errors, paste the report back to your AI, then drop the fixed file. A comic with errors can\'t be uploaded.</p></div>' +
+      (uploadsOpen()
+        ? '<div class="report upload-intro"><h2>Upload a comic</h2><p>Make a comic JSON with your AI using the <a href="INSTRUCTIONS.md">instructions for your AI</a>, then drop it below. ' +
+          'The page draws it and checks it. If the check finds errors, paste the report back to your AI, then drop the fixed file. A comic with errors can\'t be uploaded.</p></div>'
+        : `<div class="report upload-intro"><h2>Check a comic</h2><p>${CLOSED} You can still drop a comic JSON here to see it drawn and checked.</p></div>`) +
       '<div class="drop" id="comic-zone"><h3>Drop your comic JSON here</h3><label class="btn">Choose a file<input type="file" id="comic-file" accept=".json,application/json"></label></div>' +
       '<div class="drop" id="digest-zone" style="display:none"><h3>This comic has no digest yet</h3><p>Drop the digest file (.md) the comic was made from, or paste its text below.</p>' +
       '<label class="btn">Choose a file<input type="file" id="digest-file" accept=".md,.txt,text/markdown,text/plain"></label>' +
@@ -359,8 +364,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       msg.innerHTML = errorBox(`There is a hidden NUL character in ${nul}. Ask your AI to remove it, then drop the fixed file.`, "Can't upload this file");
       return;
     }
-    actions.innerHTML = `<div class="upload-form"><label>Name in the library <input id="upload-name" maxlength="100" value="${esc(app.comicName(pending))}"></label>` +
-      '<button type="button" id="upload-btn" class="btn" disabled>Upload</button><span class="upload-note">Checking...</span></div>';
+    actions.innerHTML = uploadsOpen()
+      ? `<div class="upload-form"><label>Name in the library <input id="upload-name" maxlength="100" value="${esc(app.comicName(pending))}"></label>` +
+        '<button type="button" id="upload-btn" class="btn" disabled>Upload</button><span class="upload-note">Checking...</span></div>'
+      : '<div class="upload-form"><span class="upload-note">Checking...</span></div>';
     let res;
     try {
       const out = await CC.renderComic(pending, prev);
@@ -371,6 +378,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       return;
     }
     const btn = $("#upload-btn"), note = actions.querySelector(".upload-note");
+    if (!uploadsOpen()) {
+      const found = res.errors.length ? `${res.errors.length} error(s) in the report.`
+        : res.warnings.length ? `${res.warnings.length} warning(s) in the report.` : "All checks passed.";
+      note.textContent = `${found} ${CLOSED}`;
+      return;
+    }
     if (res.errors.length) {
       note.textContent = `Fix the ${res.errors.length} error(s) in the report first: paste the report to your AI, then drop the fixed file here.`;
     } else {

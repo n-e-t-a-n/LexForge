@@ -20,20 +20,13 @@ create table if not exists comics (
 );
 alter table comics add column if not exists size_bytes integer not null default 0;
 
--- Comics have their own upload log, so they never use up the Q&A upload limit.
--- `ip` is empty when the address can't be read; those uploads share one allowance.
-create table if not exists comic_upload_log (
-    ip          inet,
-    created_at  timestamptz not null default now()
-);
-alter table comic_upload_log alter column ip drop not null;
-create index if not exists comic_upload_log_ip_recent_idx
-    on comic_upload_log (ip, created_at desc);
+-- Public uploads were closed on 2026-11-29 (only the admin uploads now), so the per-address
+-- upload log is gone, and with it the addresses it kept.
+drop table if exists comic_upload_log;
 
 -- No direct table access; everything goes through the functions below.
 alter table comics enable row level security;
-alter table comic_upload_log enable row level security;
-revoke all on comics, comic_upload_log from anon, authenticated;
+revoke all on comics from anon, authenticated;
 
 -- The library list (no comic data, so it stays small; the citation gives each card its G.R. number).
 -- Its columns changed on 2026-11-28, so the old one is dropped first.
@@ -65,12 +58,14 @@ drop function if exists upload_comic(text, text, jsonb);
 -- and the one-off address test used at go-live (2026-11-28)
 drop function if exists comics_ip_probe();
 
--- Upload + shape check + duplicate check + rate limits in one call.
+-- Uploading your own comic is closed for now (2026-11-29): the public upload is removed, and
+-- comics go in only with the admin passphrase, with no daily limits.
+drop function if exists upload_comic(text, jsonb);
+
+-- Admin upload: passphrase + shape check + duplicate check in one call.
 -- Answers {"id": share code, "existed": true when the library already had this comic}.
-create or replace function upload_comic(
-    p_name text,
-    p_data jsonb
-) returns jsonb
+create or replace function admin_upload_comic(p_secret text, p_name text, p_data jsonb)
+returns jsonb
 language plpgsql
 security definer
 set search_path = public
@@ -79,15 +74,12 @@ declare
     v_hash        text;
     v_size        integer;
     v_existing_id text;
-    v_xff         text;
-    v_ip          inet;
-    v_count       int;
-    v_today       int;
-    v_day_bytes   bigint;
-    v_total       bigint;
     v_new_id      text;
     v_attempts    int := 0;
 begin
+    if not admin_check(p_secret) then
+        raise exception 'Wrong admin passphrase';
+    end if;
     if p_name is null or length(trim(p_name)) = 0 or length(trim(p_name)) > 100 then
         raise exception 'Name must be 1-100 characters';
     end if;
@@ -103,60 +95,15 @@ begin
         raise exception 'Comic exceeds the 1MB limit';
     end if;
 
-    -- The same comic always gives the same text here, however the page spaced it.
+    -- The same comic always gives the same text here, however it was spaced when sent.
     v_hash := encode(extensions.digest(convert_to(p_data::text, 'UTF8'), 'sha256'), 'hex');
-    select id into v_existing_id from comics where hash = v_hash;
-    if found then
-        return jsonb_build_object('id', v_existing_id, 'existed', true);
-    end if;
 
-    -- Client IP from PostgREST request headers: the LAST entry of x-forwarded-for, the one
-    -- Supabase's proxy adds. A caller can put anything in front of it (tested 2026-11-28).
-    begin
-        v_xff := current_setting('request.headers', true)::json->>'x-forwarded-for';
-        v_ip := nullif(trim(regexp_replace(v_xff, '^.*,', '')), '')::inet;
-    exception when others then
-        v_ip := null;
-    end;
-
-    -- One upload at a time, so a burst of calls can't all pass the counts below together.
+    -- One upload at a time, so the same comic sent twice at once is stored once.
     perform pg_advisory_xact_lock(hashtext('comic_upload'));
-
-    -- The same comic may have arrived while this call waited for the lock.
     select id into v_existing_id from comics where hash = v_hash;
     if found then
         return jsonb_build_object('id', v_existing_id, 'existed', true);
     end if;
-
-    -- Rate limit: 30 comic uploads per address per 24h (unknown addresses share one allowance).
-    select count(*) into v_count
-    from comic_upload_log
-    where ip is not distinct from v_ip
-      and created_at > now() - interval '24 hours';
-    if v_count >= 30 then
-        raise exception 'Rate limit reached: 30 comic uploads per day. Try again tomorrow.';
-    end if;
-
-    -- Whole-library limits: 200 new comics and 20 MB a day, and 150 MB of comics in all.
-    select count(*) into v_today
-    from comic_upload_log
-    where created_at > now() - interval '24 hours';
-    if v_today >= 200 then
-        raise exception 'The library has taken all the comics it can today. Try again tomorrow.';
-    end if;
-    select coalesce(sum(size_bytes), 0) into v_day_bytes
-    from comics
-    where created_at > now() - interval '24 hours';
-    if v_day_bytes + v_size > 20971520 then
-        raise exception 'The library has taken all the comics it can today. Try again tomorrow.';
-    end if;
-    select coalesce(sum(size_bytes), 0) into v_total from comics;
-    if v_total + v_size > 157286400 then
-        raise exception 'The library is full. Ask the admin to make room.';
-    end if;
-
-    -- The log only needs the last day; keep it short.
-    delete from comic_upload_log where created_at < now() - interval '2 days';
 
     loop
         v_attempts := v_attempts + 1;
@@ -178,8 +125,6 @@ begin
                 end if;
         end;
     end loop;
-
-    insert into comic_upload_log (ip) values (v_ip);
 
     return jsonb_build_object('id', v_new_id, 'existed', false);
 end;
@@ -269,7 +214,7 @@ $$;
 
 grant execute on function list_comics()                              to anon;
 grant execute on function get_comic(text)                            to anon;
-grant execute on function upload_comic(text, jsonb)                  to anon;
+grant execute on function admin_upload_comic(text, text, jsonb)     to anon;
 grant execute on function admin_rename_comic(text, text, text)       to anon;
 grant execute on function admin_delete_comic(text, text)             to anon;
 grant execute on function admin_replace_comic(text, text, jsonb)    to anon;
