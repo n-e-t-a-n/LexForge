@@ -84,14 +84,12 @@ section.digest a{color:var(--navy);word-break:break-all}
 .lib-loading{font-size:17px}
 .lib-tools{display:flex;gap:10px;margin:0 0 6px}
 #lib-search{flex:1;font:inherit;font-size:17px;padding:7px 10px;border:3px solid var(--ink);background:#fff}
-.lib-group h2.subj{font-family:'Bangers','Impact',sans-serif;font-weight:400;letter-spacing:.05em;font-size:30px;color:var(--red);margin:26px 0 8px}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.cards{margin-top:18px;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
 .lib-card{background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
 .lib-card a{display:block;padding:12px 14px;color:var(--ink);text-decoration:none}
 .lib-card a:hover{background:var(--cap)}
-.lib-card .no{font-family:'Bangers','Impact',sans-serif;font-size:22px;color:var(--red)}
 .lib-card .t{font-weight:700;font-size:17px;line-height:1.25}
-.lib-card .topic{font-size:14px;color:#555;margin-top:4px}
+.lib-card .gr{font-size:14px;color:#555;margin-top:4px}
 .card-admin{display:flex;flex-wrap:wrap;gap:6px;padding:0 14px}
 .card-admin:not(:empty){padding:0 14px 12px}
 .card-msg,.admin-msg{color:#9b1010;font-weight:700;font-size:14px;align-self:center}

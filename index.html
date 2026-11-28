@@ -128,12 +128,15 @@
         .top-nav {
             display: flex;
             justify-content: center;
+            flex-wrap: wrap;
             gap: 22px;
+            row-gap: 8px;
             margin-top: 18px;
             font-size: 0.9rem;
         }
 
         .top-nav a {
+            white-space: nowrap;
             color: var(--text-muted);
             text-decoration: none;
             font-weight: 700;
@@ -1034,7 +1037,6 @@
         .library-toolbar #librarySearch { flex: 1 1 auto; min-width: 0; }
         .library-toolbar .lib-manage { flex: none; border-radius: 12px; }
         .library-toolbar .lib-manage.on { border-color: var(--accent); color: var(--accent); }
-        .library-toolbar .lib-comics { flex: none; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; font-size: 13.333px; }
         .library-card .lib-bottom {
             display: flex;
             align-items: center;
@@ -1221,6 +1223,7 @@
         <nav class="top-nav" id="topNav">
             <a href="?" id="navLibrary">Library</a>
             <a href="?upload=1" id="navUpload">Upload</a>
+            <a href="comics/" id="navComics" title="Picture versions of case digests">Case Comics</a>
             <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
                 <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="12" cy="12" r="4"></circle>
@@ -1246,7 +1249,6 @@
         <div class="library-toolbar">
             <input type="text" id="librarySearch" placeholder="Search library by name...">
             <button type="button" class="btn-secondary lib-manage" id="manageBtn" title="Rename or delete sets (needs the admin passphrase)">Manage</button>
-            <a class="btn-secondary lib-comics" href="comics/" title="Case Comics: picture versions of case digests">Comics</a>
         </div>
         <div id="libraryList"></div>
     </div>

@@ -54,6 +54,14 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return { id: res.id, existed: res.existed === true };
   };
 
+  // the case number from a citation ("G.R. No. 178842 · January 30, 2017 · ..." -> "G.R. No. 178842"),
+  // or the citation's first part when it has none
+  app.caseNumber = function (cite) {
+    const s = String(cite || "").slice(0, 300);
+    const m = /\b(?:G\.\s?R\.|A\.\s?M\.|A\.\s?C\.|B\.\s?M\.|UDK)\s*Nos?\.\s*[\w-]+(?:\s*(?:,|&|and)\s*\d[\w-]*)*/i.exec(s);
+    return m ? m[0].trim() : s.split(" · ")[0].trim().slice(0, 80);
+  };
+
   // library rows grouped by subject (A to Z), each group by case number
   app.groupRows = function (rows) {
     const groups = new Map();
@@ -116,14 +124,15 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return `${base}?id=${encodeURIComponent(id)}`;
   };
 
+  const uploadLinks = () => !!(CC.config && CC.config.uploadLinks);
   const errorBox = (msg, title = "Something went wrong") =>
     `<div class="report app-error"><h2 class="err">${esc(title)}</h2><p class="err">${esc(msg)}</p></div>`;
 
   function header(active) {
     const link = (href, label, key) => `<a href="${href}"${active === key ? ' class="on"' : ""}>${label}</a>`;
     return `<header class="app-head"><a class="app-title" href="./">Case Comics</a><nav class="app-nav">` +
-      link("./", "Library", "library") + link("?upload=1", "Upload a comic", "upload") +
-      link("gallery.html", "Drawings", "") + link("INSTRUCTIONS.md", "Instructions for your AI", "") +
+      link("./", "Library", "library") +
+      (uploadLinks() ? link("?upload=1", "Upload a comic", "upload") + link("gallery.html", "Drawings", "") + link("INSTRUCTIONS.md", "Instructions for your AI", "") : "") +
       link("../index.html", "LexForge", "") + "</nav></header>";
   }
 
@@ -175,21 +184,21 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (r.case_no && t.startsWith(String(r.case_no) + " ")) t = t.slice(String(r.case_no).length + 1);
     return t || r.name;
   };
-  const searchText = (r) => [r.name, r.subject, r.topic].join(" ").toLowerCase();
+  const searchText = (r) => [r.name, r.subject, r.topic, r.cite].join(" ").toLowerCase();
   const cardHTML = (r) => `<div class="lib-card" data-id="${esc(r.id)}" data-text="${esc(searchText(r))}">` +
-    `<a href="?id=${encodeURIComponent(r.id)}"><div class="no">${esc(r.case_no ?? "")}</div><div class="t" data-name="${esc(r.name)}">${esc(cardTitle(r))}</div>` +
-    `<div class="topic">${esc(r.topic || "")}</div></a><div class="card-admin"></div></div>`;
+    `<a href="?id=${encodeURIComponent(r.id)}"><div class="t" data-name="${esc(r.name)}">${esc(cardTitle(r))}</div>` +
+    `<div class="gr">${esc(app.caseNumber(r.cite))}</div></a><div class="card-admin"></div></div>`;
 
   function renderLibrary(rows) {
     const body = $("#lib-body");
     rowsById = new Map(rows.map((r) => [String(r.id), r]));
     if (!rows.length) {
-      body.innerHTML = '<div class="report">No comics yet. <a href="?upload=1">Upload the first one</a>.</div>';
+      body.innerHTML = `<div class="report">No comics yet.${uploadLinks() ? ' <a href="?upload=1">Upload the first one</a>.' : ""}</div>`;
       return;
     }
     body.innerHTML = '<div class="lib-tools"><input id="lib-search" type="search" placeholder="Search by case, subject or topic">' +
       '<button id="manage-btn" type="button" class="btn">Manage</button></div><div id="admin-bar"></div>' +
-      app.groupRows(rows).map((g) => `<section class="lib-group"><h2 class="subj">${esc(g.subject)}</h2><div class="cards">${g.items.map(cardHTML).join("")}</div></section>`).join("");
+      `<div class="cards">${app.groupRows(rows).flatMap((g) => g.items).map(cardHTML).join("")}</div>`;
     $("#lib-search").addEventListener("input", (e) => filterLibrary(e.target.value));
     $("#manage-btn").addEventListener("click", showAdminLogin);
   }
@@ -197,9 +206,6 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   function filterLibrary(q) {
     q = String(q || "").trim().toLowerCase();
     root.querySelectorAll(".lib-card").forEach((c) => { c.style.display = !q || c.dataset.text.includes(q) ? "" : "none"; });
-    root.querySelectorAll(".lib-group").forEach((g) => {
-      g.style.display = [...g.querySelectorAll(".lib-card")].some((c) => c.style.display !== "none") ? "" : "none";
-    });
   }
 
   // ------------------------------------------------------------ admin (rename, delete)
@@ -227,9 +233,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = "Really delete?"; return; }
       try {
         await api().adminDelete(adminSecret, id);
-        const group = card.closest(".lib-group");
         card.remove();
-        if (group && !group.querySelector(".lib-card")) group.remove();
       } catch (e) { msg.textContent = e.message; }
     });
     box.querySelector(".card-rename").addEventListener("click", () => {
