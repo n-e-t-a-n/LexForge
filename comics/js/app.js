@@ -133,7 +133,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return `<header class="app-head"><a class="app-title" href="./">Case Comics</a><nav class="app-nav">` +
       link("./", "Library", "library") +
       (uploadLinks() ? link("?upload=1", "Upload a comic", "upload") + link("gallery.html", "Drawings", "") + link("INSTRUCTIONS.md", "Instructions for your AI", "") : "") +
-      link("../index.html", "LexForge", "") + "</nav></header>";
+      link("../index.html", "LexForge", "") + `<button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button></nav></header>`;
   }
 
   function wireCopy(scope) {
@@ -144,11 +144,30 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     }));
   }
 
+  // day/night: the same saved setting as LexForge ("lexforge-theme"), so the two sites switch together
+  const THEME_KEY = "lexforge-theme";
+  app.applyTheme = function (theme) {
+    document.documentElement.dataset.theme = theme;
+    const next = theme === "dark" ? "light" : "dark";
+    document.querySelectorAll(".theme-toggle").forEach((b) => { b.setAttribute("aria-label", `Switch to ${next} mode`); b.setAttribute("title", `Switch to ${next} mode`); });
+  };
+
   app.start = function (el, search) {
     root = el;
     const p = new URLSearchParams(search || "");
     if (!app._dropHooked) {
       app._dropHooked = true;
+      document.addEventListener("click", (e) => {
+        if (!e.target.closest || !e.target.closest(".theme-toggle")) return;
+        const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+        try { localStorage.setItem(THEME_KEY, next); } catch (err) { /* private window: the switch still works for this page */ }
+        app.applyTheme(next);
+      });
+      if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+        let stored = null;
+        try { stored = localStorage.getItem(THEME_KEY); } catch (err) { /* no storage */ }
+        if (!stored) app.applyTheme(e.matches ? "dark" : "light");
+      });
       // a file dropped anywhere on the page goes to the upload page (one handler: the drop zones stop propagation)
       document.addEventListener("dragover", (e) => e.preventDefault());
       document.addEventListener("drop", (e) => {
@@ -158,6 +177,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         readFile(file, (text) => (/\.(md|txt)$/i.test(file.name) && pending ? app.loadDigestText(text) : app.loadComicText(text)));
       });
     }
+    setTimeout(() => app.applyTheme(document.documentElement.dataset.theme || "light"), 0);
     if (p.get("id")) return showComic(p.get("id"));
     if (p.has("upload")) return showUpload();
     return showLibrary();

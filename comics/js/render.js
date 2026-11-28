@@ -272,15 +272,17 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const panels = (Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : []).map((p, i) => panelHTML(ctx, p, i + 1, errors)).join("");
     const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
     const remember = rememberLines.length
-      ? `<section class="remember" id="remember"><h2>Remember this</h2><ol>${rememberLines.map((r) => `<li>${md(r)}</li>`).join("")}</ol></section>` : "";
+      ? `<section class="remember cc-off" id="remember" data-section="remember"><h2>Remember this</h2><ol>${rememberLines.map((r) => `<li>${md(r)}</li>`).join("")}</ol></section>` : "";
     // drawn from digest_text only; any digest_html in the file is ignored
     const digest = typeof data.digest_text === "string" && data.digest_text.trim()
-      ? `<section class="digest" id="digest"><h2 class="top">The full digest</h2>${CC.renderMarkdown(data.digest_text)}</section>` : "";
+      ? `<section class="digest cc-off" id="digest" data-section="digest"><h2 class="top">The full digest</h2>${CC.renderMarkdown(data.digest_text)}</section>` : "";
+    // the cover's links are tabs: each shows one section (the comic, Remember this, or the digest)
+    const tab = (key, label) => `<a href="#${key}" data-tab="${key}"${key === "comic" ? ' class="on" aria-current="true"' : ""}>${label}</a>`;
     const html = `<header class="cover" id="top"><div class="kicker">${esc(kicker)}</div><h1>${esc(c.short_title || "")}</h1>` +
       `<div class="cite">${esc([c.full_title, c.cite].filter(Boolean).join(" · "))}</div>` +
       (c.short_version ? `<div class="short"><b>The short version:</b> ${md(c.short_version)}</div>` : "") +
-      `<nav><a href="#p1">Comic</a>${remember ? '<a href="#remember">Remember this</a>' : ""}${digest ? '<a href="#digest">Full digest</a>' : ""}</nav></header>` +
-      `<main class="grid">${panels}</main>${remember}${digest}`;
+      `<nav class="tabs">${tab("comic", "Comic")}${remember ? tab("remember", "Remember this") : ""}${digest ? tab("digest", "Full digest") : ""}</nav></header>` +
+      `<main class="grid" data-section="comic">${panels}</main>${remember}${digest}`;
     return { html, errors };
   };
 
@@ -339,13 +341,34 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
   CC.drawTails = drawTails;
 
+  const SECTIONS = ["comic", "remember", "digest"];
+  CC.showSection = function (root, key) {
+    if (!SECTIONS.includes(key) || !root.querySelector(`[data-section="${key}"]`)) key = "comic";
+    root.querySelectorAll("[data-section]").forEach((el) => el.classList.toggle("cc-off", el.dataset.section !== key));
+    root.querySelectorAll("[data-tab]").forEach((a) => {
+      const on = a.dataset.tab === key;
+      a.classList.toggle("on", on);
+      if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
+    });
+    if (key === "comic") { fixPills(root); drawTails(root); }
+    return key;
+  };
+
   CC.renderComic = function (data, root) {
     const out = CC.comicHTML(data);
     root.innerHTML = out.html;
     const ready = (typeof document !== "undefined" && document.fonts) ? document.fonts.ready : Promise.resolve();
+    // tabs: a click shows that section (and puts it in the address, so a link can open it)
+    root.querySelectorAll("[data-tab]").forEach((a) => a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const key = CC.showSection(root, a.dataset.tab);
+      try { history.replaceState(null, "", key === "comic" ? location.pathname + location.search : `#${key}`); } catch (err) { /* file pages may refuse */ }
+    }));
     return ready.then(() => {
       fixPills(root);
       drawTails(root);
+      const start = typeof location !== "undefined" ? location.hash.slice(1) : "";
+      if (start === "remember" || start === "digest") CC.showSection(root, start);
       if (!CC._resizeHooked && typeof window !== "undefined") {
         CC._resizeHooked = true;
         window.addEventListener("resize", () => drawTails(document));
