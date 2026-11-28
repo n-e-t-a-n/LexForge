@@ -27,7 +27,7 @@
 <body>
 <div class="wrap">
   <h1 class="g">Drawing gallery</h1>
-  <p class="intro">Every drawing the comics can use, with its name and options. <a href="index.html">Library</a><a href="index.html?upload=1">Upload a comic</a></p>
+  <p class="intro">Every drawing the comics can use, with its name and options. <a href="index.html">Back to the library</a></p>
   <div id="out"></div>
 </div>
 <script src="js/core.js"></script>
@@ -47,20 +47,23 @@
   // people: one strip per part
   const person = CC.get("person");
   const strip = (title, key, values) => {
-    let x = 60, cells = "";
+    let x = 10, cells = "";
     for (const v of values) {
       const o = CC.resolveOpts(person, { [key]: key === "accessories" ? [v] : v });
-      cells += `<g transform="translate(${x},140)">${person.draw(o, CC.resolveColors(person, {}))}</g>` + CC.svg.txt(x, 162, v, { size: 11 });
-      x += 100;
+      // each figure gets its own box's width (a person lying down is wider than one standing)
+      const [w] = person.sizeFor(o), [ax] = person.anchorFor(o), cw = Math.max(100, w + 24);
+      cells += `<g transform="translate(${x + cw / 2 + ax - w / 2},140)">${person.draw(o, CC.resolveColors(person, {}))}</g>` + CC.svg.txt(x + cw / 2, 162, v, { size: 11 });
+      x += cw;
     }
-    return `<div class="strip"><h3>person: ${esc(title)}</h3><svg viewBox="0 0 ${x - 40} 170" style="width:${x - 40}px">${cells}</svg></div>`;
+    return `<div class="strip"><h3>person: ${esc(title)}</h3><svg viewBox="0 0 ${x} 170" style="width:${x}px">${cells}</svg></div>`;
   };
   html += `<h2 class="cat">People</h2><p class="intro"><b>person</b>: one drawing built from parts. Options: ${Object.entries(person.options).map(([k, v]) => `<b>${k}</b> (${v.length})`).join(", ")}. Colors: main, accent, legs, hair, skin, hat. ${esc(person.notes)}</p>`;
   for (const k of ["outfit", "headwear", "hair", "pose", "face", "accessories", "skin", "body"]) html += strip(k, k, person.options[k]);
 
   const catalog = CC.catalog();
-  for (const cat of ORDER.slice(1)) {
-    const items = catalog.filter((d) => d.category === cat);
+  for (const cat of ORDER) {
+    // the person is shown above, part by part; other people drawings (the crowd) get tiles
+    const items = catalog.filter((d) => d.category === cat && d.name !== "person");
     if (!items.length) continue;
     html += `<h2 class="cat">${cat[0].toUpperCase() + cat.slice(1)} (${items.length})</h2><div class="tiles">`;
     for (const d of items) {
