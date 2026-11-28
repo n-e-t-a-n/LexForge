@@ -385,6 +385,95 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     { options: { stamped: [false, true] }, defaults: { stamped: false },
       notes: "Nationality, citizenship, travel, deportation, a foreign spouse. stamped: true adds a visa stamp. A person can hold it (holds: passport, holds_scale about 1.4).",
       points: { top: [0, -64], center: [0, -34] } });
+
+  // ------------------------------------------------------------ batch 4: places and events
+  CC.register("cell-bars", {
+    category: "objects", label: "Prison bars (the front of a cell, drawn over whoever is inside)", size: [300, 240], anchor: [0, 0],
+    sizeFor: (o) => [Math.max(40, o.width), Math.max(40, o.height)], anchorFor: () => [0, 0],
+    pointsFor: (o) => ({ top: [CC.r2(Math.max(40, o.width) / 2), 0], lock: [CC.r2(Math.max(40, o.width) * 0.72), CC.r2(Math.max(40, o.height) * 0.55)] }),
+    options: { width: "number", height: "number" }, defaults: { width: 300, height: 240 },
+    colors: { bar: "#5e6b78", lock: "#d4a017" },
+    notes: "The front of a cell. Put the prisoner first, then this later in the items list (x, y = its top-left corner) so the bars cover them. Use the prison-cell backdrop behind, or any wall. width and height in panel units.",
+    draw(o, c) {
+      const W = Math.max(40, o.width), H = Math.max(40, o.height);
+      let g = "", i = 0;
+      for (let x = 14; x <= W - 10; x += 28) g += `<g data-bar="${++i}">${rect(x - 3, 0, 6, H, c.bar, { sw: 1.6 })}</g>`;
+      return g + rect(0, 0, W, 10, c.bar, { sw: 2 }) + rect(0, H * 0.45, W, 8, c.bar, { sw: 2 }) + rect(0, H - 10, W, 10, c.bar, { sw: 2 }) +
+        rect(W * 0.72 - 9, H * 0.55 - 10, 18, 20, c.lock, { rx: 2, sw: 1.8 }) + circle(W * 0.72, H * 0.55 - 2, 2.6, INK, { sw: 0 });
+    },
+  });
+
+  CC.register("corporate-veil", {
+    category: "objects", label: "Corporate veil (closed, pierced or lifted)", size: [204, 166], anchor: [102, 162],
+    points: { top: [0, -160], center: [0, -80], label: [0, -128] },
+    options: { state: ["closed", "pierced", "lifted"], text: "text" }, defaults: { state: "closed", text: "corporate veil" },
+    colors: { veil: "#b9a6d6", rod: "#6b4f35" },
+    notes: "The corporation's separate personality, hiding the owners behind it. Put the owners (people, a crowd) first, then the veil later in the items list so it covers them. state: closed (the veil holds), pierced (a tear shows who is behind: piercing the veil, alter ego, fraud) or lifted (drawn aside). text is written on the cloth.",
+    draw(o, c) {
+      const ink = `stroke="${INK}" stroke-width="2" stroke-linejoin="round"`;
+      let g = rect(-96, -158, 192, 8, c.rod, { rx: 4, sw: 2 }) + circle(-96, -154, 6, c.rod, { sw: 1.6 }) + circle(96, -154, 6, c.rod, { sw: 1.6 });
+      if (o.state === "lifted") {
+        g += `<path d="M-90,-150 L-36,-150 Q-48,-96 -60,-12 L-90,-12 Z" fill="${c.veil}" fill-opacity="0.85" ${ink}/>` +
+          path("M-78,-148 Q-82,-80 -80,-14 M-64,-148 Q-70,-80 -70,-14 M-50,-148 Q-56,-84 -62,-14", { stroke: "#ffffff88", sw: 1.4 }) +
+          path("M-92,-84 Q-62,-90 -44,-80", { stroke: c.rod, sw: 3 });
+      } else {
+        const sheet = "M-90,-150 L90,-150 L90,-10 Q66,-2 46,-10 Q24,-2 0,-10 Q-24,-2 -46,-10 Q-66,-2 -90,-10 Z";
+        // a ragged tear, low enough that a face behind it shows through
+        const rip = "M" + Array.from({ length: 16 }, (_, i) => { const t = (i * Math.PI) / 8, k = i % 2 ? 0.74 : 1;
+          return `${CC.r2(26 * k * Math.cos(t))},${CC.r2(-64 + 32 * k * Math.sin(t))}`; }).join(" L") + " Z";
+        g += `<path d="${sheet}${o.state === "pierced" ? " " + rip : ""}" fill="${c.veil}" fill-opacity="0.85" fill-rule="evenodd" ${ink}/>` +
+          path("M-60,-148 Q-64,-80 -60,-12 M-30,-148 Q-34,-80 -30,-12 M30,-148 Q26,-80 30,-12 M60,-148 Q56,-80 60,-12", { stroke: "#ffffff88", sw: 1.4 });
+      }
+      if (o.text) g += txt(o.state === "lifted" ? -63 : 0, -128, o.text, { size: o.state === "lifted" ? 10 : 13, maxw: o.state === "lifted" ? 44 : 160 });
+      return g;
+    },
+  });
+
+  obj("wedding-arch", "Wedding arch (flowers over the couple)", [164, 182], { frame: "#ffffff", flower: "#f4a6c0", flower2: "#ffffff", leaf: "#7fb069" }, (o, c) => {
+    let g = rect(-64, -112, 8, 112, c.frame, { sw: 2 }) + rect(56, -112, 8, 112, c.frame, { sw: 2 }) +
+      path("M-60,-110 A60,60 0 0 1 60,-110", { stroke: INK, sw: 10 }) + path("M-60,-110 A60,60 0 0 1 60,-110", { stroke: c.frame, sw: 6 });
+    for (let i = 0; i <= 10; i++) {
+      const a = Math.PI + (i * Math.PI) / 10, x = 60 * Math.cos(a), y = -110 + 60 * Math.sin(a);
+      g += ellipse(x - 6, y + 4, 6, 3, c.leaf, { sw: 1 }) + circle(x, y, 7, i % 2 ? c.flower2 : c.flower, { sw: 1.4 });
+    }
+    return g + [-60, 60].map((x) => circle(x, -54, 7, c.flower, { sw: 1.4 }) + circle(x, -30, 6, c.flower2, { sw: 1.4 })).join("");
+  }, { notes: "A wedding. Put the couple (outfit bride, a groom in barong or suit) under it, at its anchor; a priest or judge can stand between them.", points: { top: [0, -176], under: [0, 0] } });
+
+  obj("rings", "Wedding rings", [56, 42], { metal: "#d4a017", stone: "#bfe3f2" }, (o, c) =>
+    circle(-9, -18, 13, "none", { stroke: INK, sw: 6 }) + circle(-9, -18, 13, "none", { stroke: c.metal, sw: 3.5 }) +
+    circle(9, -18, 13, "none", { stroke: INK, sw: 6 }) + circle(9, -18, 13, "none", { stroke: c.metal, sw: 3.5 }) +
+    poly([[9, -38], [14, -33], [9, -28], [4, -33]], c.stone, { sw: 1.4 }),
+    { notes: "Marriage, a proposal, an engagement, bigamy (two pairs)." });
+
+  obj("coffin", "Coffin at a wake (candles and flowers)", [184, 106], { wood: "#7a4b2a", drape: "#4b3a5c", candle: "#f6f1e2", flower: "#ffffff" }, (o, c) => {
+    let g = rect(-76, -40, 152, 40, c.drape, { rx: 2 }) + path("M-76,-30 Q-58,-20 -40,-30 Q-22,-20 -4,-30 Q14,-20 32,-30 Q50,-20 76,-30", { stroke: "#ffffff66", sw: 2 }) +
+      poly([[-84, -58], [-70, -76], [70, -76], [84, -58], [70, -40], [-70, -40]], c.wood) + path("M-76,-58 H76", { stroke: "#5a3a22", sw: 2 }) +
+      rect(-50, -54, 14, 4, "#d4a017", { sw: 1 }) + rect(36, -54, 14, 4, "#d4a017", { sw: 1 });
+    for (const x of [-86, 86]) g += rect(x - 4, -62, 8, 62, c.candle, { sw: 1.6 }) + `<path d="M${x},-76 Q${x + 5},-68 ${x},-63 Q${x - 5},-68 ${x},-76 Z" fill="#f5c518" stroke="${INK}" stroke-width="1.2"/>`;
+    return g + [-14, -4, 6, 16].map((x, i) => circle(x, -82 + (i % 2) * 3, 5, i % 2 ? "#f4a6c0" : c.flower, { sw: 1.2 })).join("");
+  }, { notes: "A death and a wake: succession, a death claim, an insurance or labour case. Mourners (faces sad or cry) stand beside it.", points: { top: [0, -88], foot: [0, 0] } });
+
+  obj("ballot-box", "Ballot box (voting, an election)", [80, 88], { box: "#d6ecf9", lid: "#2f3e5c", ballot: "#ffffff" }, (o, c) => {
+    const label = o.text ? txt(0, -18, o.text, { size: fit(o.text, 54, 11, 0.56), maxw: 58 }) : "";
+    return rect(-8, -86, 16, 22, c.ballot, { sw: 1.4 }) + path("M-4,-80 h8 M-4,-75 h8", { stroke: "#9aa0a8", sw: 1.2 }) +
+      `<rect x="-32" y="-64" width="64" height="64" rx="3" fill="${c.box}" fill-opacity="0.85" stroke="${INK}" stroke-width="2.4"/>` +
+      `<g transform="rotate(-12 -10 -30)">${rect(-22, -40, 22, 14, c.ballot, { sw: 1.2 })}</g>` + `<g transform="rotate(14 12 -24)">${rect(2, -32, 22, 14, c.ballot, { sw: 1.2 })}</g>` +
+      rect(-36, -70, 72, 8, c.lid, { rx: 2, sw: 2 }) + rect(-10, -68, 20, 3, INK, { sw: 0 }) + label;
+  }, Object.assign(textOpt(""), { notes: "Voting: a stockholders' or members' meeting, an election, a board vote. text labels the box (e.g. VOTES, PROXIES).", points: { top: [0, -88], slot: [0, -70] } }));
+
+  obj("newspaper", "Newspaper (or the Official Gazette)", [100, 82], { paper: "#fbfaf6" }, (o, c) => {
+    const head = o.headline ? txt(0, -48, o.headline, { size: fit(o.headline, 84, 11, 0.56), maxw: 88 }) : "";
+    return rect(-46, -78, 92, 74, c.paper, { rx: 1, sw: 2 }) + paperTitle(o.title, 84, -64, 13) + path("M-40,-58 H40", { sw: 1.6 }) + head +
+      rect(-40, -40, 34, 28, "#c9ccd2", { sw: 1.4 }) + path("M2,-38 H40 M2,-31 H40 M2,-24 H40 M2,-17 H32 M-40,-8 H40", { stroke: "#9aa0a8", sw: 1.4 });
+  }, { options: { title: "text", headline: "text" }, defaults: { title: "THE DAILY NEWS", headline: "" },
+    notes: "Publication: notice by publication, the Official Gazette (title OFFICIAL GAZETTE), libel, a news report, an announcement. title is the masthead; headline goes under it. Keep both short; a person can hold it.",
+    points: { top: [0, -82], center: [0, -40] } });
+
+  obj("magnifying-glass", "Magnifying glass (examining, interpreting, investigating)", [68, 68], { rim: "#2f3e5c", lens: "#cfe8f7", handle: "#6b4f35" }, (o, c) =>
+    path("M6,-26 L28,-4", { stroke: INK, sw: 10 }) + path("M6,-26 L28,-4", { stroke: c.handle, sw: 6.5 }) +
+    `<circle cx="-8" cy="-42" r="22" fill="${c.lens}" fill-opacity="0.6" stroke="${INK}" stroke-width="7"/>` + circle(-8, -42, 22, "none", { stroke: c.rim, sw: 4 }) +
+    path("M-20,-50 Q-16,-58 -6,-58", { stroke: "#ffffff", sw: 2.4 }),
+    { notes: "Examining evidence, reading a contract or statute closely, interpretation, investigation, due diligence. Point the lens at a document or a person.", points: { top: [-8, -68], lens: [-8, -42] } });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

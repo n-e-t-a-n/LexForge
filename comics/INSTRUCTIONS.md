@@ -166,7 +166,7 @@ When the upload page says all checks passed, tell the person:
 
 ## Drawing catalog
 
-126 drawings. Size is width x height in panel units at size 1, for the default options. Anchor is the point that sits at the item's x, y, measured from the drawing's top-left corner. Points are named spots (in units from the anchor) you can aim bubble tails and arrows at. Every color slot takes any CSS color, such as "#c62828".
+142 drawings. Size is width x height in panel units at size 1, for the default options. Anchor is the point that sits at the item's x, y, measured from the drawing's top-left corner. Points are named spots (in units from the anchor) you can aim bubble tails and arrows at. Every color slot takes any CSS color, such as "#c62828".
 
 ### People
 
@@ -216,7 +216,7 @@ When the upload page says all checks passed, tell the person:
 | `gas-station` | Gas station (canopy and pumps) | 196 x 112 | 92, 112 | top (0,-112), door (0,0), left (-92,-56), right (104,-56) | sign: (text) | main, accent |
 | `embassy` | Embassy (gate, flag, crest). A foreign state's embassy or consulate: diplomatic premises, asylum, immunity. sign: the country or EMBASSY. Recolour flag and flag2 for the sending state. | 196 x 176 | 98, 176 | top (0,-124), flag (76,-172), sign (0,-100), door (0,-30), gate (0,0), left (-98,-60), right (98,-60) | sign: (text) | main, roof, window, flag, flag2, fence |
 
-### Scenery (15)
+### Scenery (18)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -235,6 +235,9 @@ When the upload page says all checks passed, tell the person:
 | `assembly-hall` | Assembly hall (UN General Assembly, Security Council, a conference). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). layout: assembly (rows of desks) or council (a horseshoe table, for the Security Council). For a speech, put a person at the podium point and the podium drawing after them at the same point, so they stand behind it; delegates can be people or a crowd in front. | 800 x 300 (varies) | 0, 0 | floor (400,270), podium (400,186), emblem (400,56) | width: (number); height: (number); layout: assembly, council | wall, floor, desk, emblem |
 | `tribunal-hall` | International court or tribunal (a bench of robed judges). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 274 when the panel is 300 tall). judges: how many sit on the bench (3 to 21, default 15). The ICJ, ITLOS, an arbitral tribunal, any international court. Parties and their agents stand at the floor point in front. | 800 x 300 (varies) | 0, 0 | floor (400,274), bench (400,188), emblem (400,56) | width: (number); height: (number); judges: (number) | wall, panel, bench, robe, emblem |
 | `island` | Island, rock, reef or atoll (sits on the water). Anchor is the waterline; put it on a sea backdrop's water point or a maritime-zones zone point. kind: island (sand and a palm tree), rock (bare rock above water), reef (mostly under water) or atoll (a ring of sand around a lagoon). For territory, maritime features and features in dispute. | 150 x 90 | 75, 76 | top (0,-76), center (0,-10), water (0,0) | kind: island, rock, reef, atoll | sand, grass, rock, water, reef |
+| `land-lot` | Land lot (a parcel with a fence, boundary markers and a sign). A parcel of land seen from the front: ownership, a sale, a mortgage, a title, a boundary or easement dispute. fence: full (back and sides), partial (back only) or none. markers: boundary monuments at the four corners. split: true draws a dashed line across the middle (partition, co-ownership, encroachment, a sold portion); the two halves are points half_left and half_right. sign writes the lot's name on a board (e.g. Lot 15-C). Stand people, houses or a for-sale sign on its points. | 258 x 106 | 126, 102 | front_left (-110,0), front_right (100,0), back_left (-86,-58), back_right (124,-58), center (7,-29), half_left (-45.5,-29), half_right (59.5,-29), sign (-60,-78), top (7,-96) | fence: full, partial, none; markers: True, False; split: False, True; sign: (text) | grass, half, fence, marker |
+| `boardroom` | Boardroom (a board meeting around a long table). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). directors: how many sit at the table (3 to 12, default 7). A board meeting, a stockholders' meeting, a vote. The chairperson or a speaker stands at the head point at the right end of the table. The screen is blank: put a bars or pie chart there (its top-left at the screen point). | 800 x 300 (varies) | 0, 0 | floor (400,270), head (682,270), table (352,200), screen (392,22) | width: (number); height: (number); directors: (number) | wall, floor, table, chair, screen |
+| `prison-cell` | Prison cell (inside: wall, cot, small barred window). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). Inside a cell: detention, imprisonment, habeas corpus, a detainee. For the bars in front of the prisoner, add cell-bars after them. | 800 x 300 (varies) | 0, 0 | floor (400,270), cot (168,226), window (531,80) | width: (number); height: (number) | wall, floor, cot, sheet |
 
 ### Vehicles (11)
 
@@ -265,7 +268,7 @@ When the upload page says all checks passed, tell the person:
 | `goat` | Goat. Faces right; flip the item to face left. | 78 x 72 | 39, 72 | head (28,-50), top (30,-68) | none | main, horn |
 | `chicken` | Chicken (hen or rooster). Faces right; flip to face left. kind rooster gives a fighting cock (sabong). | 50 x 58 | 25, 58 | head (10,-34), top (10,-44) | kind: hen, rooster | main, comb, tail, beak |
 
-### Objects (48)
+### Objects (56)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -317,8 +320,16 @@ When the upload page says all checks passed, tell the person:
 | `treaty` | Treaty (an agreement between states, one seal per party). A treaty, convention or international agreement. parties: how many states signed (2 to 8 seals). title: its name (keep it short, e.g. UNCLOS). | 84 x 102 | 42, 102 | top (0,-102), seals (0,-24) | title: (text); parties: (number) | paper, seal, ribbon |
 | `globe` | Globe (the world, the international community). The world, the international community, customary law, a state's place among nations. | 72 x 96 | 36, 96 | top (0,-90), center (0,-58) | none | sea, land, stand |
 | `passport` | Passport (with an optional visa stamp). Nationality, citizenship, travel, deportation, a foreign spouse. stamped: true adds a visa stamp. A person can hold it (holds: passport, holds_scale about 1.4). | 50 x 64 | 25, 64 | top (0,-64), center (0,-34) | stamped: False, True | cover, gold, stamp |
+| `cell-bars` | Prison bars (the front of a cell, drawn over whoever is inside). The front of a cell. Put the prisoner first, then this later in the items list (x, y = its top-left corner) so the bars cover them. Use the prison-cell backdrop behind, or any wall. width and height in panel units. | 300 x 240 (varies) | 0, 0 | top (150,0), lock (216,132) | width: (number); height: (number) | bar, lock |
+| `corporate-veil` | Corporate veil (closed, pierced or lifted). The corporation's separate personality, hiding the owners behind it. Put the owners (people, a crowd) first, then the veil later in the items list so it covers them. state: closed (the veil holds), pierced (a tear shows who is behind: piercing the veil, alter ego, fraud) or lifted (drawn aside). text is written on the cloth. | 204 x 166 | 102, 162 | top (0,-160), center (0,-80), label (0,-128) | state: closed, pierced, lifted; text: (text) | veil, rod |
+| `wedding-arch` | Wedding arch (flowers over the couple). A wedding. Put the couple (outfit bride, a groom in barong or suit) under it, at its anchor; a priest or judge can stand between them. | 164 x 182 | 82, 182 | top (0,-176), under (0,0) | none | frame, flower, flower2, leaf |
+| `rings` | Wedding rings. Marriage, a proposal, an engagement, bigamy (two pairs). | 56 x 42 | 28, 42 | top (0,-42), center (0,-21) | none | metal, stone |
+| `coffin` | Coffin at a wake (candles and flowers). A death and a wake: succession, a death claim, an insurance or labour case. Mourners (faces sad or cry) stand beside it. | 184 x 106 | 92, 106 | top (0,-88), foot (0,0) | none | wood, drape, candle, flower |
+| `ballot-box` | Ballot box (voting, an election). Voting: a stockholders' or members' meeting, an election, a board vote. text labels the box (e.g. VOTES, PROXIES). | 80 x 88 | 40, 88 | top (0,-88), slot (0,-70) | text: (text) | box, lid, ballot |
+| `newspaper` | Newspaper (or the Official Gazette). Publication: notice by publication, the Official Gazette (title OFFICIAL GAZETTE), libel, a news report, an announcement. title is the masthead; headline goes under it. Keep both short; a person can hold it. | 100 x 82 | 50, 82 | top (0,-82), center (0,-40) | title: (text); headline: (text) | paper |
+| `magnifying-glass` | Magnifying glass (examining, interpreting, investigating). Examining evidence, reading a contract or statute closely, interpretation, investigation, due diligence. Point the lens at a document or a person. | 68 x 68 | 34, 68 | top (-8,-68), lens (-8,-42) | none | rim, lens, handle |
 
-### Effects (6)
+### Effects (11)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -328,6 +339,11 @@ When the upload page says all checks passed, tell the person:
 | `sparkle` | Sparkle. Anchored at its centre. For something new, shiny or important. | 30 x 30 | 15, 15 | center (0,0) | none | main |
 | `divider` | Panel divider (splits a panel in two). A vertical gutter like the gap between two panels. Place x at the split, y=0, height = panel height. | 10 x 300 (varies) | 5, 0 | top (0,0) | height: (number) | main |
 | `explosion` | Explosion (a blast with smoke). Anchored at its centre. Armed conflict, bombing, an attack, an accident or a fire. Keep it about events, not injuries. | 124 x 114 | 62, 57 | center (0,0) | none | main, core, smoke |
+| `crash` | Crash (a collision, an impact). Anchored at its centre. Between two vehicles (or a vehicle and a wall) at the point of impact: a collision, a quasi-delict, a common carrier's liability. | 112 x 92 | 56, 46 | center (0,0) | none | main, edge |
+| `fire` | Fire (flames rising from a spot). Anchor is where the fire starts (a building's door or roof, a car): arson, fire insurance, a fortuitous event. Scale it with size; put several for a big fire. | 100 x 124 | 50, 120 | top (0,-120), base (0,0) | none | outer, inner, core |
+| `flood` | Flood water (drawn over what it covers). x, y = the top-left of the water surface; it is semi-transparent and drawn over houses, cars and people listed before it (they look half under water). A flood, a typhoon, force majeure, a fortuitous event. | 400 x 90 (varies) | 0, 0 | surface (200,6) | width: (number); height: (number) | water |
+| `storm` | Storm (cloud, rain and lightning). Anchored at its centre. A typhoon, a storm or a calamity: force majeure, a fortuitous event, insurance against loss. | 140 x 156 | 70, 78 | center (0,0) | none | cloud, rain, bolt |
+| `pollution` | Pollution (into water, into the air, an oil spill). Environmental harm: kind water (a pipe pouring waste into water), air (dark smoke; put it over a factory's stack) or spill (an oil slick on water). For environmental cases, nuisance and the right to a healthful ecology. | 154 x 112 | 77, 106 | top (0,-106), center (0,-40) | kind: water, air, spill | sludge, smoke, water, pipe |
 
 ### Charts (9)
 

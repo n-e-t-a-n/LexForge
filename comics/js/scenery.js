@@ -222,6 +222,73 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       }
     },
   });
+
+  // ------------------------------------------------------------ batch 4: property, meetings, prison
+  const LOT = { fl: [-110, 0], fr: [100, 0], br: [124, -58], bl: [-86, -58] };
+  const lerp = (a, b, t = 0.5) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  const centroid = (pts) => pts.reduce((s, p) => [s[0] + p[0] / pts.length, s[1] + p[1] / pts.length], [0, 0]).map(CC.r2);
+  CC.register("land-lot", {
+    category: "scenery", label: "Land lot (a parcel with a fence, boundary markers and a sign)", size: [258, 106], anchor: [126, 102],
+    points: { front_left: LOT.fl, front_right: LOT.fr, back_left: LOT.bl, back_right: LOT.br, center: centroid([LOT.fl, LOT.fr, LOT.br, LOT.bl]),
+      half_left: centroid([LOT.fl, lerp(LOT.fl, LOT.fr), lerp(LOT.bl, LOT.br), LOT.bl]), half_right: centroid([lerp(LOT.fl, LOT.fr), LOT.fr, LOT.br, lerp(LOT.bl, LOT.br)]),
+      sign: [-60, -78], top: [7, -96] },
+    options: { fence: ["full", "partial", "none"], markers: [true, false], split: [false, true], sign: "text" },
+    defaults: { fence: "full", markers: true, split: false, sign: "" },
+    colors: { grass: "#a8d08d", half: "#cfe3a8", fence: "#8b5a2b", marker: "#c9ccd2" },
+    notes: "A parcel of land seen from the front: ownership, a sale, a mortgage, a title, a boundary or easement dispute. fence: full (back and sides), partial (back only) or none. markers: boundary monuments at the four corners. split: true draws a dashed line across the middle (partition, co-ownership, encroachment, a sold portion); the two halves are points half_left and half_right. sign writes the lot's name on a board (e.g. Lot 15-C). Stand people, houses or a for-sale sign on its points.",
+    draw(o, c) {
+      const { fl, fr, br, bl } = LOT, P = (pts, fill, opt) => poly(pts, fill, opt);
+      let g = P([fl, fr, br, bl], c.grass, { sw: 2.4 });
+      if (o.split) g += P([lerp(fl, fr), fr, br, lerp(bl, br)], c.half, { sw: 0, stroke: "none" }) + P([fl, fr, br, bl], "none", { sw: 2.4 }) +
+        `<g data-split="1">${path(`M${lerp(fl, fr).join(",")} L${lerp(bl, br).join(",")}`, { stroke: "#c62828", sw: 2.6, dash: "7 5" })}</g>`;
+      const post = ([x, y]) => rect(x - 2.5, y - 26, 5, 26, c.fence, { sw: 1.4 });
+      const rail = (a, b, h) => path(`M${a[0]},${a[1] - h} L${b[0]},${b[1] - h}`, { stroke: c.fence, sw: 3 });
+      const along = (a, b, n) => { let s = rail(a, b, 20) + rail(a, b, 10); for (let i = 0; i <= n; i++) s += post(lerp(a, b, i / n)); return s; };
+      if (o.fence !== "none") g += along(bl, br, 5);
+      if (o.fence === "full") g += along(bl, fl, 2) + along(br, fr, 2);  // the sides run back steeply: few posts
+      if (o.markers) for (const [x, y] of [fl, fr, br, bl]) g += rect(x - 4, y - 9, 8, 10, c.marker, { rx: 1, sw: 1.6 });
+      if (o.sign) g += path("M-60,-68 V-40", { stroke: c.fence, sw: 3 }) + CC.art.signBoard(-60, -78, 72, 20, o.sign);
+      return g;
+    },
+  });
+
+  const BOARD_SKIN = ["#eabf96", "#c18656", "#f6d7b8", "#9b6640", "#d9a273", "#6e4529"];
+  const BOARD_SUIT = ["#2f3e5c", "#30343f", "#5a3a22", "#3b5f8a", "#4b3a5c"];
+  backdrop("boardroom", "Boardroom (a board meeting around a long table)",
+    { wall: "#e6e1d6", floor: "#9c8466", table: "#7a4b2a", chair: "#2f3e5c", screen: "#ffffff" },
+    (w, h) => h - 30,
+    (w, h, o, c) => {
+      const f = h - 30, n = Math.max(3, Math.min(12, Math.round(CC.num(o.directors, 7)))), tl = w * 0.1, tr = w * 0.78, ty = f - 70;
+      let g = rect(0, 0, w, h, c.wall, none) + rect(w * 0.34, 22, w * 0.3, Math.max(40, ty - 120), c.screen, { sw: 2.4 });
+      for (let i = 0; i < n; i++) {
+        const x = tl + 28 + (i * (tr - tl - 56)) / (n - 1);
+        g += `<g data-director="${i + 1}">` + rect(x - 15, ty - 58, 30, 58, c.chair, { rx: 5, sw: 1.6 }) +
+          `<path d="M${x - 15},${ty} Q${x - 15},${ty - 26} ${x},${ty - 26} Q${x + 15},${ty - 26} ${x + 15},${ty} Z" fill="${BOARD_SUIT[i % BOARD_SUIT.length]}" stroke="${INK}" stroke-width="1.6"/>` +
+          poly([[x - 4, ty - 26], [x + 4, ty - 26], [x, ty - 18]], "#ffffff", { sw: 1 }) + circle(x, ty - 36, 10, BOARD_SKIN[i % BOARD_SKIN.length], { sw: 1.6 }) + "</g>";
+      }
+      g += rect(tl - 20, ty, tr - tl + 40, 14, "#a0703f", { rx: 3, sw: 2 }) + rect(tl - 10, ty + 14, tr - tl + 20, f - ty - 14, c.table, { sw: 2 });
+      g += rect(tr + 44, f - 92, 30, 52, c.chair, { rx: 5, sw: 1.6 }) + rect(tr + 40, f - 44, 38, 10, c.chair, { rx: 3, sw: 1.6 }) + path(`M${tr + 46},${f - 34} V${f} M${tr + 72},${f - 34} V${f}`, { sw: 3 });
+      return g + rect(0, f, w, h - f, c.floor, none) + path(`M0,${f} H${w}`, { sw: 2 });
+    },
+    "directors: how many sit at the table (3 to 12, default 7). A board meeting, a stockholders' meeting, a vote. The chairperson or a speaker stands at the head point at the right end of the table. The screen is blank: put a bars or pie chart there (its top-left at the screen point).",
+    (w, h) => ({ head: [w * 0.78 + 58, h - 30], table: [w * 0.44, h - 30 - 70], screen: [w * 0.49, 22] }));
+  CC.get("boardroom").options.directors = "number";
+  CC.get("boardroom").defaults.directors = 7;
+
+  backdrop("prison-cell", "Prison cell (inside: wall, cot, small barred window)",
+    { wall: "#a7adb5", floor: "#7d838c", cot: "#6b7078", sheet: "#e8e1cf" },
+    (w, h) => h - 30,
+    (w, h, o, c) => {
+      const f = h - 30;
+      let g = rect(0, 0, w, h, c.wall, none);
+      for (let y = 20; y < f; y += 26) for (let x = (y / 26) % 2 ? -30 : 0; x < w; x += 60) { const x0 = Math.max(0, x), x1 = Math.min(w, x + 60); g += rect(x0, y, x1 - x0, Math.min(26, f - y), "none", { stroke: "#8d939b", sw: 1.4 }); }
+      g += rect(w * 0.62, 30, 70, 50, "#2f3e5c", { sw: 2.4 }) + [1, 2, 3].map((i) => path(`M${w * 0.62 + i * 17.5},30 V80`, { stroke: "#9aa0a8", sw: 4 })).join("");
+      g += rect(w * 0.06, f - 44, w * 0.3, 12, c.sheet, { rx: 3, sw: 2 }) + rect(w * 0.06, f - 34, w * 0.3, 8, c.cot, { sw: 2 }) +
+        path(`M${w * 0.07},${f - 26} V${f} M${w * 0.35},${f - 26} V${f}`, { sw: 3 });
+      return g + rect(0, f, w, h - f, c.floor, none) + path(`M0,${f} H${w}`, { sw: 2 });
+    },
+    "Inside a cell: detention, imprisonment, habeas corpus, a detainee. For the bars in front of the prisoner, add cell-bars after them.",
+    (w, h) => ({ cot: [w * 0.21, h - 30 - 44], window: [w * 0.62 + 35, 80] }));
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

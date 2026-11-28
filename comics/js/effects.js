@@ -43,6 +43,65 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return [[-34, -34, 14], [-6, -44, 16], [26, -36, 13]].map(([x, y, r]) => CC.svg.circle(x, y, r, c.smoke, { sw: 1.8 })).join("") +
       CC.svg.poly(ring(54, 34, 12, 0.1), c.main, { sw: 2.4 }) + CC.svg.poly(ring(30, 18, 9, 0.4), c.core, { sw: 1.8 });
   }, "Armed conflict, bombing, an attack, an accident or a fire. Keep it about events, not injuries.");
+
+  // ------------------------------------------------------------ batch 4: accidents, disasters, pollution
+  const S = CC.svg, INK4 = CC.INK;
+  const spikes = (r1, r2, n, rot) => Array.from({ length: n * 2 }, (_, i) => { const a = (i * Math.PI) / n + rot, r = i % 2 ? r2 : r1; return [r * Math.cos(a), r * Math.sin(a)]; });
+  mark("crash", "Crash (a collision, an impact)", [112, 92], { main: "#ffd23f", edge: "#c62828" }, (o, c) =>
+    S.poly(spikes(44, 24, 9, 0.2), c.main, { sw: 2.4, stroke: c.edge }) + S.poly(spikes(22, 12, 7, 0.5), "#ffffff", { sw: 1.6 }) +
+    [[-50, -30, -38, -22], [48, -26, 36, -18], [-46, 30, -34, 20], [46, 32, 34, 22]].map(([x1, y1, x2, y2]) => S.path(`M${x1},${y1} L${x2},${y2}`, { sw: 2.6 })).join(""),
+    "Between two vehicles (or a vehicle and a wall) at the point of impact: a collision, a quasi-delict, a common carrier's liability.");
+
+  CC.register("fire", {
+    category: "effects", label: "Fire (flames rising from a spot)", size: [100, 124], anchor: [50, 120], points: { top: [0, -120], base: [0, 0] },
+    options: {}, defaults: {}, colors: { outer: "#f28c28", inner: "#ffd23f", core: "#e0392b" },
+    notes: "Anchor is where the fire starts (a building's door or roof, a car): arson, fire insurance, a fortuitous event. Scale it with size; put several for a big fire.",
+    draw: (o, c) => {
+      const flame = (x, h, w, fill) => `<path d="M${x},0 C${x - w},-${h * 0.25} ${x - w * 0.6},-${h * 0.7} ${x},-${h} C${x + w * 0.6},-${h * 0.7} ${x + w},-${h * 0.25} ${x},0 Z" fill="${fill}" stroke="${INK4}" stroke-width="2" stroke-linejoin="round"/>`;
+      return flame(-22, 80, 24, c.outer) + flame(22, 86, 24, c.outer) + flame(0, 116, 34, c.outer) + flame(0, 78, 22, c.inner) + flame(0, 40, 12, c.core);
+    },
+  });
+
+  CC.register("flood", {
+    category: "effects", label: "Flood water (drawn over what it covers)", size: [400, 90], anchor: [0, 0],
+    sizeFor: (o) => [Math.max(40, o.width), Math.max(20, o.height)], anchorFor: () => [0, 0],
+    pointsFor: (o) => ({ surface: [CC.r2(Math.max(40, o.width) / 2), 6] }),
+    options: { width: "number", height: "number" }, defaults: { width: 400, height: 90 },
+    colors: { water: "#3a86c8" },
+    notes: "x, y = the top-left of the water surface; it is semi-transparent and drawn over houses, cars and people listed before it (they look half under water). A flood, a typhoon, force majeure, a fortuitous event.",
+    draw: (o, c) => {
+      const W = Math.max(40, o.width), H = Math.max(20, o.height);
+      let top = "M0,6";
+      for (let x = 0; x < W; x += 40) top += ` Q${x + 10},0 ${Math.min(W, x + 20)},6 Q${Math.min(W, x + 30)},12 ${Math.min(W, x + 40)},6`;
+      let g = `<path d="${top} L${W},${H} L0,${H} Z" fill="${c.water}" fill-opacity="0.55" stroke="${INK4}" stroke-width="2" stroke-linejoin="round"/>`;
+      for (let y = 26; y < H - 8; y += 22) for (let x = (y % 44) + 10; x + 24 <= W; x += 70) g += S.path(`M${x},${y} q6,-4 12,0 t12,0`, { stroke: "#ffffff", sw: 1.8 });
+      return g;
+    },
+  });
+
+  mark("storm", "Storm (cloud, rain and lightning)", [140, 156], { cloud: "#6b7078", rain: "#5aa9e6", bolt: "#ffd23f" }, (o, c) =>
+    [[-36, -36, 26], [-6, -46, 30], [28, -38, 26], [48, -26, 18], [-52, -24, 18]].map(([x, y, r]) => S.circle(x, y, r, c.cloud, { sw: 2 })).join("") +
+    S.rect(-56, -30, 112, 22, c.cloud, { sw: 0, stroke: "none" }) + S.path("M-56,-8 H56", { sw: 2 }) +
+    [-44, -24, -4, 16, 36].map((x) => S.path(`M${x},2 l-8,22 M${x + 10},30 l-8,22`, { stroke: c.rain, sw: 3 })).join("") +
+    S.poly([[6, -6], [-12, 26], [2, 26], [-10, 60], [22, 18], [8, 18], [18, -6]], c.bolt, { sw: 2 }),
+    "A typhoon, a storm or a calamity: force majeure, a fortuitous event, insurance against loss.");
+
+  CC.register("pollution", {
+    category: "effects", label: "Pollution (into water, into the air, an oil spill)", size: [154, 112], anchor: [77, 106], points: { top: [0, -106], center: [0, -40] },
+    options: { kind: ["water", "air", "spill"] }, defaults: { kind: "water" },
+    colors: { sludge: "#5a4a2e", smoke: "#4b4f57", water: "#5aa9e6", pipe: "#9aa0a8" },
+    notes: "Environmental harm: kind water (a pipe pouring waste into water), air (dark smoke; put it over a factory's stack) or spill (an oil slick on water). For environmental cases, nuisance and the right to a healthful ecology.",
+    draw: (o, c) => {
+      if (o.kind === "air") return [[-40, -40, 22], [-10, -62, 26], [24, -50, 24], [42, -78, 20], [6, -88, 18], [-30, -78, 18]].map(([x, y, r]) => S.circle(x, y, r, c.smoke, { sw: 2 })).join("") +
+        S.path("M-34,-50 q6,-6 14,-2 M18,-56 q8,-8 16,0", { stroke: "#7d838c", sw: 2 });
+      if (o.kind === "spill") return S.ellipse(0, -14, 74, 16, c.water, { sw: 2 }) +
+        `<path d="M-44,-14 Q-40,-28 -16,-24 Q6,-32 26,-22 Q48,-20 40,-10 Q20,-2 -4,-6 Q-30,-2 -44,-14 Z" fill="#1d1d22" stroke="${INK4}" stroke-width="1.6"/>` +
+        S.path("M-30,-16 Q-10,-24 10,-18", { stroke: "#7b52ab", sw: 2 }) + S.path("M-24,-12 Q-4,-20 16,-14", { stroke: "#2f8f5b", sw: 2 });
+      return S.ellipse(10, -14, 64, 14, c.water, { sw: 2 }) + `<ellipse cx="22" cy="-14" rx="34" ry="8" fill="${c.sludge}" stroke="none"/>` +
+        S.rect(-77, -96, 44, 16, c.pipe, { sw: 2 }) + `<path d="M-33,-92 Q-14,-90 -10,-60 Q-6,-30 10,-16 L22,-16 Q4,-34 0,-60 Q-4,-86 -33,-84 Z" fill="${c.sludge}" stroke="${INK4}" stroke-width="1.6"/>` +
+        S.circle(40, -20, 3, "#ffffff", { sw: 1 }) + S.circle(52, -14, 2.4, "#ffffff", { sw: 1 });
+    },
+  });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;
