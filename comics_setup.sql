@@ -128,13 +128,13 @@ begin
         return jsonb_build_object('id', v_existing_id, 'existed', true);
     end if;
 
-    -- Rate limit: 20 comic uploads per address per 24h (unknown addresses share one allowance).
+    -- Rate limit: 30 comic uploads per address per 24h (unknown addresses share one allowance).
     select count(*) into v_count
     from comic_upload_log
     where ip is not distinct from v_ip
       and created_at > now() - interval '24 hours';
-    if v_count >= 20 then
-        raise exception 'Rate limit reached: 20 comic uploads per day. Try again tomorrow.';
+    if v_count >= 30 then
+        raise exception 'Rate limit reached: 30 comic uploads per day. Try again tomorrow.';
     end if;
 
     -- Whole-library limits: 200 new comics and 20 MB a day, and 150 MB of comics in all.
