@@ -72,7 +72,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   });
 
   CC.register("factory", {
-    category: "buildings", label: "Factory or plant (hall, smokestack, silos)", size: [200, 165], anchor: [100, 165],
+    category: "buildings", label: "Factory or plant (hall, smokestack, silos)", size: [200, 177], anchor: [100, 177],
+    // the smoke puffs rise above the stack; without smoke the box ends at the stack
+    sizeFor: (o) => [200, o.smoke ? 177 : 165], anchorFor: (o) => [100, o.smoke ? 177 : 165],
     points: { top: [0, -135], sign: [-40, -54], door: [-40, 0], left: [-100, -40], right: [100, -60], stack: [-74, -135] },
     options: { sign: "text", smoke: [true, false] }, defaults: { sign: "", smoke: true },
     colors: { main: "#9aa0a8", roof: "#7d838c", silo: "#b8bdc4", stripe: "#e0392b", window: "#ffe9a8" },

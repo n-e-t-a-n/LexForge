@@ -41,6 +41,7 @@ The comic is a memory aid for a law student. Each panel should make one part of 
 - **Numbers.** Every number, percentage and date you write must appear in the digest, including those on drawings (timeline dates, chart labels, title numbers) and in `case.cite`. Copy amounts as the digest gives them; P800,000.00, PhP 800,000 and ₱800,000 count as the same amount. If you work a figure out yourself (for example 60% of 60.51% is about 36%), put it in an item of its own with `"computed": true` and `"working": "how you got it"`.
 - Use the names the digest uses. If the digest doesn't name a person, use a role ("the buyer", "a minority stockholder").
 - `short_version`: one or two sentences, the case in a nutshell.
+- `missing_drawings`: list every drawing you wanted and the library lacked, **including the ones you worked around**. Write each as `"wanted: <what>; used: <stand-in>"`, for example `"wanted: a passport; used: document titled PASSPORT"` or `"wanted: separate juridical personality; used: shield"`. An empty list means the library had everything you needed. This list is how the library learns what to add next.
 - The title box shows `short_title` as the heading, then `full_title` and `cite`, then a "Full text" link. The link comes from `case.source_url` if you give one, else from the digest's `**Source:** <link>` line. Give `source_url` (a web link to the decision's full text) when the digest names its source some other way.
 - `remember`: 4 to 8 lines, each a rule to remember, starting with a bold label (`**Estoppel.** ...`).
 - Text uses `**bold**` and `*italic*` only.
@@ -165,24 +166,24 @@ When the upload page says all checks passed, tell the person:
 
 ## Drawing catalog
 
-103 drawings. Size is width x height in panel units at size 1, for the default options. Anchor is the point that sits at the item's x, y, measured from the drawing's top-left corner. Points are named spots (in units from the anchor) you can aim bubble tails and arrows at. Every color slot takes any CSS color, such as "#c62828".
+107 drawings. Size is width x height in panel units at size 1, for the default options. Anchor is the point that sits at the item's x, y, measured from the drawing's top-left corner. Points are named spots (in units from the anchor) you can aim bubble tails and arrows at. Every color slot takes any CSS color, such as "#c62828".
 
 ### People
 
 `person` is one drawing built from parts. Put the look (body, skin, hair, outfit, headwear, accessories, colors) in the cast; set pose, face and holds per panel.
 
-- **body**: adult, child, elderly
+- **body**: adult, child, elderly, pregnant
 - **skin**: t1, t2, t3, t4, t5, t6
 - **hair**: short, long, curly, bun, bald, ponytail, spiky, wavy
-- **outfit**: suit, barong, casual, dress, police, military, guard, doctor, nurse, chef, construction, farmer, fisher, seafarer, pilot, judge, lawyer, teacher, student, priest, nun, prisoner, mechanic, vendor, rider
-- **headwear**: none, hardhat, chef-hat, police-cap, nurse-cap, salakot, grad-cap, cap, helmet, hijab, crown
-- **accessories**: glasses, tie, stethoscope, badge, lanyard, bag
-- **pose**: stand, point, wave, give, hold, cross, hips, shrug, cheer, sit, walk, kneel
-- **face**: smile, grin, neutral, frown, sad, worried, angry, yell, shock, smug, cry, think
+- **outfit**: suit, barong, casual, dress, police, military, guard, doctor, nurse, chef, construction, farmer, fisher, seafarer, pilot, judge, lawyer, teacher, student, priest, nun, prisoner, mechanic, vendor, rider, bride
+- **headwear**: none, hardhat, chef-hat, police-cap, nurse-cap, salakot, grad-cap, cap, helmet, hijab, crown, veil
+- **accessories**: glasses, tie, stethoscope, badge, lanyard, bag, bandage, sling
+- **pose**: stand, point, wave, give, hold, cross, hips, shrug, cheer, sit, walk, kneel, sign, shake, oath, run, punch, cuffed, carry, lie
+- **face**: smile, grin, neutral, frown, sad, worried, angry, yell, shock, smug, cry, think, hurt, ko, sleep
 - **holds**: the name of any drawing in Objects (or none); holds_text sets its text; holds_scale resizes it
 - **colors**: main, accent, legs, hair, skin, hat
 - **size**: about 54 x 112 standing, anchor at the feet; points: head, top, mouth, chest, hand_l, hand_r, hold, feet
-- Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Point speech tails at 'top'.
+- Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Point speech tails at 'top'. Poses: 'sign' writes at a desk or table (holds 'pen'); 'shake' reaches out at waist height, so two people facing each other (flip one) whose x are about 80 apart meet hand to hand; 'oath' raises the right hand (holds goes to the left hand, e.g. 'law-book'); 'carry' cradles 'baby' in both arms; 'cuffed' has the hands behind the back (add police beside); 'run' and 'punch' are mid-action; 'lie' lays the person on the ground with the head to the left of x (flip to put the head right), for the injured, the ill, the sleeping or the dead (faces 'hurt', 'ko', 'sleep'). Walking out with one's things: pose 'walk' holding 'box'. A bride: outfit 'bride' with headwear 'veil'.
 
 ### Buildings (25)
 
@@ -191,7 +192,7 @@ When the upload page says all checks passed, tell the person:
 | `court` | Court (columns and steps). Long sign text shrinks to fit the band. Use for any court: RTC, CA, Supreme Court. | 174 x 150 | 87, 150 | top (0,-150), sign (0,-109), door (0,-16), left (-87,-60), right (87,-60) | sign: (text); columns: 3, 4, 5 | main, shade, band |
 | `agency` | Government agency (columns and flag). SEC, BIR, DOLE, any office. Put the agency's short name in sign. | 174 x 190 | 87, 190 | top (0,-150), flag (62,-186), sign (0,-109), door (0,-16), left (-87,-60), right (87,-60) | sign: (text); columns: 3, 4, 5 | main, shade, band, flag |
 | `office-tower` | Office tower. Any company office or holding company. Use main for the company color. | 110 x 170 | 55, 170 | top (0,-170), sign (0,-149), door (0,0), left (-55,-85), right (55,-85) | sign: (text); floors: 3, 4, 5 | main, window, door |
-| `factory` | Factory or plant (hall, smokestack, silos). Any plant, mill or factory. The smoke puffs rise about 30 units above the stack. | 200 x 165 | 100, 165 | top (0,-135), sign (-40,-54), door (-40,0), left (-100,-40), right (100,-60), stack (-74,-135) | sign: (text); smoke: True, False | main, roof, silo, stripe, window |
+| `factory` | Factory or plant (hall, smokestack, silos). Any plant, mill or factory. The smoke puffs rise about 30 units above the stack. | 200 x 177 (varies) | 100, 177 | top (0,-135), sign (-40,-54), door (-40,0), left (-100,-40), right (100,-60), stack (-74,-135) | sign: (text); smoke: True, False | main, roof, silo, stripe, window |
 | `bank` | Bank | 164 x 132 | 82, 132 | top (0,-132), door (0,0), left (-82,-66), right (82,-66) | sign: (text); columns: 3, 4, 5 | main, shade, band |
 | `house` | House | 134 x 120 | 67, 120 | top (0,-120), door (0,0), left (-67,-60), right (67,-60) | sign: (text) | main, roof, trim, window, door |
 | `nipa-hut` | Nipa hut (bamboo house on stilts) | 126 x 124 | 63, 124 | top (0,-124), door (0,0), left (-63,-62), right (63,-62) | sign: (text) | main, roof, trim |
@@ -249,7 +250,7 @@ When the upload page says all checks passed, tell the person:
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
-| `dog` | Dog. Faces right; flip the item to face left. | 78 x 56 | 39, 56 | head (26,-40), top (26,-54), tail (-32,-50) | none | main, spot |
+| `dog` | Dog. Faces right; flip the item to face left. | 86 x 56 | 43, 56 | head (26,-40), top (26,-54), tail (-32,-50) | none | main, spot |
 | `cat` | Cat. Faces right; flip the item to face left. | 62 x 50 | 31, 50 | head (16,-30), top (16,-48) | none | main, stripe |
 | `carabao` | Carabao (water buffalo). Faces right; flip the item to face left. | 144 x 90 | 72, 90 | head (48,-48), top (48,-86), back (-6,-70) | none | main, horn |
 | `cow` | Cow. Faces right; flip the item to face left. | 128 x 84 | 64, 84 | head (46,-58), top (46,-78), back (-6,-64) | none | main, spot, nose |
@@ -258,7 +259,7 @@ When the upload page says all checks passed, tell the person:
 | `goat` | Goat. Faces right; flip the item to face left. | 78 x 72 | 39, 72 | head (28,-50), top (30,-68) | none | main, horn |
 | `chicken` | Chicken (hen or rooster). Faces right; flip to face left. kind rooster gives a fighting cock (sabong). | 50 x 58 | 25, 58 | head (10,-34), top (10,-44) | kind: hen, rooster | main, comb, tail, beak |
 
-### Objects (41)
+### Objects (44)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -280,7 +281,10 @@ When the upload page says all checks passed, tell the person:
 | `letter` | Letter in an envelope | 72 x 50 | 36, 50 | top (0,-50), center (0,-25) | text: (text) | main, stamp |
 | `id-card` | ID card (photo and name) | 66 x 44 | 33, 44 | top (0,-44), center (0,-22) | text: (text) | main, band, photo |
 | `money-bag` | Money bag | 58 x 66 | 29, 66 | top (0,-66), center (0,-33) | text: (text) | main, tie |
-| `gavel` | Gavel and sound block | 72 x 46 | 36, 46 | head (-8,-30), handle (30,-36), top (0,-46) | none | main, block |
+| `gavel` | Gavel and sound block | 78 x 59 | 33, 59 | head (-8,-30), handle (30,-36), top (0,-46) | none | main, block |
+| `pen` | Pen (for signing) | 40 x 14 | 20, 14 | tip (17,-10), top (0,-14) | none | main |
+| `baby` | Baby (swaddled infant). Cradled in arms: a person with pose 'carry' and holds 'baby'. Also for birth, filiation and custody stories. | 48 x 30 | 24, 30 | head (15,-16), top (0,-30) | none | blanket, skin |
+| `box` | Cardboard box with papers (packing up). An employee's things in a box: walking out after dismissal or resignation (a person with pose 'walk' holding 'box'). | 56 x 44 | 28, 44 | top (0,-44), center (0,-22) | none | main, papers |
 | `scales` | Scales of justice | 86 x 78 | 43, 78 | top (0,-78), center (0,-39) | none | main |
 | `law-book` | Law book (spine label) | 50 x 66 | 25, 66 | top (0,-66), center (0,-33) | text: (text) | main, band, pages |
 | `handcuffs` | Handcuffs | 80 x 34 | 40, 34 | top (0,-34), center (0,-17) | none | main |

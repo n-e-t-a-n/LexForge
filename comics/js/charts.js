@@ -54,9 +54,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       o.thresholds.forEach((t) => {
         const tx = CC.num(t.value, 0) * k;
         g += path(`M${tx},${top - 10} V${top + bh + 8}`, { stroke: c.threshold, sw: 2.5, dash: "6 4" });
-        if (t.label) g += txt(tx, top - 14, t.label, { size: 12, fill: c.threshold });
+        if (t.label) g += txt(tx, top - 12, t.label, { size: 12, fill: c.threshold });
       });
-      g += txt(0, top + bh + 18, "0%", { size: 11, fill: "#666" }) + txt(W, top + bh + 18, "100%", { size: 11, fill: "#666" });
+      g += txt(0, top + bh + 18, "0%", { size: 11, fill: "#666", anchor: "start" }) + txt(W, top + bh + 18, "100%", { size: 11, fill: "#666", anchor: "end" });
       if (o.total_label) {
         g += path(`M0,${top + bh + 24} V${top + bh + 30} H${x} V${top + bh + 24}`, { sw: 2.2 });
         g += txt(x / 2, top + bh + 46, o.total_label, { size: 14 });

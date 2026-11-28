@@ -105,7 +105,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     (w, h) => h * 0.62,
     (w, h, o, c) => {
       let g = rect(0, 0, w, h * 0.55, c.sky, none) + rect(0, h * 0.55, w, h * 0.45, c.sea, none) + path(`M0,${h * 0.55} H${w}`, { sw: 2 }) + clouds([[w * 0.2, 40, 1], [w * 0.7, 60, 0.8]]);
-      for (let y = h * 0.65; y < h; y += 28) for (let x = (y * 3) % 60; x < w; x += 90) g += path(`M${x},${y} q8,-6 16,0 t16,0`, { stroke: c.foam, sw: 2 });
+      for (let y = h * 0.65; y < h; y += 28) for (let x = (y * 3) % 60; x + 32 <= w; x += 90) g += path(`M${x},${y} q8,-6 16,0 t16,0`, { stroke: c.foam, sw: 2 });
       return g;
     }, "Boats and ships sit on the water point; the floor point is the waterline.",
     (w, h) => ({ horizon: [w / 2, h * 0.55], water: [w / 2, h * 0.72] }));

@@ -36,9 +36,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     mechanic:     { main: "#3b5f8a", accent: "#2b3f5c", legs: "#3b5f8a" },
     vendor:       { main: "#c0392b", accent: "#efe0b9", legs: "#3d3d4a" },
     rider:        { main: "#1a8f4f", accent: "#e6e6e6", legs: "#25272e" },
+    bride:        { main: "#ffffff", accent: "#f3c6d6", legs: "skin" },
   };
   const HAT = { hardhat: "#f5c518", "chef-hat": "#ffffff", "police-cap": "#1f3f77", "nurse-cap": "#ffffff",
-    salakot: "#d9b56b", "grad-cap": "#1d1d22", cap: "#c62828", helmet: "#2f3e5c", hijab: "#6a8caf", crown: "#f5c518" };
+    salakot: "#d9b56b", "grad-cap": "#1d1d22", cap: "#c62828", helmet: "#2f3e5c", hijab: "#6a8caf", crown: "#f5c518", veil: "#ffffff" };
 
   const SH_L = [-15, -62], SH_R = [15, -62];
   const ARMS = {
@@ -54,9 +55,18 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     sit:   [[SH_L, [-21, -47], [-8, -38]], [SH_R, [21, -47], [10, -38]]],
     walk:  [[SH_L, [-23, -48], [-27, -36]], [SH_R, [22, -48], [29, -38]]],
     kneel: [[SH_L, [-22, -48], [-8, -44]], [SH_R, [22, -48], [8, -44]]],
+    sign:  [[SH_L, [-18, -48], [-4, -40]], [SH_R, [24, -48], [32, -38]]],
+    shake: [[SH_L, [-21, -47], [-21, -33]], [SH_R, [28, -52], [40, -50]]],
+    oath:  [[SH_L, [-18, -52], [-4, -48]], [SH_R, [28, -64], [28, -92]]],
+    run:   [[SH_L, [-27, -48], [-37, -42]], [SH_R, [27, -54], [33, -66]]],
+    punch: [[SH_L, [-24, -56], [-10, -70]], [SH_R, [33, -62], [50, -62]]],
+    cuffed: [[SH_L, [-18, -46], [-6, -36]], [SH_R, [18, -46], [6, -36]]],
+    carry: [[SH_L, [-20, -48], [-2, -44]], [SH_R, [20, -50], [6, -54]]],
+    lie:   [[SH_L, [-21, -47], [-21, -33]], [SH_R, [21, -47], [21, -33]]],
   };
   const DROP = { sit: 14, kneel: 12 };
-  const BODY = { adult: { k: 1 }, child: { k: 0.7 }, elderly: { k: 0.95 } };
+  const BEHIND = ["cuffed"];  // poses whose arms go behind the body
+  const BODY = { adult: { k: 1 }, child: { k: 0.7 }, elderly: { k: 0.95 }, pregnant: { k: 1 } };
 
   // ------------------------------------------------------------ faces
   const MOUTH = {
@@ -79,12 +89,18 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     smile: ["smile"], grin: ["grin"], neutral: ["flat"], frown: ["frown"], sad: ["frown", "worried"],
     worried: ["wobble", "worried", "sweat"], angry: ["frown", "angry"], yell: ["open", "angry"],
     shock: ["o", "raised", "sweat"], smug: ["smug", "raised"], cry: ["open", "worried", "tears"], think: ["side", "raised", "look-up"],
+    hurt: ["wobble", "worried", null, "squint"], ko: ["flat", null, null, "x"], sleep: ["flat", null, null, "closed"],
+  };
+  const EYES = {
+    closed: path("M-9,-88 Q-6,-85 -3,-88 M3,-88 Q6,-85 9,-88", { sw: 2 }),
+    x: path("M-8.5,-91 L-3.5,-85 M-3.5,-91 L-8.5,-85 M3.5,-91 L8.5,-85 M8.5,-91 L3.5,-85", { sw: 2 }),
+    squint: path("M-9,-91 L-4,-88 L-9,-85 M9,-91 L4,-88 L9,-85", { sw: 2 }),
   };
 
   function face(name) {
-    const [mouth, brows, extra] = FACES[name] || FACES.smile;
+    const [mouth, brows, extra, eyes] = FACES[name] || FACES.smile;
     const up = extra === "look-up" ? -2 : 0;
-    let out = circle(-6, -88 + up, 2.3, INK, { sw: 0 }) + circle(6, -88 + up, 2.3, INK, { sw: 0 }) + MOUTH[mouth];
+    let out = (EYES[eyes] || circle(-6, -88 + up, 2.3, INK, { sw: 0 }) + circle(6, -88 + up, 2.3, INK, { sw: 0 })) + MOUTH[mouth];
     if (brows) out += BROWS[brows];
     if (extra === "sweat") out += `<path d="M17,-100 Q21,-93 17,-90 Q13,-93 17,-100 Z" fill="#9fd3ff" stroke="${INK}" stroke-width="1.3"/>`;
     if (extra === "tears") out += `<path d="M-8,-85 Q-10,-78 -8,-74 M8,-85 Q10,-78 8,-74" fill="none" stroke="#5aa9e6" stroke-width="2.6" stroke-linecap="round"/>`;
@@ -136,6 +152,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
           rect(-15, -101, 30, 6, "#9fd3ff", { rx: 3, sw: 1.8 });
       case "hijab":
         return "";  // drawn by headBack/headFront so it frames the face
+      case "veil":
+        return path("M-14,-104 Q0,-110 14,-104", { stroke: "#f3c6d6", sw: 3 }) + circle(-9, -105, 3, "#f3c6d6", { sw: 1.2 }) + circle(9, -105, 3, "#f3c6d6", { sw: 1.2 });
       case "crown":
         return poly([[-15, -100], [-17, -116], [-8, -107], [0, -119], [8, -107], [17, -116], [15, -100]], col, { sw: 2 }) +
           circle(0, -119, 2.6, "#e0392b", { sw: 1.2 });
@@ -144,6 +162,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
   const hijabBack = (col) => `<path d="M-22,-88 Q-24,-112 0,-111 Q24,-112 22,-88 L24,-62 Q0,-54 -24,-62 Z" fill="${col}" stroke="${INK}" stroke-width="2.2"/>`;
   const hijabFront = (col) => `<path d="M-17,-84 Q-19,-104 0,-104 Q19,-104 17,-84 Q18,-100 0,-100 Q-18,-100 -17,-84 Z" fill="${col}" stroke="${INK}" stroke-width="1.6"/>`;
+  const bridalVeil = (col) => `<path d="M-19,-102 Q0,-112 19,-102 L29,-40 Q0,-32 -29,-40 Z" fill="${col}" fill-opacity="0.78" stroke="${INK}" stroke-width="2"/>`;
   const nunVeil = (col, band) => `<path d="M-23,-86 Q-25,-112 0,-111 Q25,-112 23,-86 L26,-58 L-26,-58 Z" fill="${col}" stroke="${INK}" stroke-width="2.2"/>` +
     `<path d="M-18,-92 Q0,-104 18,-92" fill="none" stroke="${band}" stroke-width="4"/>`;
 
@@ -193,6 +212,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         ellipse(8, -42, 4, 2.5, "#2a2a2a55", { sw: 0 }) + ellipse(-9, -36, 3, 2, "#2a2a2a55", { sw: 0 });
       case "vendor": return base + rect(-13, -56, 26, 40, a, { rx: 3, sw: 2 }) + path("M-13,-56 L-16,-68 M13,-56 L16,-68", { sw: 1.6 }) + rect(-7, -38, 14, 9, a, { rx: 1, sw: 1.4 });
       case "rider": return base + rect(-17, -50, 34, 5, a, { sw: 1.2 }) + path("M0,-69 V-29", { sw: 1.6 }) + path("M-6,-70 Q0,-66 6,-70", { sw: 2 });
+      case "bride": return poly([[-16, -40], [16, -40], [30, -2], [-30, -2]], m) + base + path("M-9,-70 Q0,-60 9,-70", { sw: 1.8 }) +
+        rect(-17, -44, 34, 5, a, { sw: 1.4 }) + path("M-12,-26 Q-4,-30 4,-26 M-20,-12 Q-6,-17 8,-12 M10,-20 Q18,-23 24,-16", { stroke: "#e3e6ee", sw: 1.6 });
       default: return base;
     }
   }
@@ -205,6 +226,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       case "badge": return rect(6, -60, 9, 11, "#ffffff", { rx: 1.5, sw: 1.4 }) + rect(8, -58, 5, 4, "#9aa0a8", { sw: 0 });
       case "lanyard": return path("M-8,-70 L0,-50 L8,-70", { stroke: "#2b5797", sw: 1.8 }) + rect(-5, -50, 10, 13, "#ffffff", { rx: 1.5, sw: 1.4 });
       case "bag": return path("M-14,-68 L14,-34", { stroke: "#6b3f22", sw: 3 }) + rect(10, -38, 16, 13, "#8b5a2b", { rx: 2.5, sw: 1.8 });
+      case "bandage": return path("M-17.5,-95 Q0,-102 17.5,-95", { stroke: INK, sw: 8 }) + path("M-17.5,-95 Q0,-102 17.5,-95", { stroke: "#ffffff", sw: 5.5 }) +
+        path("M8,-101 l5,4 M13,-101 l-5,4", { stroke: "#c9ccd2", sw: 1.4 });
+      case "sling": return path("M-7,-69 L-16,-46", { stroke: "#ffffff", sw: 4 }) + poly([[-23, -49], [1, -48], [-12, -36]], "#ffffff", { sw: 2 });
       default: return "";
     }
   }
@@ -216,6 +240,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       case "walk": return leg([[-6, -30], [-14, -4]]) + leg([[6, -30], [13, -4]]) + shoe(-15, -2) + shoe(15, -2);
       case "sit": return leg([[-6, -18], [10, -18], [12, -3]]) + leg([[6, -18], [20, -18], [22, -3]]) + shoe(15, -2) + shoe(25, -2);
       case "kneel": return leg([[-6, -20], [-7, -3], [-22, -3]]) + leg([[6, -20], [18, -14], [18, -3]]) + shoe(-24, -2.5) + shoe(20, -2);
+      case "run": return leg([[-6, -30], [-18, -16], [-29, -15]]) + leg([[6, -30], [17, -16], [15, -4]]) + shoe(-31, -14) + shoe(17, -2);
+      case "punch": return leg([[-6, -30], [-17, -3]]) + leg([[6, -30], [17, -3]]) + shoe(-19, -2) + shoe(19, -2);
       default: return rect(-12, -32, 9, 31, col, { rx: 3.5, sw: 2.2 }) + rect(3, -32, 9, 31, col, { rx: 3.5, sw: 2.2 }) + shoe(-9, -1.5) + shoe(9, -1.5);
     }
   }
@@ -231,7 +257,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   function holdPoint(pose) {
     const [L, R] = ARMS[pose];
     const l = L[L.length - 1], r = R[R.length - 1];
-    return ["hold", "sit", "kneel", "cross"].includes(pose) ? [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2] : r;
+    if (pose === "oath") return l;
+    return ["hold", "sit", "kneel", "cross", "carry"].includes(pose) ? [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2] : r;
   }
 
   function held(o) {
@@ -251,25 +278,39 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
 
   function drawAdult(o, c) {
+    // lying down: the standing figure, turned onto the ground with the head to the left of the feet
+    if (o.pose === "lie") {
+      const e = extents(Object.assign({}, o, { pose: "stand" }));
+      return `<g transform="translate(0,${CC.r2(-e.left)}) rotate(-90)">${drawAdult(Object.assign({}, o, { pose: "stand", lying: true }), c)}</g>`;
+    }
     const pal = OUTFIT[o.outfit] || OUTFIT.casual;
     const skin = c.skin || SKIN[o.skin] || SKIN.t2;
     const col = { main: c.main || pal.main, accent: c.accent || pal.accent };
     const legCol = c.legs || (pal.legs === "skin" ? skin : pal.legs);
     const hatCol = c.hat || HAT[o.headwear] || "#c62828";
     const drop = DROP[o.pose] || 0;
-    const [L, R] = ARMS[o.pose] || ARMS.stand;
-    const nun = o.outfit === "nun", hijab = o.headwear === "hijab";
+    const accs = o.accessories || [];
+    const [L0, R] = ARMS[o.pose] || ARMS.stand;
+    // an arm in a sling is bent across the chest
+    const L = accs.includes("sling") && !BEHIND.includes(o.pose) ? [SH_L, [-19, -50], [-3, -45]] : L0;
+    const nun = o.outfit === "nun", hijab = o.headwear === "hijab", veil = o.headwear === "veil";
     const [hairBack, hairFront] = nun || hijab ? ["", ""] : hair(o.hair, c.hair);
     let up = "";
     if (nun) up += nunVeil(col.main, col.accent);
     if (hijab) up += hijabBack(hatCol);
+    if (veil) up += bridalVeil(hatCol);
+    const arms = limb(L, col.main, skin) + limb(R, col.main, skin);
+    if (BEHIND.includes(o.pose)) up += arms;
     up += hairBack + torso(o.outfit, col);
-    for (const acc of o.accessories || []) if (acc !== "glasses") up += accessory(acc);
-    up += limb(L, col.main, skin) + limb(R, col.main, skin);
+    if (o.body === "pregnant") up += ellipse(0, -40, 15.5, 12.5, col.main, { sw: 2.5 });
+    for (const acc of accs) if (!["glasses", "bandage", "sling"].includes(acc)) up += accessory(acc);
+    if (!BEHIND.includes(o.pose)) up += arms;
+    if (accs.includes("sling")) up += accessory("sling");
     up += circle(0, -87, 17, skin, { sw: 2.5 });
     if (o.body === "elderly") up += path("M-12,-84 l-3,1 M12,-84 l3,1 M-4,-97 h8", { stroke: "#00000055", sw: 1.4 });
     up += hairFront + face(o.face);
-    if ((o.accessories || []).includes("glasses")) up += accessory("glasses");
+    if (accs.includes("glasses")) up += accessory("glasses");
+    if (accs.includes("bandage")) up += accessory("bandage");
     if (hijab) up += hijabFront(hatCol);
     if (!hijab) up += headwear(o.headwear, hatCol);
     up += held(o);
@@ -279,15 +320,21 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const k = (o) => (BODY[o.body] || BODY.adult).k;
 
   // How far the drawing reaches left, right and up (adult units, before body scale).
-  const HAT_TOP = { hardhat: 117, "chef-hat": 132, "police-cap": 115, "nurse-cap": 112, salakot: 126, "grad-cap": 114, cap: 113, helmet: 115, hijab: 113, crown: 124 };
-  const HAT_HALF = { salakot: 36, "grad-cap": 28, helmet: 23, hijab: 26, "chef-hat": 21 };
-  const LEGS_X = { walk: [23, 23], sit: [16, 33], kneel: [32, 26] };
+  const HAT_TOP = { hardhat: 117, "chef-hat": 132, "police-cap": 115, "nurse-cap": 112, salakot: 126, "grad-cap": 114, cap: 113, helmet: 115, hijab: 113, crown: 124, veil: 114 };
+  const HAT_HALF = { salakot: 36, "grad-cap": 28, helmet: 23, hijab: 26, "chef-hat": 21, veil: 31 };
+  const LEGS_X = { walk: [23, 23], sit: [16, 33], kneel: [32, 26], run: [40, 25], punch: [28, 28] };
   function extents(o) {
+    if (o.pose === "lie") {
+      // the standing box, turned: its height becomes the length on the ground
+      const e = extents(Object.assign({}, o, { pose: "stand" }));
+      return { left: e.top, right: 6, top: e.left + e.right };
+    }
     const [L, R] = ARMS[o.pose] || ARMS.stand, drop = DROP[o.pose] || 0;
     const xs = [...L, ...R].map((p) => p[0]), ys = [...L, ...R].map((p) => p[1] + drop);
     const hatHalf = HAT_HALF[o.headwear] || (o.hair === "wavy" ? 25 : 20);
     const [legL, legR] = LEGS_X[o.pose] || [20, 20];
     let left = Math.max(hatHalf, legL, 22, -Math.min(...xs) + 6), right = Math.max(hatHalf, legR, 22, Math.max(...xs) + 6);
+    if (o.outfit === "bride") { left = Math.max(left, 32); right = Math.max(right, 32); }
     if (o.headwear === "cap") right = Math.max(right, 32);
     if (o.hair === "ponytail") right = Math.max(right, 32);
     let top = Math.max((HAT_TOP[o.headwear] || (o.hair === "bun" ? 118 : 110)) - drop, -Math.min(...ys) + 6) + 2;
@@ -301,6 +348,16 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return { left, right, top };
   }
   function pointsFor(o) {
+    if (o.pose === "lie") {
+      // standing points turned onto the ground: (x, y) -> (y, -x - left); "top" sits above the head
+      const e = extents(Object.assign({}, o, { pose: "stand" })), st = pointsFor(Object.assign({}, o, { pose: "stand" })), s = k(o);
+      const turn = ([x, y]) => [CC.r2(y), CC.r2(-x - e.left * s)];
+      const pts = {};
+      for (const [name, pt] of Object.entries(st)) pts[name] = turn(pt);
+      pts.feet = [0, 0];
+      pts.top = [pts.head[0], CC.r2(-(e.left + e.right) * s)];
+      return pts;
+    }
     const drop = DROP[o.pose] || 0, s = k(o);
     const [L, R] = ARMS[o.pose] || ARMS.stand;
     const raw = { head: [0, -87], top: [0, -112], mouth: [0, -79], chest: [0, -52],
@@ -319,22 +376,54 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     pointsFor,
     points: pointsFor({ body: "adult", pose: "stand" }),
     options: {
-      body: ["adult", "child", "elderly"],
+      body: ["adult", "child", "elderly", "pregnant"],
       skin: Object.keys(SKIN),
       hair: ["short", "long", "curly", "bun", "bald", "ponytail", "spiky", "wavy"],
       outfit: Object.keys(OUTFIT),
-      headwear: ["none", "hardhat", "chef-hat", "police-cap", "nurse-cap", "salakot", "grad-cap", "cap", "helmet", "hijab", "crown"],
-      accessories: ["glasses", "tie", "stethoscope", "badge", "lanyard", "bag"],
+      headwear: ["none", "hardhat", "chef-hat", "police-cap", "nurse-cap", "salakot", "grad-cap", "cap", "helmet", "hijab", "crown", "veil"],
+      accessories: ["glasses", "tie", "stethoscope", "badge", "lanyard", "bag", "bandage", "sling"],
       pose: Object.keys(ARMS),
       face: Object.keys(FACES),
     },
     defaults: { body: "adult", skin: "t2", hair: "short", outfit: "casual", headwear: "none", accessories: [], pose: "stand", face: "smile", holds: "none" },
     colors: { main: null, accent: null, legs: null, hair: "#2b2118", skin: null, hat: null },
-    notes: "Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Point speech tails at 'top'.",
+    notes: "Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Point speech tails at 'top'. Poses: 'sign' writes at a desk or table (holds 'pen'); 'shake' reaches out at waist height, so two people facing each other (flip one) whose x are about 80 apart meet hand to hand; 'oath' raises the right hand (holds goes to the left hand, e.g. 'law-book'); 'carry' cradles 'baby' in both arms; 'cuffed' has the hands behind the back (add police beside); 'run' and 'punch' are mid-action; 'lie' lays the person on the ground with the head to the left of x (flip to put the head right), for the injured, the ill, the sleeping or the dead (faces 'hurt', 'ko', 'sleep'). Walking out with one's things: pose 'walk' holding 'box'. A bride: outfit 'bride' with headwear 'veil'.",
     draw(o, c) {
       const s = k(o);
       const inner = drawAdult(o, c);
       return s === 1 ? inner : `<g transform="scale(${s})">${inner}</g>`;
+    },
+  });
+
+  // A crowd: a row of people seen from the chest up, back row a little higher.
+  const CROWD_SHIRTS = ["#3e8ed0", "#c0392b", "#2f8f5b", "#8e6bb0", "#e0a030", "#2f3e5c", "#d1495b", "#5fb3a8"];
+  const CROWD_SKIN = ["t2", "t4", "t3", "t5", "t1", "t6"];
+  const CROWD_HAIR = ["#2b2118", "#5a3a22", "#1d1d22", "#8a6a3a"];
+  const crowdCount = (o) => Math.max(2, Math.min(12, Math.round(CC.num(o.count, 5))));
+  const crowdWidth = (n) => 26 * (n - 1) + 40;
+  CC.register("crowd", {
+    category: "people", label: "Crowd (a group of people, chest up)",
+    size: [144, 78], anchor: [72, 78],
+    sizeFor: (o) => [crowdWidth(crowdCount(o)), 78], anchorFor: (o) => [crowdWidth(crowdCount(o)) / 2, 78],
+    pointsFor: (o) => ({ top: [0, -78], center: [0, -40] }),
+    points: { top: [0, -78], center: [0, -40] },
+    options: { count: "number" }, defaults: { count: 5 },
+    colors: {},
+    notes: "Any group: the investing public, employees, residents, protesters, a class suit. count is 2 to 12 people. Feet line at the anchor; give it a label pill or a sign above.",
+    draw(o) {
+      const n = crowdCount(o), w = crowdWidth(n);
+      const one = (i) => {
+        const x = -w / 2 + 20 + i * 26, back = i % 2 === 1, y = back ? -8 : 0;
+        const skin = SKIN[CROWD_SKIN[i % CROWD_SKIN.length]], shirt = CROWD_SHIRTS[(i * 3) % CROWD_SHIRTS.length];
+        return `<g data-person="${i + 1}">` + rect(x - 17, y - 34, 34, 34, shirt, { rx: 11 }) + circle(x, y - 48, 13, skin, { sw: 2.2 }) +
+          `<path d="M${x - 13},${y - 50} Q${x - 13},${y - 64} ${x},${y - 63} Q${x + 13},${y - 64} ${x + 13},${y - 50} Q${x + 6},${y - 57} ${x},${y - 56} Q${x - 6},${y - 57} ${x - 13},${y - 50} Z" fill="${CROWD_HAIR[i % CROWD_HAIR.length]}" stroke="${INK}" stroke-width="1.6"/>` +
+          circle(x - 4.5, y - 47, 1.7, INK, { sw: 0 }) + circle(x + 4.5, y - 47, 1.7, INK, { sw: 0 }) + path(`M${x - 4},${y - 41} Q${x},${y - 38} ${x + 4},${y - 41}`, { sw: 1.6 }) + "</g>";
+      };
+      // back row first, so the front row overlaps it
+      let g = "";
+      for (let i = 1; i < n; i += 2) g += one(i);
+      for (let i = 0; i < n; i += 2) g += one(i);
+      return g;
     },
   });
 })(CC);

@@ -16,7 +16,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     }, extra));
   }
 
-  animal("dog", "Dog", [78, 56], { main: "#c68642", spot: "#8b5a2b" }, (o, c) =>
+  animal("dog", "Dog", [86, 56], { main: "#c68642", spot: "#8b5a2b" }, (o, c) =>
     path("M-26,-30 Q-38,-44 -32,-50", { stroke: c.main, sw: 5 }) + legs([-18, -8, 10, 20], -22, 21, c.main) + ellipse(0, -28, 26, 13, c.main) +
     ellipse(-6, -32, 7, 5, c.spot, { sw: 0 }) + circle(26, -40, 12, c.main) + ellipse(36, -36, 7, 5, c.main, { sw: 1.8 }) + circle(42, -37, 2.4, INK, { sw: 0 }) +
     `<path d="M20,-50 Q14,-38 22,-34 Z" fill="${c.spot}" stroke="${INK}" stroke-width="1.6"/>` + eye(29, -43),

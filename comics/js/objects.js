@@ -213,9 +213,24 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     txt(0, -16, o.text, { size: fit(o.text, 34, 22, 0.56), maxw: 44 }), textOpt("₱"));
 
   // legal
-  obj("gavel", "Gavel and sound block", [72, 46], { main: "#7a4b2a", block: "#a0703f" }, (o, c) =>
+  obj("gavel", "Gavel and sound block", [78, 59], { main: "#7a4b2a", block: "#a0703f" }, (o, c) =>
     rect(-30, -10, 44, 10, c.block, { rx: 2, sw: 2 }) + `<g transform="rotate(-25 0 -26)">${rect(-4, -30, 46, 6, c.main, { rx: 2, sw: 1.8 })}${rect(-18, -40, 18, 26, c.main, { rx: 3, sw: 2 })}</g>`,
-    { points: { head: [-8, -30], handle: [30, -36], top: [0, -46] } });
+    { anchor: [33, 59], points: { head: [-8, -30], handle: [30, -36], top: [0, -46] } });
+
+  // people's things (batch 1)
+  obj("pen", "Pen (for signing)", [40, 14], { main: "#2b5797" }, (o, c) =>
+    `<g transform="rotate(-20 0 -7)">${rect(-16, -10, 26, 6, c.main, { rx: 2.5, sw: 1.6 })}${CC.svg.poly([[10, -10], [18, -7], [10, -4]], "#e8d6b0", { sw: 1.4 })}${rect(-14, -11, 10, 2, "#d4a017", { sw: 0.8 })}</g>`,
+    { points: { tip: [17, -10], top: [0, -14] } });
+  obj("baby", "Baby (swaddled infant)", [48, 30], { blanket: "#f4c2d7", skin: "#eabf96" }, (o, c) =>
+    ellipse(-4, -14, 20, 12, c.blanket, { sw: 2.2 }) + path("M-18,-10 Q-6,-4 8,-12 M-14,-20 Q-2,-13 8,-20", { stroke: "#ffffff", sw: 1.8 }) +
+    circle(15, -16, 9.5, c.skin, { sw: 2 }) + path("M10,-24 Q15,-28 20,-24", { stroke: "#5a3a22", sw: 2 }) +
+    path("M12.5,-16.5 h2 M17,-16.5 h2", { sw: 1.4 }) + path("M13.5,-12.5 Q15.5,-11 17.5,-12.5", { sw: 1.2 }),
+    { points: { head: [15, -16], top: [0, -30] }, notes: "Cradled in arms: a person with pose 'carry' and holds 'baby'. Also for birth, filiation and custody stories." });
+  obj("box", "Cardboard box with papers (packing up)", [56, 44], { main: "#c8a27a", papers: "#ffffff" }, (o, c) =>
+    rect(-20, -40, 14, 16, c.papers, { sw: 1.4 }) + rect(-4, -42, 16, 18, c.papers, { sw: 1.4 }) + rect(10, -38, 12, 14, "#f2e6a8", { sw: 1.4 }) +
+    rect(-26, -30, 52, 30, c.main, { rx: 2, sw: 2.2 }) + CC.svg.poly([[-26, -30], [-28, -36], [-14, -36], [-12, -30]], c.main, { sw: 1.8 }) +
+    CC.svg.poly([[26, -30], [28, -36], [14, -36], [12, -30]], c.main, { sw: 1.8 }) + path("M-10,-16 h20", { stroke: "#8a6a44", sw: 2 }),
+    { notes: "An employee's things in a box: walking out after dismissal or resignation (a person with pose 'walk' holding 'box')." });
 
   obj("scales", "Scales of justice", [86, 78], { main: "#d4a017" }, (o, c) =>
     path("M0,-70 V-6 M-16,-4 H16", { sw: 3 }) + path("M0,-70 V-6", { stroke: c.main, sw: 2 }) + path("M-34,-62 H34", { stroke: c.main, sw: 3 }) + circle(0, -72, 4, c.main, { sw: 1.4 }) +
