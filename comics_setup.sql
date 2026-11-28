@@ -60,6 +60,8 @@ $$;
 -- Earlier drafts of this file had a hash lookup and a three-argument upload; remove them.
 drop function if exists lookup_comic_by_hash(text);
 drop function if exists upload_comic(text, text, jsonb);
+-- and the one-off address test used at go-live (2026-11-28)
+drop function if exists comics_ip_probe();
 
 -- Upload + shape check + duplicate check + rate limits in one call.
 -- Answers {"id": share code, "existed": true when the library already had this comic}.
@@ -75,6 +77,7 @@ declare
     v_hash        text;
     v_size        integer;
     v_existing_id text;
+    v_xff         text;
     v_ip          inet;
     v_count       int;
     v_today       int;
@@ -104,12 +107,11 @@ begin
         return jsonb_build_object('id', v_existing_id, 'existed', true);
     end if;
 
-    -- Client IP from PostgREST request headers (first hop of x-forwarded-for).
+    -- Client IP from PostgREST request headers: the LAST entry of x-forwarded-for, the one
+    -- Supabase's proxy adds. A caller can put anything in front of it (tested 2026-11-28).
     begin
-        v_ip := nullif(trim(split_part(
-            current_setting('request.headers', true)::json->>'x-forwarded-for',
-            ',', 1
-        )), '')::inet;
+        v_xff := current_setting('request.headers', true)::json->>'x-forwarded-for';
+        v_ip := nullif(trim(regexp_replace(v_xff, '^.*,', '')), '')::inet;
     exception when others then
         v_ip := null;
     end;
