@@ -1,0 +1,342 @@
+/* People: one registered drawing, "person", built from parts.
+   Local units: feet at 0,0; an adult stands about 110 units tall. */
+var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
+  ((typeof window !== "undefined" ? window : globalThis).CC = {});
+
+(function (CC) {
+  const { rect, circle, ellipse, path, poly } = CC.svg;
+  const INK = CC.INK;
+
+  const SKIN = { t1: "#f6d7b8", t2: "#eabf96", t3: "#d9a273", t4: "#c18656", t5: "#9b6640", t6: "#6e4529" };
+
+  // Outfit palettes: used when the JSON leaves main/accent/legs unset.
+  const OUTFIT = {
+    suit:         { main: "#2f3e5c", accent: "#a8232f", legs: "#2a3347" },
+    barong:       { main: "#f3ead2", accent: "#c4ae7a", legs: "#1f1f24" },
+    casual:       { main: "#3e8ed0", accent: "#ffffff", legs: "#3b5b8c" },
+    dress:        { main: "#d1495b", accent: "#ffffff", legs: "skin" },
+    police:       { main: "#1f3f77", accent: "#f2c230", legs: "#18305c" },
+    military:     { main: "#5b6b3a", accent: "#3f4a28", legs: "#4d5a30" },
+    guard:        { main: "#dfe9f5", accent: "#22395c", legs: "#1f1f24" },
+    doctor:       { main: "#ffffff", accent: "#6aa3d8", legs: "#4b5563" },
+    nurse:        { main: "#5fb3a8", accent: "#ffffff", legs: "#5fb3a8" },
+    chef:         { main: "#ffffff", accent: "#c62828", legs: "#55575e" },
+    construction: { main: "#f28c28", accent: "#ffe66b", legs: "#3b5b8c" },
+    farmer:       { main: "#c7a86a", accent: "#ffffff", legs: "#6b5b3e" },
+    fisher:       { main: "#2f6f8f", accent: "#e8e1d0", legs: "#2f6f8f" },
+    seafarer:     { main: "#ffffff", accent: "#22395c", legs: "#ffffff" },
+    pilot:        { main: "#ffffff", accent: "#d4a017", legs: "#1f2633" },
+    judge:        { main: "#1d1d22", accent: "#ffffff", legs: "#1d1d22" },
+    lawyer:       { main: "#30343f", accent: "#2b5797", legs: "#2a2d36" },
+    teacher:      { main: "#8e6bb0", accent: "#ffffff", legs: "#3d3d4a" },
+    student:      { main: "#ffffff", accent: "#22395c", legs: "#22395c" },
+    priest:       { main: "#1d1d22", accent: "#ffffff", legs: "#1d1d22" },
+    nun:          { main: "#1d1d22", accent: "#ffffff", legs: "#1d1d22" },
+    prisoner:     { main: "#f28c28", accent: "#ffffff", legs: "#f28c28" },
+    mechanic:     { main: "#3b5f8a", accent: "#2b3f5c", legs: "#3b5f8a" },
+    vendor:       { main: "#c0392b", accent: "#efe0b9", legs: "#3d3d4a" },
+    rider:        { main: "#1a8f4f", accent: "#e6e6e6", legs: "#25272e" },
+  };
+  const HAT = { hardhat: "#f5c518", "chef-hat": "#ffffff", "police-cap": "#1f3f77", "nurse-cap": "#ffffff",
+    salakot: "#d9b56b", "grad-cap": "#1d1d22", cap: "#c62828", helmet: "#2f3e5c", hijab: "#6a8caf", crown: "#f5c518" };
+
+  const SH_L = [-15, -62], SH_R = [15, -62];
+  const ARMS = {
+    stand: [[SH_L, [-21, -47], [-21, -33]], [SH_R, [21, -47], [21, -33]]],
+    point: [[SH_L, [-21, -47], [-21, -33]], [SH_R, [31, -63], [47, -68]]],
+    wave:  [[SH_L, [-21, -47], [-21, -33]], [SH_R, [27, -75], [31, -93]]],
+    give:  [[SH_L, [-21, -47], [-21, -33]], [SH_R, [29, -54], [44, -54]]],
+    hold:  [[SH_L, [-22, -48], [-8, -44]], [SH_R, [22, -48], [8, -44]]],
+    cross: [[SH_L, [-21, -50], [9, -47]], [SH_R, [21, -50], [-9, -47]]],
+    hips:  [[SH_L, [-29, -52], [-17, -40]], [SH_R, [29, -52], [17, -40]]],
+    shrug: [[SH_L, [-30, -60], [-34, -73]], [SH_R, [30, -60], [34, -73]]],
+    cheer: [[SH_L, [-25, -79], [-29, -97]], [SH_R, [25, -79], [29, -97]]],
+    sit:   [[SH_L, [-21, -47], [-8, -38]], [SH_R, [21, -47], [10, -38]]],
+    walk:  [[SH_L, [-23, -48], [-27, -36]], [SH_R, [22, -48], [29, -38]]],
+    kneel: [[SH_L, [-22, -48], [-8, -44]], [SH_R, [22, -48], [8, -44]]],
+  };
+  const DROP = { sit: 14, kneel: 12 };
+  const BODY = { adult: { k: 1 }, child: { k: 0.7 }, elderly: { k: 0.95 } };
+
+  // ------------------------------------------------------------ faces
+  const MOUTH = {
+    smile: path("M-7,-80 Q0,-73 7,-80", { sw: 2.2 }),
+    grin: `<path d="M-8,-81 Q0,-69 8,-81 Z" fill="#fff" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
+    frown: path("M-6,-75 Q0,-81 6,-75", { sw: 2.2 }),
+    flat: path("M-5,-78 L5,-78", { sw: 2.2 }),
+    side: path("M-3,-78 L6,-79", { sw: 2.2 }),
+    open: ellipse(0, -78, 4.5, 5.5, "#7a2020", { sw: 1.8 }),
+    o: ellipse(0, -78, 3, 3.6, "#7a2020", { sw: 1.6 }),
+    smug: path("M-6,-79 Q1,-75 7,-82", { sw: 2.2 }),
+    wobble: path("M-6,-76 Q-3,-79 0,-76 Q3,-73 6,-76", { sw: 2.2 }),
+  };
+  const BROWS = {
+    angry: path("M-11,-96 L-3,-92.5 M3,-92.5 L11,-96", { sw: 2.4 }),
+    worried: path("M-11,-92.5 L-3,-96 M3,-96 L11,-92.5", { sw: 2.4 }),
+    raised: path("M-11,-95 Q-7,-98 -3,-95 M3,-97 Q7,-100 11,-97", { sw: 2.2 }),
+  };
+  const FACES = {
+    smile: ["smile"], grin: ["grin"], neutral: ["flat"], frown: ["frown"], sad: ["frown", "worried"],
+    worried: ["wobble", "worried", "sweat"], angry: ["frown", "angry"], yell: ["open", "angry"],
+    shock: ["o", "raised", "sweat"], smug: ["smug", "raised"], cry: ["open", "worried", "tears"], think: ["side", "raised", "look-up"],
+  };
+
+  function face(name) {
+    const [mouth, brows, extra] = FACES[name] || FACES.smile;
+    const up = extra === "look-up" ? -2 : 0;
+    let out = circle(-6, -88 + up, 2.3, INK, { sw: 0 }) + circle(6, -88 + up, 2.3, INK, { sw: 0 }) + MOUTH[mouth];
+    if (brows) out += BROWS[brows];
+    if (extra === "sweat") out += `<path d="M17,-100 Q21,-93 17,-90 Q13,-93 17,-100 Z" fill="#9fd3ff" stroke="${INK}" stroke-width="1.3"/>`;
+    if (extra === "tears") out += `<path d="M-8,-85 Q-10,-78 -8,-74 M8,-85 Q10,-78 8,-74" fill="none" stroke="#5aa9e6" stroke-width="2.6" stroke-linecap="round"/>`;
+    return out;
+  }
+
+  // ------------------------------------------------------------ hair (back layer, front layer)
+  function hair(style, col) {
+    const top = `<path d="M-17.5,-89 Q-18,-108 0,-107 Q18,-108 17.5,-89 Q12,-99 1,-97 Q-9,-100 -17.5,-89 Z" fill="${col}" stroke="${INK}" stroke-width="2"/>`;
+    switch (style) {
+      case "bald": return ["", path("M-8,-101 Q-3,-104 3,-102", { stroke: "#ffffff", sw: 2 })];
+      case "long": return [`<path d="M-18,-92 Q-22,-66 -13,-61 L13,-61 Q22,-66 18,-92 Z" fill="${col}" stroke="${INK}" stroke-width="2"/>`, top];
+      case "curly": return ["", [[-13, -97], [-6, -103], [2, -105], [10, -102], [15, -95], [-16, -90], [17, -88]]
+        .map(([x, y]) => circle(x, y, 6, col, { sw: 1.6 })).join("")];
+      case "bun": return ["", top + circle(0, -109, 7, col, { sw: 1.8 })];
+      case "ponytail": return [`<path d="M14,-98 Q30,-92 24,-70 Q20,-80 13,-88 Z" fill="${col}" stroke="${INK}" stroke-width="2"/>`, top];
+      case "spiky": return ["", `<path d="M-17,-88 L-15,-104 L-9,-97 L-5,-110 L0,-99 L5,-110 L9,-97 L15,-104 L17,-88 Q8,-96 0,-95 Q-8,-96 -17,-88 Z" fill="${col}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`];
+      case "wavy": return [`<path d="M-18,-90 Q-24,-80 -18,-72 Q-24,-66 -16,-60 L16,-60 Q24,-66 18,-72 Q24,-80 18,-90 Z" fill="${col}" stroke="${INK}" stroke-width="2"/>`, top];
+      default: return ["", top];
+    }
+  }
+
+  // ------------------------------------------------------------ headwear
+  function headwear(kind, col) {
+    switch (kind) {
+      case "hardhat":
+        return `<path d="M-19,-93 Q-19,-115 0,-115 Q19,-115 19,-93 Z" fill="${col}" stroke="${INK}" stroke-width="2.5"/>` +
+          rect(-24, -97, 48, 6.5, col, { rx: 3, sw: 2 }) + path("M0,-114 V-97", { stroke: "#00000033", sw: 3 });
+      case "chef-hat":
+        return [[-10, -116], [0, -121], [10, -116]].map(([x, y]) => circle(x, y, 9, col, { sw: 2 })).join("") +
+          rect(-14, -114, 28, 14, col, { rx: 2, sw: 2 }) + rect(-17, -103, 34, 7, col, { rx: 2, sw: 2 });
+      case "police-cap":
+        return `<path d="M-18,-97 Q-16,-112 0,-113 Q16,-112 18,-97 Z" fill="${col}" stroke="${INK}" stroke-width="2.2"/>` +
+          `<path d="M-19,-97 Q0,-91 19,-97 Q14,-92 0,-91 Q-14,-92 -19,-97 Z" fill="${INK}"/>` + circle(0, -104, 3.5, "#f2c230", { sw: 1.4 });
+      case "nurse-cap":
+        return poly([[-13, -100], [13, -100], [10, -110], [-10, -110]], col, { sw: 2 }) +
+          path("M0,-108 V-102 M-3,-105 H3", { stroke: "#c62828", sw: 2 });
+      case "salakot":
+        return poly([[-34, -94], [0, -122], [34, -94]], col, { sw: 2.2 }) +
+          path("M-20,-104 L0,-121 L20,-104 M-10,-99 L0,-121 L10,-99", { stroke: "#00000040", sw: 1.5 }) + circle(0, -122, 2.5, col, { sw: 1.5 });
+      case "grad-cap":
+        return poly([[-26, -104], [0, -112], [26, -104], [0, -97]], col, { sw: 2 }) +
+          rect(-13, -102, 26, 8, col, { rx: 1, sw: 2 }) + path("M14,-104 L20,-92", { stroke: "#f5c518", sw: 2.4 }) + circle(20, -91, 2.4, "#f5c518", { sw: 1 });
+      case "cap":
+        return `<path d="M-18,-92 Q-18,-111 0,-111 Q18,-111 18,-92 Z" fill="${col}" stroke="${INK}" stroke-width="2.2"/>` +
+          `<path d="M-6,-93 Q14,-96 30,-92 Q16,-88 -6,-90 Z" fill="${col}" stroke="${INK}" stroke-width="2"/>` + circle(0, -110, 2, col, { sw: 1.2 });
+      case "helmet":
+        return `<path d="M-21,-80 Q-23,-112 0,-113 Q23,-112 21,-80 L15,-80 L15,-90 L-15,-90 L-15,-80 Z" fill="${col}" stroke="${INK}" stroke-width="2.4"/>` +
+          rect(-15, -101, 30, 6, "#9fd3ff", { rx: 3, sw: 1.8 });
+      case "hijab":
+        return "";  // drawn by headBack/headFront so it frames the face
+      case "crown":
+        return poly([[-15, -100], [-17, -116], [-8, -107], [0, -119], [8, -107], [17, -116], [15, -100]], col, { sw: 2 }) +
+          circle(0, -119, 2.6, "#e0392b", { sw: 1.2 });
+      default: return "";
+    }
+  }
+  const hijabBack = (col) => `<path d="M-22,-88 Q-24,-112 0,-111 Q24,-112 22,-88 L24,-62 Q0,-54 -24,-62 Z" fill="${col}" stroke="${INK}" stroke-width="2.2"/>`;
+  const hijabFront = (col) => `<path d="M-17,-84 Q-19,-104 0,-104 Q19,-104 17,-84 Q18,-100 0,-100 Q-18,-100 -17,-84 Z" fill="${col}" stroke="${INK}" stroke-width="1.6"/>`;
+  const nunVeil = (col, band) => `<path d="M-23,-86 Q-25,-112 0,-111 Q25,-112 23,-86 L26,-58 L-26,-58 Z" fill="${col}" stroke="${INK}" stroke-width="2.2"/>` +
+    `<path d="M-18,-92 Q0,-104 18,-92" fill="none" stroke="${band}" stroke-width="4"/>`;
+
+  // ------------------------------------------------------------ outfits (torso layer; long garments reach down)
+  function torso(outfit, c) {
+    const m = c.main, a = c.accent;
+    const base = rect(-17, -70, 34, 42, m, { rx: 11 });
+    const tie = (col) => poly([[0, -68], [-4.5, -62], [0, -44], [4.5, -62]], col, { sw: 1.5 });
+    const vShirt = (col) => poly([[-7, -70], [0, -55], [7, -70]], col, { sw: 1.5 });
+    switch (outfit) {
+      case "suit": return base + vShirt("#ffffff") + tie(a) + path("M-7,-70 L-3,-48 M7,-70 L3,-48", { sw: 1.6 }) + circle(0, -38, 1.6, INK, { sw: 0 });
+      case "lawyer": return base + vShirt("#ffffff") + tie(a) + path("M-7,-70 L-3,-48 M7,-70 L3,-48", { sw: 1.6 }) + circle(-10, -58, 2.6, "#d4a017", { sw: 1 });
+      case "barong": return base + path("M-8,-66 V-34 M0,-64 V-32 M8,-66 V-34", { stroke: a, sw: 1.8 }) +
+        path("M-4,-60 l4,-4 l4,4 l-4,4 Z M-4,-46 l4,-4 l4,4 l-4,4 Z", { stroke: a, sw: 1.4 }) + path("M-6,-70 L0,-64 L6,-70", { sw: 1.6 });
+      case "casual": return base + path("M-7,-70 Q0,-62 7,-70", { sw: 1.8 });
+      case "dress": return poly([[-17, -36], [17, -36], [25, -10], [-25, -10]], m) + base + path("M-7,-70 Q0,-62 7,-70", { sw: 1.8 }) +
+        rect(-17, -40, 34, 4, a, { sw: 1.4 });
+      case "police": return base + rect(-17, -36, 34, 6, INK, { sw: 1 }) + circle(-8, -58, 3.4, a, { sw: 1.3 }) +
+        rect(3, -62, 10, 7, m, { rx: 1, sw: 1.4 }) + path("M-5,-70 L0,-64 L5,-70", { sw: 1.6 });
+      case "military": return base + [[-9, -60], [6, -54], [-4, -44], [9, -38], [-12, -36]].map(([x, y]) => ellipse(x, y, 4.5, 3, a, { sw: 0 })).join("") +
+        rect(-17, -36, 34, 5, "#3a3122", { sw: 1 });
+      case "guard": return base + tie(INK) + circle(-10, -60, 3, a, { sw: 1.2 }) + rect(4, -62, 9, 6, "#d4a017", { rx: 1, sw: 1.2 });
+      case "doctor": return rect(-17, -70, 34, 42, a, { rx: 11 }) + tie("#22395c") +
+        poly([[-19, -70], [-4, -70], [-4, -14], [-21, -14]], m, { sw: 2.2 }) + poly([[19, -70], [4, -70], [4, -14], [21, -14]], m, { sw: 2.2 }) +
+        rect(8, -50, 9, 8, m, { rx: 1, sw: 1.4 }) + path("M11,-52 V-46", { stroke: "#2b5797", sw: 1.8 });
+      case "nurse": return base + poly([[-7, -70], [0, -60], [7, -70]], "#ffffff", { sw: 1.4 }) + rect(5, -54, 9, 7, m, { rx: 1, sw: 1.2 });
+      case "chef": return base + [-48, -40, -32].flatMap((y) => [circle(-5, y - 10, 1.8, INK, { sw: 0 }), circle(5, y - 10, 1.8, INK, { sw: 0 })]).join("") +
+        poly([[-6, -70], [6, -70], [0, -63]], a, { sw: 1.4 });
+      case "construction": return rect(-17, -70, 34, 42, "#8a8f98", { rx: 11 }) + poly([[-17, -66], [-5, -70], [-5, -28], [-17, -28]], m, { sw: 2 }) +
+        poly([[17, -66], [5, -70], [5, -28], [17, -28]], m, { sw: 2 }) + rect(-17, -52, 12, 4, a, { sw: 1 }) + rect(5, -52, 12, 4, a, { sw: 1 }) +
+        rect(-17, -40, 12, 4, a, { sw: 1 }) + rect(5, -40, 12, 4, a, { sw: 1 });
+      case "farmer": return base + path("M-16,-68 Q-2,-58 6,-70", { stroke: a, sw: 5 }) + rect(-21, -50, 8, 5, m, { rx: 2, sw: 1.4 }) + rect(13, -50, 8, 5, m, { rx: 2, sw: 1.4 });
+      case "fisher": return rect(-17, -70, 34, 42, a, { rx: 11 }) + path("M-15,-62 H15 M-16,-55 H16", { stroke: "#2f6f8f", sw: 2 }) +
+        rect(-12, -52, 24, 24, m, { rx: 3, sw: 2 }) + path("M-10,-52 L-12,-70 M10,-52 L12,-70", { stroke: m, sw: 3.5 }) + circle(-8, -48, 1.6, "#f2c230", { sw: 0.8 }) + circle(8, -48, 1.6, "#f2c230", { sw: 0.8 });
+      case "seafarer": return base + poly([[-17, -70], [17, -70], [10, -57], [0, -50], [-10, -57]], a, { sw: 1.8 }) + poly([[-4, -54], [4, -54], [0, -44]], "#c62828", { sw: 1.2 });
+      case "pilot": return base + tie(INK) + rect(-18, -70, 10, 5, INK, { sw: 1 }) + rect(8, -70, 10, 5, INK, { sw: 1 }) +
+        path("M-16,-67.5 H-10 M10,-67.5 H16", { stroke: a, sw: 1.6 }) + path("M5,-58 L14,-58 M7,-60 L12,-56 M12,-60 L7,-56", { stroke: a, sw: 1.6 });
+      case "judge": return poly([[-17, -70], [17, -70], [25, -6], [-25, -6]], m, { sw: 2.5 }) + base +
+        rect(-5, -70, 4, 10, a, { sw: 1 }) + rect(1, -70, 4, 10, a, { sw: 1 }) + path("M0,-58 V-10", { stroke: "#ffffff22", sw: 2 });
+      case "teacher": return rect(-17, -70, 34, 42, a, { rx: 11 }) + poly([[-17, -66], [-4, -70], [-6, -28], [-17, -28]], m, { sw: 2 }) +
+        poly([[17, -66], [4, -70], [6, -28], [17, -28]], m, { sw: 2 }) + circle(-9, -46, 1.6, INK, { sw: 0 }) + circle(-9, -38, 1.6, INK, { sw: 0 });
+      case "student": return base + poly([[-8, -70], [0, -64], [8, -70], [0, -67]], m, { sw: 1.5 }) + circle(-8, -56, 4, a, { sw: 1.2 });
+      case "priest": return base + rect(-3, -70, 6, 5, a, { sw: 1.2 });
+      case "nun": return poly([[-17, -70], [17, -70], [24, -6], [-24, -6]], m, { sw: 2.5 }) + base + poly([[-10, -70], [10, -70], [0, -56]], a, { sw: 1.4 });
+      case "prisoner": return base + rect(-12, -60, 13, 8, "#ffffff", { rx: 1, sw: 1.2 }) + path("M-10,-56 H-1", { stroke: INK, sw: 1.6 });
+      case "mechanic": return base + path("M0,-68 V-30", { sw: 1.6 }) + rect(-14, -60, 10, 8, a, { rx: 1, sw: 1.3 }) +
+        ellipse(8, -42, 4, 2.5, "#2a2a2a55", { sw: 0 }) + ellipse(-9, -36, 3, 2, "#2a2a2a55", { sw: 0 });
+      case "vendor": return base + rect(-13, -56, 26, 40, a, { rx: 3, sw: 2 }) + path("M-13,-56 L-16,-68 M13,-56 L16,-68", { sw: 1.6 }) + rect(-7, -38, 14, 9, a, { rx: 1, sw: 1.4 });
+      case "rider": return base + rect(-17, -50, 34, 5, a, { sw: 1.2 }) + path("M0,-69 V-29", { sw: 1.6 }) + path("M-6,-70 Q0,-66 6,-70", { sw: 2 });
+      default: return base;
+    }
+  }
+
+  function accessory(kind) {
+    switch (kind) {
+      case "glasses": return circle(-6, -88, 5.4, "none", { sw: 1.8 }) + circle(6, -88, 5.4, "none", { sw: 1.8 }) + path("M-0.8,-88 L0.8,-88", { sw: 1.8 });
+      case "tie": return poly([[0, -68], [-4.5, -62], [0, -44], [4.5, -62]], "#a8232f", { sw: 1.5 });
+      case "stethoscope": return path("M-9,-70 Q-12,-54 0,-50 Q12,-54 9,-70", { stroke: "#3a3a3a", sw: 2.2 }) + circle(0, -48, 3.2, "#b8bec7", { sw: 1.4 });
+      case "badge": return rect(6, -60, 9, 11, "#ffffff", { rx: 1.5, sw: 1.4 }) + rect(8, -58, 5, 4, "#9aa0a8", { sw: 0 });
+      case "lanyard": return path("M-8,-70 L0,-50 L8,-70", { stroke: "#2b5797", sw: 1.8 }) + rect(-5, -50, 10, 13, "#ffffff", { rx: 1.5, sw: 1.4 });
+      case "bag": return path("M-14,-68 L14,-34", { stroke: "#6b3f22", sw: 3 }) + rect(10, -38, 16, 13, "#8b5a2b", { rx: 2.5, sw: 1.8 });
+      default: return "";
+    }
+  }
+
+  function legs(pose, col) {
+    const shoe = (x, y) => ellipse(x, y, 7.5, 3.8, INK, { sw: 0 });
+    const leg = (pts) => path("M" + pts.map((p) => p.join(",")).join(" L"), { stroke: INK, sw: 11 }) + path("M" + pts.map((p) => p.join(",")).join(" L"), { stroke: col, sw: 7 });
+    switch (pose) {
+      case "walk": return leg([[-6, -30], [-14, -4]]) + leg([[6, -30], [13, -4]]) + shoe(-15, -2) + shoe(15, -2);
+      case "sit": return leg([[-6, -18], [10, -18], [12, -3]]) + leg([[6, -18], [20, -18], [22, -3]]) + shoe(15, -2) + shoe(25, -2);
+      case "kneel": return leg([[-6, -20], [-7, -3], [-22, -3]]) + leg([[6, -20], [18, -14], [18, -3]]) + shoe(-24, -2.5) + shoe(20, -2);
+      default: return rect(-12, -32, 9, 31, col, { rx: 3.5, sw: 2.2 }) + rect(3, -32, 9, 31, col, { rx: 3.5, sw: 2.2 }) + shoe(-9, -1.5) + shoe(9, -1.5);
+    }
+  }
+
+  function limb(pts, color, skin) {
+    const d = "M" + pts.map((p) => p.join(",")).join(" L");
+    const [hx, hy] = pts[pts.length - 1];
+    return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<path d="${d}" fill="none" stroke="${color}" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>` +
+      circle(hx, hy, 4.6, skin, { sw: 2 });
+  }
+
+  function holdPoint(pose) {
+    const [L, R] = ARMS[pose];
+    const l = L[L.length - 1], r = R[R.length - 1];
+    return ["hold", "sit", "kneel", "cross"].includes(pose) ? [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2] : r;
+  }
+
+  function held(o) {
+    if (!o.holds || o.holds === "none") return "";
+    const def = CC.get(o.holds);
+    if (!def) return "";
+    // holds_text goes to whatever option the object labels itself with (text, title or sign)
+    const label = ["text", "title", "sign"].find((k) => def.options[k] === "text");
+    const oo = CC.resolveOpts(def, o.holds_text && label ? { [label]: o.holds_text } : {});
+    const cc = CC.resolveColors(def, o.holds_colors);
+    const size = def.sizeFor ? def.sizeFor(oo) : def.size, anchor = def.anchorFor ? def.anchorFor(oo) : def.anchor;
+    const k = (o.holds_scale || 1) * 36 / Math.max(size[0], size[1]);
+    const [hx, hy] = holdPoint(o.pose);
+    const cx = size[0] / 2 - anchor[0], cy = size[1] / 2 - anchor[1];
+    const tx = hx - k * cx, ty = hy - (k * size[1]) / 2 + 6 - k * cy;
+    return `<g transform="translate(${CC.r2(tx)},${CC.r2(ty)}) scale(${CC.r2(k)})">${def.draw(oo, cc)}</g>`;
+  }
+
+  function drawAdult(o, c) {
+    const pal = OUTFIT[o.outfit] || OUTFIT.casual;
+    const skin = c.skin || SKIN[o.skin] || SKIN.t2;
+    const col = { main: c.main || pal.main, accent: c.accent || pal.accent };
+    const legCol = c.legs || (pal.legs === "skin" ? skin : pal.legs);
+    const hatCol = c.hat || HAT[o.headwear] || "#c62828";
+    const drop = DROP[o.pose] || 0;
+    const [L, R] = ARMS[o.pose] || ARMS.stand;
+    const nun = o.outfit === "nun", hijab = o.headwear === "hijab";
+    const [hairBack, hairFront] = nun || hijab ? ["", ""] : hair(o.hair, c.hair);
+    let up = "";
+    if (nun) up += nunVeil(col.main, col.accent);
+    if (hijab) up += hijabBack(hatCol);
+    up += hairBack + torso(o.outfit, col);
+    for (const acc of o.accessories || []) if (acc !== "glasses") up += accessory(acc);
+    up += limb(L, col.main, skin) + limb(R, col.main, skin);
+    up += circle(0, -87, 17, skin, { sw: 2.5 });
+    if (o.body === "elderly") up += path("M-12,-84 l-3,1 M12,-84 l3,1 M-4,-97 h8", { stroke: "#00000055", sw: 1.4 });
+    up += hairFront + face(o.face);
+    if ((o.accessories || []).includes("glasses")) up += accessory("glasses");
+    if (hijab) up += hijabFront(hatCol);
+    if (!hijab) up += headwear(o.headwear, hatCol);
+    up += held(o);
+    return legs(o.pose, legCol) + `<g transform="translate(0,${drop})">${up}</g>`;
+  }
+
+  const k = (o) => (BODY[o.body] || BODY.adult).k;
+
+  // How far the drawing reaches left, right and up (adult units, before body scale).
+  const HAT_TOP = { hardhat: 117, "chef-hat": 132, "police-cap": 115, "nurse-cap": 112, salakot: 126, "grad-cap": 114, cap: 113, helmet: 115, hijab: 113, crown: 124 };
+  const HAT_HALF = { salakot: 36, "grad-cap": 28, helmet: 23, hijab: 26, "chef-hat": 21 };
+  const LEGS_X = { walk: [23, 23], sit: [16, 33], kneel: [32, 26] };
+  function extents(o) {
+    const [L, R] = ARMS[o.pose] || ARMS.stand, drop = DROP[o.pose] || 0;
+    const xs = [...L, ...R].map((p) => p[0]), ys = [...L, ...R].map((p) => p[1] + drop);
+    const hatHalf = HAT_HALF[o.headwear] || (o.hair === "wavy" ? 25 : 20);
+    const [legL, legR] = LEGS_X[o.pose] || [20, 20];
+    let left = Math.max(hatHalf, legL, 22, -Math.min(...xs) + 6), right = Math.max(hatHalf, legR, 22, Math.max(...xs) + 6);
+    if (o.headwear === "cap") right = Math.max(right, 32);
+    if (o.hair === "ponytail") right = Math.max(right, 32);
+    let top = Math.max((HAT_TOP[o.headwear] || (o.hair === "bun" ? 118 : 110)) - drop, -Math.min(...ys) + 6) + 2;
+    if (o.holds && o.holds !== "none" && CC.get(o.holds)) {
+      const def = CC.get(o.holds), oo = CC.resolveOpts(def, {}), size = def.sizeFor ? def.sizeFor(oo) : def.size;
+      const kk = (o.holds_scale || 1) * 36 / Math.max(size[0], size[1]);
+      const [hx, hy] = holdPoint(o.pose), half = (size[0] * kk) / 2 + 2;
+      left = Math.max(left, -(hx - half)); right = Math.max(right, hx + half);
+      top = Math.max(top, -(hy + drop - size[1] * kk - 6) + 2);
+    }
+    return { left, right, top };
+  }
+  function pointsFor(o) {
+    const drop = DROP[o.pose] || 0, s = k(o);
+    const [L, R] = ARMS[o.pose] || ARMS.stand;
+    const raw = { head: [0, -87], top: [0, -112], mouth: [0, -79], chest: [0, -52],
+      hand_l: L[L.length - 1], hand_r: R[R.length - 1], hold: holdPoint(o.pose) };
+    const pts = {};
+    for (const [name, [x, y]] of Object.entries(raw)) pts[name] = [CC.r2(x * s), CC.r2((y + drop) * s)];
+    pts.feet = [0, 0];
+    return pts;
+  }
+
+  CC.register("person", {
+    category: "people", label: "Person (built from parts)",
+    size: [100, 132], anchor: [50, 132],
+    sizeFor: (o) => { const e = extents(o); return [CC.r2((e.left + e.right) * k(o)), CC.r2(e.top * k(o))]; },
+    anchorFor: (o) => { const e = extents(o); return [CC.r2(e.left * k(o)), CC.r2(e.top * k(o))]; },
+    pointsFor,
+    points: pointsFor({ body: "adult", pose: "stand" }),
+    options: {
+      body: ["adult", "child", "elderly"],
+      skin: Object.keys(SKIN),
+      hair: ["short", "long", "curly", "bun", "bald", "ponytail", "spiky", "wavy"],
+      outfit: Object.keys(OUTFIT),
+      headwear: ["none", "hardhat", "chef-hat", "police-cap", "nurse-cap", "salakot", "grad-cap", "cap", "helmet", "hijab", "crown"],
+      accessories: ["glasses", "tie", "stethoscope", "badge", "lanyard", "bag"],
+      pose: Object.keys(ARMS),
+      face: Object.keys(FACES),
+    },
+    defaults: { body: "adult", skin: "t2", hair: "short", outfit: "casual", headwear: "none", accessories: [], pose: "stand", face: "smile", holds: "none" },
+    colors: { main: null, accent: null, legs: null, hair: "#2b2118", skin: null, hat: null },
+    notes: "Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Point speech tails at 'top'.",
+    draw(o, c) {
+      const s = k(o);
+      const inner = drawAdult(o, c);
+      return s === 1 ? inner : `<g transform="scale(${s})">${inner}</g>`;
+    },
+  });
+})(CC);
+
+if (typeof module !== "undefined") module.exports = CC;

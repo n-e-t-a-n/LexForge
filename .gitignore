@@ -11,3 +11,9 @@
 !favicon-32.png
 !apple-touch-icon.png
 !favicon-192.png
+
+# Case Comics (lex-forge.vercel.app/comics/)
+!comics/
+!comics/**
+!comics_setup.sql
+comics/**/desktop.ini

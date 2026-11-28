@@ -1,0 +1,320 @@
+# Case Comics: instructions for your AI
+
+Give this whole file to your AI (ChatGPT, Claude, Gemini and so on) together with a case digest. It explains how to turn the digest into a comic for https://lex-forge.vercel.app/comics/. Where it says "you", it means the AI.
+
+## Your job
+
+You turn one case digest into one JSON file. The Case Comics website draws a comic from that JSON: numbered panels that tell the case's story, a "Remember this" list, then the full digest. You write only the JSON. You never draw anything, never edit the website's code, and never edit the digest.
+
+The comic is a memory aid for a law student. Each panel should make one part of the case easy to picture and remember: who the parties are, what happened and when, what each side argued, how the court answered each issue, and the rule to take away. Picture ideas carry a lot of the memory: a stamp that says ADVISORY ONLY on a letter, a front door and a back door into a company, a crown for control, a split panel showing a party before and after losing.
+
+## What you need
+
+- the case digest: the person you are helping pastes it into the chat or attaches the file
+- this file
+- a finished example to copy from: https://lex-forge.vercel.app/comics/examples/94-cemco.json (it shows every kind of item in use)
+
+## Steps
+
+1. Read the whole digest. Note the parties, the dated events in order, each numbered issue, each holding, the disposition and the doctrine.
+2. Plan 8 to 18 panels using the story frame below, and choose the drawings for each panel from the catalog at the end of this file.
+3. Write the JSON. Put the digest's file name in `case.digest`, and leave out `digest_text`: the upload page adds the digest itself.
+4. Give the person the whole JSON as a file to save (for example `81-imperial-v-armes.json`).
+5. They drop it on the upload page, https://lex-forge.vercel.app/comics/?upload=1, and add the digest when the page asks. The page draws the comic and checks it.
+6. If the check report lists errors or warnings, they paste the report back to you. Fix every error, and every warning you can, then send the whole JSON again. Repeat until the report says all checks passed.
+7. You can't see the drawing, so be careful with positions: follow the layout recipe and the coordinates below, keep text short, and leave room between items.
+
+## The story frame
+
+- **Panel 1 has role `cast`.** Meet the players: the parties and the thing they fight over, with name tags. An ownership or relationship diagram can go here.
+- **Then role `story` panels, in date order.** One event per panel: a contract, a sale, a letter, a complaint, a lower-court ruling, the appeal. Put the date in the panel's `date` field (for example `"JULY 28, 2004"`). A "time out" panel that explains a legal idea is also a story panel.
+- **One role `issue` panel per numbered issue** in the digest's Issues list, in the same order. Start the caption with `**Issue 1.**` and ask the question in plain words. Show the answer with a `burst` ("YES!", "NO") or a `stamp`. Put the court's key sentence in `quote` (word for word), and start the `note` with `**Held: yes.**` (or no, or a short answer) followed by the reasoning.
+- **The last panel has role `ending`.** The outcome and what it means for each party.
+- **8 to 18 panels in total.** Half-width panels sit side by side in pairs, so place them in twos (a lone half panel leaves a gap next to it). Use full-width panels for wide scenes, diagrams and the four-argument cards.
+
+## Writing rules
+
+- Plain English and short sentences. Captions say what happens; bubbles are what characters say.
+- **No em dashes** (the long dash). Use a comma, a colon or a new sentence.
+- **Quotation marks mean word for word.** Anything in "straight" or “curly” quotation marks, in any text field, must appear in the digest exactly, and so must every `quote` field. You may join pieces from the same passage with `...`. Never add your own [brackets]; if the digest itself has the court's brackets (for example "[T]hose who seek ..."), copy them exactly. When you paraphrase, use no quotation marks at all; use **bold** to stress a word. This rule covers every piece of writing in the JSON, including text on drawings (signs, document titles, held papers, chart labels, checklist lines).
+- **Every fact comes from the digest.** Bubbles may paraphrase a party's position or the court's ruling, and may add a reaction that states no fact ("?!", "Fine."). Don't invent events, motives, amounts or names.
+- **Numbers.** Every number, percentage and date you write must appear in the digest, including those on drawings (timeline dates, chart labels, title numbers) and in `case.cite`. Copy amounts as the digest gives them; P800,000.00, PhP 800,000 and ₱800,000 count as the same amount. If you work a figure out yourself (for example 60% of 60.51% is about 36%), put it in an item of its own with `"computed": true` and `"working": "how you got it"`.
+- Use the names the digest uses. If the digest doesn't name a person, use a role ("the buyer", "a minority stockholder").
+- `short_version`: one or two sentences, the case in a nutshell.
+- `remember`: 4 to 8 lines, each a rule to remember, starting with a bold label (`**Estoppel.** ...`).
+- Text uses `**bold**` and `*italic*` only.
+
+## The JSON
+
+```json
+{
+  "case": {
+    "no": 94,
+    "short_title": "Cemco v. National Life",
+    "full_title": "Cemco Holdings, Inc. v. National Life Insurance Company of the Philippines, Inc.",
+    "cite": "G.R. No. 171815 · August 7, 2007 · Third Division, Chico-Nazario, J.",
+    "subject": "Securities Regulation Code",
+    "topic": "Tender Offers",
+    "digest": "Year 2 - 1st Sem (2026)/Corporation Law (Gaviola)/digests/94-cemco-v-national-life.md",
+    "short_version": "..."
+  },
+  "cast": [ { "id": "cemco", "name": "Cemco", "asset": "person", "opts": { ... }, "colors": { ... }, "looks": { ... } } ],
+  "panels": [ { "role": "cast", "width": "full", "height": 300, "date": "...", "caption": "...", "items": [ ... ], "quote": "...", "quote_label": "...", "note": "..." } ],
+  "remember": [ "**Label.** One line." ],
+  "missing_drawings": []
+}
+```
+
+**case**: `no` is the digest number; `digest` names the digest file (agents: its path relative to Working Files); `subject` and `topic` show at the top of the page and group the comic in the library.
+
+**cast**: every recurring character or place.
+- `id`: short, lowercase, no spaces.
+- `name`: as shown to the reader.
+- `asset`: the drawing's name (usually `person`, or a building).
+- `opts` and `colors`: the character's fixed look. For a person: body, skin, hair, outfit, headwear, accessories and colors. For a building: its sign and colors.
+- A panel can't change a cast member's look. If the look must change over time (a lawyer who later becomes a judge), add a named look and pick it in the panel: `"looks": { "judge": { "opts": { "outfit": "judge" } } }`, then `"look": "judge"` on the panel item.
+- Give each party its own clear main color, and use that color for its name tag everywhere.
+
+**panels**:
+
+| field | meaning |
+|---|---|
+| `role` | `cast`, `story`, `issue` or `ending` |
+| `width` | `half` (400 units wide) or `full` (800 units wide) |
+| `height` | the drawing area's height in units, 100 to 800 (most panels are 240 to 340) |
+| `date` | optional red date tag, in capitals: `"FEBRUARY 14, 2005"` |
+| `caption` | the narration at the top |
+| `items` | everything drawn in the panel (below) |
+| `quote` | optional: the court's words, word for word, shown under the drawing |
+| `quote_label` | optional label over the quote (default "In the Court's words") |
+| `note` | optional plain-English explanation under the quote |
+| `computed`, `working` | optional: set these on the panel if its caption or note holds a figure you worked out |
+
+**items**: every item has a `kind`. Positions are in panel units (see Coordinates).
+
+| kind | fields |
+|---|---|
+| `asset` | `asset` (drawing name), `x`, `y`, optional `size` (1 = catalog size), `flip`, `rotation` (degrees), `opts`, `colors`, `id` |
+| `cast` | `who` (cast id), `x`, `y`, optional `id`, `look`, `size`, `flip`, `rotation`, and `opts` with only `pose`, `face`, `holds`, `holds_text`, `holds_scale` |
+| `bubble` | `x`, `y` (top-left corner), `w` (width), `text`, optional `style` (`say`, `shout`, `think`, `box`), `tail` (`{"item": "<id>", "point": "top"}` or `{"to": [x, y]}`), `opts.fs` (font size, default 12.5) |
+| `card` | numbered card: `x`, `y`, `w`, `n` (the number), `text`, optional `colors.main` (number badge color) |
+| `text` | `x`, `y`, `text` (use `\n` for line breaks), optional `opts.size` (default 14), `opts.anchor` (`start`, `middle`, `end`), `opts.font` (`head` for the comic heading font), `colors.main` |
+| `pill` | rounded label centred on `x`, `y`: `text`, optional `opts.size` (default 13), `colors.main` (fill), `colors.text` |
+| `stamp` | rubber stamp centred on `x`, `y`: `text`, optional `rotation` (default -12), `opts.size` (default 30), `colors.main` |
+| `burst` | starburst centred on `x`, `y`: `text`, optional `opts.r` (radius, default 40), `opts.size` (default 26), `colors.main` |
+| `arrow` | `from`, `to` (each `[x, y]` or `{"item": "<id>", "point": "<name>"}`), optional `label`, `opts.width`, `opts.bend` (curve), `opts.dash` (true for dashed), `colors.main` |
+
+Any item can have `"computed": true` with `"working": "..."`. Ids are only needed on items that a tail or arrow points at. Tails and arrows can point at `cast`, `asset`, `text` and `burst` items (not at pills, stamps, bubbles or cards; give those plain `[x, y]` positions instead). A cast item can also be referred to by its cast id when it appears once in the panel.
+
+## Coordinates and drawing order
+
+- A half panel's drawing area is 400 units wide; a full panel's is 800. You choose the height.
+- x runs right and y runs down, from the top-left corner of the drawing area.
+- Each drawing is placed by its **anchor**:
+  - people, buildings, vehicles, animals and objects are anchored at the bottom centre, where the feet, wheels or ground line are;
+  - scenery and charts are anchored at their top-left corner;
+  - effects are anchored at their centre.
+  - The catalog gives each drawing's exact anchor.
+- `size` multiplies the drawing. At size 1 a standing adult is about 110 units tall and a typical building is 120 to 200 units tall.
+- `flip: true` mirrors a drawing so it faces left. Text on it stays readable.
+- **Items are drawn in list order, so later items sit on top.** Put scenery and ground first, then buildings, then people and objects, then labels, stamps and bursts.
+- Keep every item at least 8 units inside the panel edge. Bubbles grow downward as their text wraps: at the default font size a line is about 16 units tall and holds about w / 6.5 characters.
+
+## Layout recipe (this is what worked for Cemco)
+
+- **Floor:** add an `asset` `ground` with `x` 0, `y` = the floor line, `opts.width` = the panel width and `opts.height` = panel height minus the floor line. Put it first. In a 280-tall panel the floor line is around y 250.
+- **People** stand with their feet on the floor line (`y` = floor). Put a name tag under each one as a `pill` at (x, floor + 19), with `opts.size` 12 and `colors.main` = the character's color.
+- **Speech:** put the bubble above the speaker, with its top-left corner high in the panel and `w` between 150 and 240. Aim the tail at the speaker's head: give the person an `id` and use `"tail": {"item": "<id>", "point": "top"}`. Keep bubbles off faces.
+- **Papers:** to make text on a held paper readable, set `holds_scale` to about 1.6.
+- **Verdicts:** use a `stamp` (AFFIRMED, REVERSED, VOID, ESTOPPED) placed over the thing it judges. Use a `burst` for YES or NO on an issue panel.
+- **Diagrams:** link boxes or buildings with `arrow` items and put the figures in `pill` items. The `meter` chart shows percentages and thresholds; the `timeline` chart shows a run of dated events.
+- **Split panels:** to show "before and after" or "A versus B", put a `divider` asset down the middle of a full panel, with a heading `text` (font `head`) over each half.
+- **Rooms:** for indoor scenes, put a scenery backdrop such as `courtroom` or `office-room` first, filling the panel (`x` 0, `y` 0, `opts.width`/`opts.height` = the panel's), and stand people on its floor point.
+
+## Checker messages
+
+| code | what it means | how to fix it |
+|---|---|---|
+| `schema` | a required field is missing or has the wrong type | add or fix the field named in the message |
+| `unknown-asset`, `unknown-option`, `unknown-cast`, `unknown-look`, `unknown-ref` | a name that doesn't exist | use a name from the catalog, cast or item ids |
+| `look-override` | a panel tried to change a cast member's look | move that look into the cast's `looks` |
+| `bad-color`, `bad-number` | a colour or number the page can't use: not a plain colour, not a number, or a number out of range (`size` 0 to 20, `x` and `y` -4000 to 4000, `rotation` -360 to 360, number options 0 to 2000, `holds_scale` 0 to 10) | use `#rrggbb` or a colour name, and a plain number in range |
+| `too-many` | more than 40 panels, more than 200 items in one panel, or more than 60 entries in a list option | cut it down; no comic needs that many |
+| `quote-mismatch` | quoted text isn't word for word in the digest | copy the exact words, or drop the quotation marks and paraphrase |
+| `quote-bracket` | a quote has [brackets] the digest doesn't have | copy the digest's own wording exactly, or start the quote after the bracketed word |
+| `em-dash` | an em dash in the text | rewrite with a comma, colon or new sentence |
+| `frame-first`, `frame-last`, `frame-count`, `frame-issues` | the story frame isn't met | fix the roles or the number of panels |
+| `text-overflow` | text spills out of its bubble or card, or is too long for a sign or a paper's title | make the bubble wider, or shorten the text (signs and titles have fixed room) |
+| `text-overlap` | two labels or bubbles overlap, or one covers a face | move one of them |
+| `text-covered` | a drawing listed later covers a label | move one, or list the label after the drawing |
+| `outside` | an item sticks out of the panel | move it in, shrink it, or make the panel taller |
+| `number-not-in-digest` (warning) | a number or date isn't in the digest | check it; if you worked it out, mark the item computed with working |
+| `text-too-small` (warning) | text is too small to read | make it bigger, or raise `holds_scale` for text on a held object |
+| `text-hidden` (warning) | writing on a drawing (a paper's title, a sign) is under a later item, often a stamp | move the stamp lower on the paper so the title stays readable |
+| `missing-drawings` (warning) | you listed drawings you wanted | fine; it's for the website's maintainer |
+
+## When the comic is ready
+
+When the upload page says all checks passed, tell the person:
+
+1. Your `missing_drawings` list: anything you wanted to show but couldn't, and the drawing you used instead.
+2. Anything in the digest that was unclear or that you couldn't fit in the comic.
+
+## Drawing catalog
+
+103 drawings. Size is width x height in panel units at size 1, for the default options. Anchor is the point that sits at the item's x, y, measured from the drawing's top-left corner. Points are named spots (in units from the anchor) you can aim bubble tails and arrows at. Every color slot takes any CSS color, such as "#c62828".
+
+### People
+
+`person` is one drawing built from parts. Put the look (body, skin, hair, outfit, headwear, accessories, colors) in the cast; set pose, face and holds per panel.
+
+- **body**: adult, child, elderly
+- **skin**: t1, t2, t3, t4, t5, t6
+- **hair**: short, long, curly, bun, bald, ponytail, spiky, wavy
+- **outfit**: suit, barong, casual, dress, police, military, guard, doctor, nurse, chef, construction, farmer, fisher, seafarer, pilot, judge, lawyer, teacher, student, priest, nun, prisoner, mechanic, vendor, rider
+- **headwear**: none, hardhat, chef-hat, police-cap, nurse-cap, salakot, grad-cap, cap, helmet, hijab, crown
+- **accessories**: glasses, tie, stethoscope, badge, lanyard, bag
+- **pose**: stand, point, wave, give, hold, cross, hips, shrug, cheer, sit, walk, kneel
+- **face**: smile, grin, neutral, frown, sad, worried, angry, yell, shock, smug, cry, think
+- **holds**: the name of any drawing in Objects (or none); holds_text sets its text; holds_scale resizes it
+- **colors**: main, accent, legs, hair, skin, hat
+- **size**: about 54 x 112 standing, anchor at the feet; points: head, top, mouth, chest, hand_l, hand_r, hold, feet
+- Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Point speech tails at 'top'.
+
+### Buildings (25)
+
+| name | what it is | size | anchor | points | options | colors |
+|---|---|---|---|---|---|---|
+| `court` | Court (columns and steps). Long sign text shrinks to fit the band. Use for any court: RTC, CA, Supreme Court. | 174 x 150 | 87, 150 | top (0,-150), sign (0,-109), door (0,-16), left (-87,-60), right (87,-60) | sign: (text); columns: 3, 4, 5 | main, shade, band |
+| `agency` | Government agency (columns and flag). SEC, BIR, DOLE, any office. Put the agency's short name in sign. | 174 x 190 | 87, 190 | top (0,-150), flag (62,-186), sign (0,-109), door (0,-16), left (-87,-60), right (87,-60) | sign: (text); columns: 3, 4, 5 | main, shade, band, flag |
+| `office-tower` | Office tower. Any company office or holding company. Use main for the company color. | 110 x 170 | 55, 170 | top (0,-170), sign (0,-149), door (0,0), left (-55,-85), right (55,-85) | sign: (text); floors: 3, 4, 5 | main, window, door |
+| `factory` | Factory or plant (hall, smokestack, silos). Any plant, mill or factory. The smoke puffs rise about 30 units above the stack. | 200 x 165 | 100, 165 | top (0,-135), sign (-40,-54), door (-40,0), left (-100,-40), right (100,-60), stack (-74,-135) | sign: (text); smoke: True, False | main, roof, silo, stripe, window |
+| `bank` | Bank | 164 x 132 | 82, 132 | top (0,-132), door (0,0), left (-82,-66), right (82,-66) | sign: (text); columns: 3, 4, 5 | main, shade, band |
+| `house` | House | 134 x 120 | 67, 120 | top (0,-120), door (0,0), left (-67,-60), right (67,-60) | sign: (text) | main, roof, trim, window, door |
+| `nipa-hut` | Nipa hut (bamboo house on stilts) | 126 x 124 | 63, 124 | top (0,-124), door (0,0), left (-63,-62), right (63,-62) | sign: (text) | main, roof, trim |
+| `condo` | Condominium tower | 96 x 210 | 48, 210 | top (0,-210), door (0,0), left (-48,-105), right (48,-105) | sign: (text) | main, trim, window, door |
+| `hospital` | Hospital | 156 x 142 | 78, 142 | top (0,-142), door (0,0), left (-78,-71), right (78,-71) | sign: (text) | main, trim, window, cross |
+| `school` | School (gable, clock and flag) | 172 x 152 | 86, 152 | top (0,-152), door (0,0), left (-86,-76), right (86,-76) | sign: (text) | main, roof, window, door, flag |
+| `church` | Church (bell tower and cross) | 124 x 196 | 62, 196 | top (0,-196), door (0,0), left (-62,-98), right (62,-98) | sign: (text) | main, roof, window, door |
+| `mosque` | Mosque (dome and minaret) | 150 x 184 | 75, 184 | top (0,-184), door (0,0), left (-75,-92), right (75,-92) | sign: (text) | main, dome, window, door |
+| `store` | Store (awning and sign) | 140 x 116 | 70, 116 | top (0,-116), door (0,0), left (-70,-58), right (70,-58) | sign: (text) | main, awning, window, door |
+| `sari-sari` | Sari-sari store | 112 x 104 | 56, 104 | top (0,-104), door (0,0), left (-56,-52), right (56,-52) | sign: (text) | main, roof, trim |
+| `restaurant` | Restaurant | 148 x 118 | 74, 118 | top (0,-118), door (0,0), left (-74,-59), right (74,-59) | sign: (text) | main, awning, window, door |
+| `warehouse` | Warehouse | 186 x 112 | 93, 112 | top (0,-112), door (0,0), left (-93,-56), right (93,-56) | sign: (text) | main, roof, door, trim |
+| `farm` | Farm (barn, silo and fence) | 176 x 144 | 88, 144 | top (0,-144), door (0,0), left (-88,-72), right (88,-72) | sign: (text) | main, roof, silo, fence |
+| `port` | Port (pier, crane and containers) | 212 x 164 | 106, 164 | top (0,-164), door (0,0), left (-106,-82), right (106,-82) | sign: (text) | water, dock, crane, box1, box2, box3 |
+| `hotel` | Hotel | 132 x 184 | 66, 184 | top (0,-184), door (0,0), left (-66,-92), right (66,-92) | sign: (text) | main, trim, window |
+| `clubhouse` | Clubhouse with a golf green | 196 x 90 | 88, 90 | top (0,-90), door (0,0), left (-88,-45), right (108,-45) | sign: (text) | main, roof, window, green, flag |
+| `stock-exchange` | Stock exchange (ticker band) | 166 x 148 | 83, 148 | top (0,-148), door (0,0), left (-83,-74), right (83,-74) | sign: (text) | main, window |
+| `police-station` | Police station | 156 x 132 | 78, 132 | top (0,-132), door (0,0), left (-78,-66), right (78,-66) | sign: (text) | main, band, door, window |
+| `jail` | Jail (barred windows and watchtower) | 184 x 164 | 92, 164 | top (0,-164), door (0,0), left (-92,-82), right (92,-82) | sign: (text) | main, trim, bars, gate |
+| `mall` | Shopping mall | 208 x 116 | 104, 116 | top (0,-116), door (0,0), left (-104,-58), right (104,-58) | sign: (text) | main, trim, window |
+| `gas-station` | Gas station (canopy and pumps) | 196 x 112 | 92, 112 | top (0,-112), door (0,0), left (-92,-56), right (104,-56) | sign: (text) | main, accent |
+
+### Scenery (12)
+
+| name | what it is | size | anchor | points | options | colors |
+|---|---|---|---|---|---|---|
+| `ground` | Ground strip. Place at x=0 with y = where feet stand; width = panel width; height = panel height minus y. | 800 x 40 (varies) | 0, 0 | top_left (0,0) | width: (number); height: (number) | main, line |
+| `courtroom` | Courtroom (judge's bench, seal, witness stand). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 264 when the panel is 300 tall). Set bench to false and add a judge-bench object after the judge to seat a judge behind the bench. | 800 x 300 (varies) | 0, 0 | floor (400,264), bench (400,164), witness (120,202), seal (400,114) | width: (number); height: (number); bench: True, False | wall, panel, wood, floor, seal |
+| `office-room` | Office (window, clock, cabinet). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). | 800 x 300 (varies) | 0, 0 | floor (400,270) | width: (number); height: (number) | wall, floor, window, cabinet |
+| `home-room` | Living room (window, sofa, picture). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). | 800 x 300 (varies) | 0, 0 | floor (400,270) | width: (number); height: (number) | wall, floor, sofa, window, curtain |
+| `classroom` | Classroom (blackboard and clock). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). | 800 x 300 (varies) | 0, 0 | floor (400,270) | width: (number); height: (number) | wall, floor, board |
+| `hospital-room` | Hospital room (window, IV stand, curtain). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). | 800 x 300 (varies) | 0, 0 | floor (400,270) | width: (number); height: (number) | wall, floor, window, curtain |
+| `street` | Street (sidewalk, road, lamp posts). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 254 when the panel is 300 tall). People walk on the sidewalk (the floor point); cars sit on the road point. | 800 x 300 (varies) | 0, 0 | floor (400,254), road (400,292) | width: (number); height: (number) | sky, walk, road, lamp |
+| `sea` | Sea and sky (horizon, waves). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 186 when the panel is 300 tall). Boats and ships sit on the water point; the floor point is the waterline. | 800 x 300 (varies) | 0, 0 | floor (400,186), horizon (400,165), water (400,216) | width: (number); height: (number) | sky, sea, foam |
+| `rice-field` | Rice field (paddies, far mountains). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). | 800 x 300 (varies) | 0, 0 | floor (400,270) | width: (number); height: (number) | sky, hills, rice, rows, dike |
+| `mountains` | Mountains (layered peaks, grass). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). | 800 x 300 (varies) | 0, 0 | floor (400,270) | width: (number); height: (number) | sky, far, near, grass |
+| `skyline` | City skyline. Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 270 when the panel is 300 tall). | 800 x 300 (varies) | 0, 0 | floor (400,270) | width: (number); height: (number) | sky, city, window, ground |
+| `sky` | Open sky (sun and clouds). Fills a whole panel: x=0, y=0, width and height = the panel's. Feet go at the floor point (y = 300 when the panel is 300 tall). For planes, birds or anything in the air. | 800 x 300 (varies) | 0, 0 | floor (400,300), sun (680,50) | width: (number); height: (number) | sky, sun |
+
+### Vehicles (9)
+
+| name | what it is | size | anchor | points | options | colors |
+|---|---|---|---|---|---|---|
+| `car` | Car. Faces right; flip the item to face left. | 124 x 58 | 62, 58 | top (0,-56), driver (18.6,-34.8) | sign: (text) | main, window |
+| `jeepney` | Jeepney. Faces right; flip the item to face left. Use sign for the route board on the roof. | 176 x 86 | 88, 86 | top (0,-84), driver (52,-50), door (-84,-30) | sign: (text) | main, accent, roof, window |
+| `tricycle` | Tricycle (motorcycle with sidecar). Faces right; flip the item to face left. | 118 x 78 | 59, 78 | top (-20,-76), driver (22,-50), seat (-36,-42) | sign: (text) | main, accent, seat |
+| `bus` | Bus. Faces right; flip the item to face left. | 206 x 96 | 103, 96 | top (0,-94), door (87,-14), driver (80,-60) | sign: (text) | main, stripe, window |
+| `truck` | Truck (cab and cargo box). Faces right; flip the item to face left. | 186 x 96 | 93, 96 | top (-28,-94), driver (70,-50), cargo (-28,-52) | sign: (text) | main, cargo, window |
+| `motorcycle` | Motorcycle. Faces right; flip the item to face left. | 94 x 62 | 47, 62 | top (0,-60), seat (-10,-44) | none | main, seat |
+| `ship` | Ship (hull, cabin, funnel). Faces right; flip the item to face left. Anchor is the waterline at the middle of the hull; set y to the sea backdrop's water point. sign writes the ship's name on the hull. | 244 x 140 | 122, 140 | top (41,-128), deck (-80,-48), bow (120,-48) | sign: (text) | main, hull, cabin, window, funnel |
+| `boat` | Boat (banca with outriggers). Faces right; flip the item to face left. Anchor is the waterline. | 126 x 70 | 63, 70 | top (0,-68), seat (-14,-20) | sign: (text) | main, trim, sail |
+| `plane` | Plane. Faces right; flip the item to face left. Anchored at its centre, for the sky. | 206 x 74 | 103, 37 | nose (98,0), tail (-96,-30), center (0,0) | sign: (text) | main, accent, window |
+
+### Animals (8)
+
+| name | what it is | size | anchor | points | options | colors |
+|---|---|---|---|---|---|---|
+| `dog` | Dog. Faces right; flip the item to face left. | 78 x 56 | 39, 56 | head (26,-40), top (26,-54), tail (-32,-50) | none | main, spot |
+| `cat` | Cat. Faces right; flip the item to face left. | 62 x 50 | 31, 50 | head (16,-30), top (16,-48) | none | main, stripe |
+| `carabao` | Carabao (water buffalo). Faces right; flip the item to face left. | 144 x 90 | 72, 90 | head (48,-48), top (48,-86), back (-6,-70) | none | main, horn |
+| `cow` | Cow. Faces right; flip the item to face left. | 128 x 84 | 64, 84 | head (46,-58), top (46,-78), back (-6,-64) | none | main, spot, nose |
+| `horse` | Horse. Faces right; flip the item to face left. | 132 x 106 | 66, 106 | head (50,-90), top (40,-104), back (-8,-76) | none | main, mane |
+| `pig` | Pig. Faces right; flip the item to face left. | 88 x 54 | 44, 54 | head (28,-32), top (20,-50) | none | main, snout |
+| `goat` | Goat. Faces right; flip the item to face left. | 78 x 72 | 39, 72 | head (28,-50), top (30,-68) | none | main, horn |
+| `chicken` | Chicken (hen or rooster). Faces right; flip to face left. kind rooster gives a fighting cock (sabong). | 50 x 58 | 25, 58 | head (10,-34), top (10,-44) | kind: hen, rooster | main, comb, tail, beak |
+
+### Objects (41)
+
+| name | what it is | size | anchor | points | options | colors |
+|---|---|---|---|---|---|---|
+| `document` | Document (paper with title). A letter, order, rule or any paper. title may use \n for two lines. Put a stamp item on top for ADVISORY, VOID and the like. | 70 x 90 | 35, 90 | top (0,-90), center (0,-45) | title: (text); lines: (number) | main, fold |
+| `share-certificates` | Stack of share certificates | 64 x 48 | 32, 48 | top (0,-48), center (0,-24) | text: (text) | main, seal |
+| `briefcase` | Briefcase | 46 x 38 | 23, 38 | top (0,-38), center (0,-17) | none | main |
+| `megaphone` | Megaphone (points right) | 54 x 34 | 27, 34 | mouth (10,-17), handle (-18,-10) | none | main |
+| `cash` | Cash (bills) | 56 x 30 | 28, 30 | top (0,-30), center (0,-15) | text: (text) | main |
+| `price-tag` | Price tag (title and text). text may use \n line breaks; keep each line under about 22 characters. | 170 x 104 | 85, 104 | hole (-70,-52), center (5,-52), top (0,-104) | title: (text); text: (text) | main, string |
+| `crown` | Crown (control, power) | 76 x 44 | 38, 44 | top (0,-44), center (0,-20) | none | main, gem |
+| `door` | Door (optional sign above) | 40 x 70 (varies) | 20, 70 | top (0,-70), knob (12,-35), center (0,-35) | sign: (text) | main, sign |
+| `podium` | Podium or lectern (optional front text). Draw the person first, then the podium, so the podium hides the legs. | 76 x 70 | 38, 70 | top (0,-70), center (0,-35) | text: (text) | main, top |
+| `crate` | Crate or platform (optional front text). A person can stand on it: put the person's feet at the crate's top point. | 86 x 36 | 43, 36 | top (0,-36), center (0,-18) | text: (text) | main |
+| `checklist` | Checklist (each line starts with + or x). Anchor is the top-left corner. Lines starting with + get a green check, lines starting with x a red cross. | 120 x 66 (varies) | 0, 0 | top_left (0,0) | items: (list) | main, yes, no |
+| `contract` | Contract (title, text, two signatures) | 70 x 90 | 35, 90 | top (0,-90), center (0,-45) | title: (text) | main, fold, ink |
+| `deed` | Deed (rolled paper with ribbon) | 74 x 92 | 37, 92 | top (0,-92), center (0,-46) | title: (text) | main, ribbon |
+| `land-title` | Land title (framed certificate with seal) | 74 x 94 | 37, 94 | top (0,-94), center (0,-47) | title: (text) | main, frame, seal |
+| `check` | Check (amount and signature) | 112 x 48 | 56, 48 | top (0,-48), center (0,-24) | text: (text) | main, line, ink |
+| `letter` | Letter in an envelope | 72 x 50 | 36, 50 | top (0,-50), center (0,-25) | text: (text) | main, stamp |
+| `id-card` | ID card (photo and name) | 66 x 44 | 33, 44 | top (0,-44), center (0,-22) | text: (text) | main, band, photo |
+| `money-bag` | Money bag | 58 x 66 | 29, 66 | top (0,-66), center (0,-33) | text: (text) | main, tie |
+| `gavel` | Gavel and sound block | 72 x 46 | 36, 46 | head (-8,-30), handle (30,-36), top (0,-46) | none | main, block |
+| `scales` | Scales of justice | 86 x 78 | 43, 78 | top (0,-78), center (0,-39) | none | main |
+| `law-book` | Law book (spine label) | 50 x 66 | 25, 66 | top (0,-66), center (0,-33) | text: (text) | main, band, pages |
+| `handcuffs` | Handcuffs | 80 x 34 | 40, 34 | top (0,-34), center (0,-17) | none | main |
+| `laptop` | Laptop | 84 x 54 | 42, 54 | top (0,-54), center (0,-27) | none | main, screen |
+| `phone` | Phone | 26 x 46 | 13, 46 | top (0,-46), center (0,-23) | none | main, screen |
+| `calendar` | Calendar page. text: the month on the first line, the day on the second ("JUL\n28"). | 62 x 68 | 31, 68 | top (0,-68), center (0,-34) | text: (text) | main, band |
+| `clock` | Wall clock | 58 x 58 | 29, 58 | top (0,-58), center (0,-29) | hour: 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12; minute: 0, 15, 30, 45 | main, rim |
+| `desk` | Office desk | 146 x 64 | 73, 64 | top (0,-64), top_left (-50,-64), top_right (50,-64) | none | main, top |
+| `chair` | Chair (seat faces right). A person with pose sit sits on it: put the person's feet near x+12, at the chair's own y. | 58 x 86 | 29, 86 | seat (2,-40), top (-20,-84) | none | main |
+| `table` | Table | 124 x 58 | 62, 58 | top (0,-58) | none | main |
+| `bed` | Bed. To show someone lying in bed, draw the person after the bed with rotation -90. | 156 x 70 | 78, 70 | pillow (-48,-48), top (0,-46) | none | main, sheet, blanket |
+| `hammer` | Hammer | 54 x 64 | 27, 64 | top (0,-64), center (0,-32) | none | main, head |
+| `wrench` | Wrench | 54 x 64 | 27, 64 | top (0,-64), center (0,-32) | none | main |
+| `plate` | Plate of food (rice and viand) | 66 x 28 | 33, 28 | top (0,-28), center (0,-14) | none | main, rice, food |
+| `gun` | Gun (cartoon pistol, points right) | 60 x 38 | 30, 38 | top (0,-38), center (0,-19) | none | main, grip |
+| `knife` | Knife (points right) | 64 x 18 | 32, 18 | top (0,-18), center (0,-9) | none | main, handle |
+| `bolo` | Bolo (long blade, points right) | 88 x 24 | 44, 24 | top (0,-24), center (0,-12) | none | main, handle |
+| `key` | Key | 64 x 28 | 32, 28 | top (0,-28), center (0,-14) | none | main |
+| `lock` | Padlock | 44 x 56 | 22, 56 | top (0,-56), center (0,-28) | none | main |
+| `shield` | Shield (protection), optional text | 54 x 64 | 27, 64 | top (0,-64), center (0,-32) | text: (text) | main, rim |
+| `trophy` | Trophy | 54 x 68 | 27, 68 | top (0,-68), center (0,-34) | none | main, base |
+| `judge-bench` | Judge's bench (front panel, draw after the judge). Put the judge (pose stand) with feet at judge_feet, then this bench later in the items list so it hides the judge's legs. | 224 x 96 | 112, 96 | top (0,-96), judge_feet (0,-40) | text: (text) | main, top, seal |
+
+### Effects (5)
+
+| name | what it is | size | anchor | points | options | colors |
+|---|---|---|---|---|---|---|
+| `bracket` | Bracket with a label (groups things below it). x, y = the left end of the bar; the legs hang 8 units down and the label sits above the bar. | 180 x 30 (varies) | 0, 22 | left (0,8), right (180,8), label (90,-10) | width: (number); label: (text) | main |
+| `question` | Question mark. Anchored at its centre. Put it over a confused person's head. | 34 x 52 | 17, 26 | center (0,0) | none | main |
+| `motion-lines` | Motion lines (something moving left to right). Anchored at its centre. Place behind whatever is moving; flip for leftward motion. | 44 x 30 | 22, 15 | center (0,0) | none | main |
+| `sparkle` | Sparkle. Anchored at its centre. For something new, shiny or important. | 30 x 30 | 15, 15 | center (0,0) | none | main |
+| `divider` | Panel divider (splits a panel in two). A vertical gutter like the gap between two panels. Place x at the split, y=0, height = panel height. | 10 x 300 (varies) | 5, 0 | top (0,0) | height: (number) | main |
+
+### Charts (2)
+
+| name | what it is | size | anchor | points | options | colors |
+|---|---|---|---|---|---|---|
+| `meter` | Percentage bar (segments and threshold lines). segments: [{value, label, color, legend}] stacked left to right (values are percentages). thresholds: [{value, label}] drawn as dashed red lines. total_label is written under a bracket spanning all segments. A segment's legend and threshold_legend add legend rows under the chart. | 320 x 86 (varies) | 0, 0 | bar_left (0,38), bar_right (320,38) | width: (number); title: (text); segments: (list); thresholds: (list); total_label: (text); threshold_legend: (text) | track, threshold |
+| `timeline` | Timeline strip (dated stops). stops: [{date, label}]. Points stop1, stop2... sit on the dots, so drawings above can point at them. Labels go under the dates; keep them short. | 640 x 74 (varies) | 0, 0 | stop1 (106.667,34), stop2 (320,34), stop3 (533.333,34) | width: (number); stops: (list) | line, dot |
+

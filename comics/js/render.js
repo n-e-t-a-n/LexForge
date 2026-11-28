@@ -1,0 +1,363 @@
+/* Renderer: case JSON -> comic page. comicHTML() is pure (runs in Node for tests);
+   renderComic() puts it in the page and then fixes what needs real text sizes
+   (pill and stamp widths, bubble tails). */
+var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
+  ((typeof window !== "undefined" ? window : globalThis).CC = {});
+
+(function (CC) {
+  const esc = CC.svg.esc;
+  const r2 = CC.r2;
+  const WIDTH = { half: 400, full: 800 };
+  const PERSON_LOCKED = ["body", "skin", "hair", "outfit", "headwear", "accessories"];
+  const PANEL_FREE = ["pose", "face", "holds", "holds_text", "holds_scale", "holds_colors", "text"];
+  CC.WIDTH = WIDTH;
+  CC.PERSON_LOCKED = PERSON_LOCKED;
+  CC.PANEL_FREE = PANEL_FREE;
+
+  // **bold**, *italic*, line breaks; everything else escaped
+  function md(s) {
+    return esc(s || "")
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[^*])\*(?!\*)(.+?)\*(?!\*)/g, "$1<i>$2</i>")
+      .replace(/\n/g, "<br>");
+  }
+  CC.md = md;
+  const BUBBLE_STYLES = ["say", "shout", "think", "box"];
+  CC.BUBBLE_STYLES = BUBBLE_STYLES;
+  const num = CC.num, color = CC.safeColor;
+
+  // The digest is drawn from its markdown text by this small renderer, which
+  // escapes everything first (an uploaded file can never put HTML in the page).
+  CC.renderMarkdown = function (text) {
+    const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
+    const inline = (s) => esc(s)
+      // link text may not hold a bracket, so each "[" is tried once (no quadratic scan)
+      .replace(/\[([^\[\]\n]+)\]\((?:[^()\n]|\([^()\n]*\))*\)/g, "$1")
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/(^|[^*])\*(?!\*)(.+?)\*(?!\*)/g, "$1<i>$2</i>");
+    let html = "", para = [], list = null, quote = [], table = [];
+    const flushPara = () => { if (para.length) { html += `<p>${para.map(inline).join("<br>")}</p>`; para = []; } };
+    const flushList = () => { if (list) { html += `<${list.type}>${list.items.map((i) => `<li>${inline(i)}</li>`).join("")}</${list.type}>`; list = null; } };
+    const flushQuote = () => { if (quote.length) { html += `<blockquote>${CC.renderMarkdown(quote.join("\n"))}</blockquote>`; quote = []; } };
+    const flushTable = () => {
+      if (!table.length) return;
+      const cells = (row) => row.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim());
+      const isRule = (row) => /^[\s:|-]+$/.test(row) && row.includes("-");
+      let rows = table, head = null;
+      if (rows.length > 1 && isRule(rows[1])) { head = cells(rows[0]); rows = rows.slice(2); }
+      html += "<table>" + (head ? `<thead><tr>${head.map((c) => `<th>${inline(c)}</th>`).join("")}</tr></thead>` : "") +
+        `<tbody>${rows.filter((r) => !isRule(r)).map((r) => `<tr>${cells(r).map((c) => `<td>${inline(c)}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
+      table = [];
+    };
+    const flush = () => { flushPara(); flushList(); flushQuote(); flushTable(); };
+    for (const line of lines) {
+      let m;
+      if (/^\s*>/.test(line)) { flushPara(); flushList(); flushTable(); quote.push(line.replace(/^\s*>\s?/, "")); continue; }
+      flushQuote();
+      if (/^\s*\|/.test(line)) { flushPara(); flushList(); table.push(line); continue; }
+      flushTable();
+      if (!line.trim()) { flushPara(); flushList(); continue; }
+      if ((m = /^(#{1,6})\s+(.*)$/.exec(line))) { flush(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; continue; }
+      if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { flush(); html += "<hr>"; continue; }
+      if ((m = /^\s*[-*+]\s+(.*)$/.exec(line))) { flushPara(); if (!list || list.type !== "ul") { flushList(); list = { type: "ul", items: [] }; } list.items.push(m[1]); continue; }
+      if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(line))) { flushPara(); if (!list || list.type !== "ol") { flushList(); list = { type: "ol", items: [] }; } list.items.push(m[1]); continue; }
+      if (list) { list.items[list.items.length - 1] += " " + line.trim(); continue; }
+      para.push(line);
+    }
+    flush();
+    return html;
+  };
+
+  class CCRefError extends Error { constructor(msg) { super(msg); this.name = "CCRefError"; } }
+  CC.CCRefError = CCRefError;
+
+  CC.resolveRef = function (ref, placed) {
+    if (Array.isArray(ref)) return [num(ref[0], 0), num(ref[1], 0)];
+    if (!ref || typeof ref !== "object") throw new CCRefError("a position must be [x, y] or {item, point}");
+    const p = placed[ref.item];
+    if (!p) throw new CCRefError(`no item with id or cast id "${ref.item}" in this panel`);
+    const point = ref.point || "center";
+    if (point === "center") return [r2(p.box.x + p.box.w / 2), r2(p.box.y + p.box.h / 2)];
+    if (!p.points[point]) throw new CCRefError(`item "${ref.item}" has no point "${point}" (has: ${Object.keys(p.points).join(", ") || "none"})`);
+    const [x, y] = p.points[point];
+    return [x + num(ref.dx, 0), y + num(ref.dy, 0)];
+  };
+
+  CC.bubbleStyle = function (item, panel) {
+    const x = num(item.x, 0), y = num(item.y, 0), w = num(item.w, 120);
+    let st = `left:${r2((x / panel.W) * 100)}%;top:${r2((y / panel.H) * 100)}%;width:${r2((w / panel.W) * 100)}%`;
+    const fs = item.opts ? num(item.opts.fs, null) : null;
+    if (fs) st += `;--fs:${fs}`;
+    const fill = item.colors ? color(item.colors.fill, null) : null;
+    if (fill) st += `;background:${fill}`;
+    return st;
+  };
+
+  CC.tailGeometry = function (b, t) {
+    const cx = b.x + b.w / 2;
+    let side;
+    if (t[1] >= b.y + b.h) side = "bottom";
+    else if (t[1] <= b.y) side = "top";
+    else side = t[0] < cx ? "left" : "right";
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    let base1, base2;
+    if (side === "bottom" || side === "top") {
+      const half = Math.min(8, b.w / 6);
+      const ex = clamp(t[0], b.x + 12 + half, b.x + b.w - 12 - half);
+      const ey = side === "bottom" ? b.y + b.h : b.y;
+      base1 = [ex - half, ey]; base2 = [ex + half, ey];
+    } else {
+      const half = Math.min(8, b.h / 4);
+      const ey = clamp(t[1], b.y + 10 + half, b.y + b.h - 10 - half);
+      const ex = side === "left" ? b.x : b.x + b.w;
+      base1 = [ex, ey - half]; base2 = [ex, ey + half];
+    }
+    return { side, base1, base2, tip: t };
+  };
+
+  // ------------------------------------------------------------ items
+  const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+  const objOr = (v) => (isObj(v) ? v : {});
+  function castEntry(data, who) { return (Array.isArray(data.cast) ? data.cast : []).find((c) => isObj(c) && c.id === who); }
+
+  function castOpts(entry, item, def) {
+    const look = item.look ? CC.own(objOr(entry.looks), item.look) : null;
+    if (item.look && !isObj(look)) throw new CCRefError(`cast "${entry.id}" has no look "${item.look}"`);
+    const free = {};
+    for (const [k, v] of Object.entries(objOr(item.opts))) if (PANEL_FREE.includes(k)) free[k] = v;
+    const opts = CC.resolveOpts(def, Object.assign({}, objOr(entry.opts), look && objOr(look.opts), free));
+    const colors = CC.resolveColors(def, Object.assign({}, objOr(entry.colors), look && objOr(look.colors)));
+    return { opts, colors };
+  }
+
+  function drawItem(data, item, i, placed, errors, pn) {
+    const kind = item.kind || "asset";
+    const box = (b) => `data-box="${r2(b.x)},${r2(b.y)},${r2(b.w)},${r2(b.h)}"`;
+    if (kind === "asset" || kind === "cast") {
+      let def, opts, colors, entry;
+      if (kind === "cast") {
+        entry = castEntry(data, item.who);
+        if (!entry) { errors.push({ panel: pn, item: i, code: "unknown-cast", msg: `no cast member "${item.who}"` }); return ""; }
+        def = CC.get(entry.asset);
+        if (!def) { errors.push({ panel: pn, item: i, code: "unknown-asset", msg: `cast "${entry.id}" uses unknown drawing "${entry.asset}"` }); return ""; }
+        ({ opts, colors } = castOpts(entry, item, def));
+      } else {
+        def = CC.get(item.asset);
+        if (!def) { errors.push({ panel: pn, item: i, code: "unknown-asset", msg: `unknown drawing "${item.asset}"` }); return ""; }
+        opts = CC.resolveOpts(def, item.opts); colors = CC.resolveColors(def, item.colors);
+      }
+      const p = CC.place(item, def, opts, colors);
+      const key = item.id || (kind === "cast" ? item.who : null);
+      if (key) placed[key] = placed[key] && !item.id ? placed[key] : p;
+      if (item.id && kind === "cast" && !placed[item.who]) placed[item.who] = p;
+      let head = "";
+      if (p.points.head) {
+        const s = CC.clamp(num(item.size, 1), 0, CC.LIMITS.size) * (def.name === "person" && opts.body === "child" ? 0.7 : def.name === "person" && opts.body === "elderly" ? 0.95 : 1);
+        const r = 18 * s;
+        head = ` data-head="${r2(p.points.head[0] - r)},${r2(p.points.head[1] - r)},${r2(2 * r)},${r2(2 * r)}"`;
+      }
+      return `<g class="cc-item" data-i="${i}" data-kind="${kind}" ${box(p.box)}${head}>${p.svg}</g>`;
+    }
+    const o = item.opts || {}, c = item.colors || {};
+    if (kind === "text") {
+      const svg = CC.svg.txt(item.x, item.y, item.text || "", { size: o.size || 14, anchor: o.anchor || "middle",
+        fill: c.main || CC.INK, font: o.font === "head" ? "head" : undefined, weight: o.weight, rot: item.rotation });
+      if (item.id) placed[item.id] = { box: { x: item.x, y: item.y, w: 0, h: 0 }, points: {} };
+      return `<g class="cc-text" data-i="${i}">${svg}</g>`;
+    }
+    if (kind === "pill") {
+      const svg = CC.svg.pill(item.x, item.y, item.text || "", { fill: c.main || CC.INK, fg: c.text || "#fff", size: o.size || 13 });
+      return `<g class="cc-pill" data-i="${i}" data-pad="9">${svg}</g>`;
+    }
+    if (kind === "stamp") {
+      const svg = CC.svg.stamp(item.x, item.y, item.text || "", { color: c.main || "#c62828", rot: item.rotation ?? -12, size: o.size || 30 });
+      return `<g class="cc-stamp" data-i="${i}">${svg}</g>`;
+    }
+    if (kind === "burst") {
+      const r = o.r || 40;
+      const svg = CC.svg.burst(item.x, item.y, r, item.text || "", { fill: c.main || "#ffd23f", size: o.size || 26 });
+      if (item.id) placed[item.id] = { box: { x: item.x - r, y: item.y - r, w: 2 * r, h: 2 * r }, points: {} };
+      return `<g class="cc-burst" data-i="${i}" data-box="${r2(item.x - r)},${r2(item.y - r)},${2 * r},${2 * r}">${svg}</g>`;
+    }
+    if (kind === "arrow") {
+      const from = CC.resolveRef(item.from, placed), to = CC.resolveRef(item.to, placed);
+      let svg = CC.svg.arrow(from[0], from[1], to[0], to[1], { color: c.main || CC.INK, width: o.width, bend: o.bend, dash: o.dash, head: o.head });
+      if (item.label) {
+        const mx = (from[0] + to[0]) / 2, my = (from[1] + to[1]) / 2;
+        svg += `<g class="cc-pill" data-pad="9">${CC.svg.pill(mx + (o.label_dx || 0), my + (o.label_dy || 0), item.label, { fill: c.main || CC.INK, size: o.label_size || 12 })}</g>`;
+      }
+      return `<g class="cc-arrow" data-i="${i}">${svg}</g>`;
+    }
+    throw new CCRefError(`unknown item kind "${kind}"`);
+  }
+
+  function overlayItem(item, i, panel, placed) {
+    const kind = item.kind;
+    const style = kind === "card" ? "card" : (BUBBLE_STYLES.includes(item.style) ? item.style : "say");
+    let tail = "";
+    if (kind === "bubble" && item.tail) {
+      const t = CC.resolveRef(item.tail.to || item.tail, placed);
+      tail = ` data-tx="${r2(t[0])}" data-ty="${r2(t[1])}"`;
+    }
+    const badge = item.colors ? color(item.colors.main, null) : null;
+    const n = kind === "card" ? `<span class="n"${badge ? ` style="background:${badge}"` : ""}>${esc(item.n ?? "")}</span>` : "";
+    return `<div class="bub ${style}" data-i="${i}" style="${CC.bubbleStyle(item, panel)}"${tail}>${n}${md(item.text)}</div>`;
+  }
+
+  function panelHTML(data, panel, pn, errors) {
+    if (!isObj(panel)) return `<figure class="panel half" id="p${pn}"><span class="pnum">${pn}</span><div class="panel-error">This panel is not an object.</div></figure>`;
+    const W = CC.own(WIDTH, panel.width) || 400, H = Math.min(800, Math.max(100, num(panel.height, 280)));
+    const placed = Object.create(null);
+    const svgParts = [], overlays = [], panelErrors = [];
+    // a non-object item is skipped here; the checker reports it
+    const items = (Array.isArray(panel.items) ? panel.items.slice(0, CC.LIMITS.items) : []).map((it) => (isObj(it) ? it : { kind: "skip" }));
+    // pass 1: drawings, so refs can point at items that come later in the list
+    const drawn = items.map((item, i) => {
+      if (["bubble", "card", "arrow", "skip"].includes(item.kind)) return null;
+      try { return drawItem(data, item, i, placed, panelErrors, pn); }
+      catch (e) { panelErrors.push({ panel: pn, item: i, code: e.name === "CCRefError" ? "unknown-ref" : "render", msg: e.message }); return ""; }
+    });
+    items.forEach((item, i) => {
+      if (item.kind === "skip") return;
+      try {
+        if (item.kind === "bubble" || item.kind === "card") overlays.push(overlayItem(item, i, { W, H }, placed));
+        else if (item.kind === "arrow") svgParts.push(drawItem(data, item, i, placed, panelErrors, pn));
+        else svgParts.push(drawn[i]);
+      } catch (e) {
+        panelErrors.push({ panel: pn, item: i, code: e.name === "CCRefError" ? "unknown-ref" : "render", msg: e.message });
+      }
+    });
+    errors.push(...panelErrors);
+    const date = panel.date ? `<span class="date">${esc(panel.date)}</span>` : "";
+    const cap = panel.caption || panel.date ? `<figcaption class="cap">${date}${md(panel.caption)}</figcaption>` : "";
+    const errBox = panelErrors.length ? `<div class="panel-error">${panelErrors.map((e) => `item ${e.item + 1}: ${esc(e.msg)}`).join("<br>")}</div>` : "";
+    const quote = panel.quote ? `<blockquote class="court"><span class="lbl">${esc(panel.quote_label || "In the Court's words")}</span>“${esc(panel.quote)}”</blockquote>` : "";
+    const note = panel.note ? `<div class="note">${md(panel.note)}</div>` : "";
+    return `<figure class="panel ${panel.width === "full" ? "full" : "half"}" id="p${pn}" data-role="${["cast", "story", "issue", "ending"].includes(panel.role) ? panel.role : "story"}">` +
+      `<span class="pnum">${pn}</span>${cap}${errBox}` +
+      `<div class="stage" style="--W:${W}" data-w="${W}" data-h="${H}">` +
+      `<svg class="scene" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svgParts.join("")}</svg>` +
+      overlays.join("") +
+      `<svg class="tails" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg></div>${quote}${note}</figure>`;
+  }
+
+  CC.comicHTML = function (data) {
+    const errors = [];
+    if (!isObj(data)) data = {};
+    const c = objOr(data.case);
+    const kicker = c.kicker || [`Case ${c.no ?? ""}`.trim(), c.subject, c.topic].filter(Boolean).join(" · ");
+    const panels = (Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : []).map((p, i) => panelHTML(data, p, i + 1, errors)).join("");
+    const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
+    const remember = rememberLines.length
+      ? `<section class="remember" id="remember"><h2>Remember this</h2><ol>${rememberLines.map((r) => `<li>${md(r)}</li>`).join("")}</ol></section>` : "";
+    // drawn from digest_text only; any digest_html in the file is ignored
+    const digest = typeof data.digest_text === "string" && data.digest_text.trim()
+      ? `<section class="digest" id="digest"><h2 class="top">The full digest</h2>${CC.renderMarkdown(data.digest_text)}</section>` : "";
+    const html = `<header class="cover" id="top"><div class="kicker">${esc(kicker)}</div><h1>${esc(c.short_title || "")}</h1>` +
+      `<div class="cite">${esc([c.full_title, c.cite].filter(Boolean).join(" · "))}</div>` +
+      (c.short_version ? `<div class="short"><b>The short version:</b> ${md(c.short_version)}</div>` : "") +
+      `<nav><a href="#p1">Comic</a>${remember ? '<a href="#remember">Remember this</a>' : ""}${digest ? '<a href="#digest">Full digest</a>' : ""}</nav></header>` +
+      `<main class="grid">${panels}</main>${remember}${digest}`;
+    return { html, errors };
+  };
+
+  CC.parseCase = function (text) {
+    try { return { data: JSON.parse(text) }; }
+    catch (e) { return { error: "This file is not valid JSON: " + e.message }; }
+  };
+  CC.errorBoxHTML = (msg) => `<div class="report viewer-error"><h2 class="err">Can't read this file</h2><p class="err">${esc(msg)}</p></div>`;
+
+  // ------------------------------------------------------------ DOM-only layout fixes
+  function fixPills(root) {
+    root.querySelectorAll("g.cc-pill").forEach((g) => {
+      const t = g.querySelector("text"), r = g.querySelector("rect");
+      if (!t || !r) return;
+      const bb = t.getBBox(), pad = +g.dataset.pad || 9, w = bb.width + pad * 2;
+      r.setAttribute("x", r2(bb.x + bb.width / 2 - w / 2));
+      r.setAttribute("width", r2(w));
+    });
+    root.querySelectorAll("g.cc-stamp").forEach((g) => {
+      const t = g.querySelector("text"), rs = g.querySelectorAll("rect");
+      if (!t || rs.length < 2) return;
+      const bb = t.getBBox(), w = bb.width + 28, cx = bb.x + bb.width / 2;
+      rs[0].setAttribute("x", r2(cx - w / 2)); rs[0].setAttribute("width", r2(w));
+      rs[1].setAttribute("x", r2(cx - w / 2 + 5)); rs[1].setAttribute("width", r2(w - 10));
+    });
+  }
+
+  function drawTails(root) {
+    root.querySelectorAll(".stage").forEach((stage) => {
+      const W = +stage.dataset.w, svg = stage.querySelector("svg.tails");
+      const sr = stage.getBoundingClientRect();
+      if (!svg || !sr.width) return;
+      const scale = sr.width / W;
+      let out = "";
+      stage.querySelectorAll(".bub[data-tx]").forEach((b) => {
+        const br = b.getBoundingClientRect();
+        const box = { x: (br.left - sr.left) / scale, y: (br.top - sr.top) / scale, w: br.width / scale, h: br.height / scale };
+        const g = CC.tailGeometry(box, [+b.dataset.tx, +b.dataset.ty]);
+        const cs = getComputedStyle(b), bw = parseFloat(cs.borderTopWidth) || 2.5;
+        const fill = cs.backgroundColor, stroke = bw / scale, inset = (bw + 1.5) / scale;
+        const inward = { bottom: [0, -inset], top: [0, inset], left: [inset, 0], right: [-inset, 0] }[g.side];
+        if (b.classList.contains("think")) {
+          const [x1, y1] = [(g.base1[0] + g.base2[0]) / 2, (g.base1[1] + g.base2[1]) / 2];
+          [0.35, 0.65, 0.9].forEach((f, k) => {
+            const x = x1 + (g.tip[0] - x1) * f, y = y1 + (g.tip[1] - y1) * f;
+            out += `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(5 - k * 1.5)}" fill="#fff" stroke="#1b1b1f" stroke-width="${r2(stroke)}"/>`;
+          });
+          return;
+        }
+        const pts = [[g.base1[0] + inward[0], g.base1[1] + inward[1]], g.base1, g.tip, g.base2, [g.base2[0] + inward[0], g.base2[1] + inward[1]]];
+        out += `<polygon points="${pts.map((p) => `${r2(p[0])},${r2(p[1])}`).join(" ")}" fill="${fill}" stroke="none"/>` +
+          `<path d="M${r2(g.base1[0])},${r2(g.base1[1])} L${r2(g.tip[0])},${r2(g.tip[1])} L${r2(g.base2[0])},${r2(g.base2[1])}" fill="none" stroke="#1b1b1f" stroke-width="${r2(stroke)}" stroke-linejoin="round"/>`;
+      });
+      svg.innerHTML = out;
+    });
+  }
+  CC.drawTails = drawTails;
+
+  CC.renderComic = function (data, root) {
+    const out = CC.comicHTML(data);
+    root.innerHTML = out.html;
+    const ready = (typeof document !== "undefined" && document.fonts) ? document.fonts.ready : Promise.resolve();
+    return ready.then(() => {
+      fixPills(root);
+      drawTails(root);
+      if (!CC._resizeHooked && typeof window !== "undefined") {
+        CC._resizeHooked = true;
+        window.addEventListener("resize", () => drawTails(document));
+      }
+      return out;
+    });
+  };
+
+  // Standalone pages (saved comics and check mode) call this on load.
+  CC.boot = function () {
+    const root = document.getElementById("cc-root");
+    const data = window.CC_DATA;
+    if (!root || !data) return;
+    const checking = window.CC_MODE === "check";
+    if (checking) document.body.classList.add("check-mode");
+    // whatever goes wrong, show it; in check mode always leave a report for check.py
+    const fail = (e) => {
+      const msg = "This JSON is not a case comic the page can draw: " + (e && e.message ? e.message : String(e));
+      if (checking && CC.writeReport) {
+        const res = CC.check ? CC.check(data) : { errors: [], warnings: [] };
+        res.errors.push({ panel: 0, item: null, code: "render", msg });
+        CC.writeReport(res, root);
+      } else root.innerHTML = CC.errorBoxHTML(msg);
+    };
+    let pending;
+    try { pending = CC.renderComic(data, root); } catch (e) { fail(e); return; }
+    pending.then((out) => {
+      if (window.CC_ONLY) {
+        document.body.classList.add("only-panel");
+        root.querySelectorAll(".panel").forEach((p) => { if (p.id !== "p" + window.CC_ONLY) p.style.display = "none"; });
+        root.querySelectorAll("header.cover,section.remember,section.digest").forEach((el) => { el.style.display = "none"; });
+      }
+      if (checking && CC.runChecks) CC.runChecks(data, root, out);
+    }).catch(fail);
+  };
+})(CC);
+
+if (typeof module !== "undefined") module.exports = CC;

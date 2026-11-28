@@ -1,0 +1,311 @@
+/* Objects. Anchor = bottom center unless the notes say otherwise. Objects can stand
+   on their own or be held by a person (person option "holds"). */
+var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
+  ((typeof window !== "undefined" ? window : globalThis).CC = {});
+
+(function (CC) {
+  const { rect, txt, path, poly, circle, ellipse, tw } = CC.svg;
+  const INK = CC.INK;
+  const fit = (CC.art && CC.art.fit) || ((t, w, m) => Math.min(m, w / (String(t).length * 0.5)));
+  const lines = (x0, y0, x1, n, gap = 9, col = "#b9b9c4") => {
+    let s = "";
+    for (let i = 0; i < n; i++) s += path(`M${x0},${y0 + i * gap} H${x1 - (i % 3) * 8}`, { stroke: col, sw: 3 });
+    return s;
+  };
+
+  CC.register("document", {
+    category: "objects", label: "Document (paper with title)", size: [70, 90], anchor: [35, 90],
+    points: { top: [0, -90], center: [0, -45] },
+    options: { title: "text", lines: "number" }, defaults: { title: "", lines: 5 },
+    colors: { main: "#ffffff", fold: "#d8d8de" },
+    notes: "A letter, order, rule or any paper. title may use \\n for two lines. Put a stamp item on top for ADVISORY, VOID and the like.",
+    draw(o, c) {
+      const w = 70, h = 90, x = -35, y = -90, f = 14;
+      let g = `<path d="M${x},${y} H${x + w - f} L${x + w},${y + f} V${y + h} H${x} Z" fill="${c.main}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>` +
+        `<path d="M${x + w - f},${y} V${y + f} H${x + w}" fill="${c.fold}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+      let ty = y + 26;
+      if (o.title) {
+        const t = String(o.title), size = fit(t.split("\n").reduce((a, b) => (a.length > b.length ? a : b)), w - 14, 11, 0.56);
+        ty = y + f + 4 + size * 0.8;  // first line starts below the folded corner
+        g += txt(0, ty, t, { size, maxw: w - 8 });
+        ty += size * 1.2 * (t.split("\n").length - 1) + 10;
+      }
+      const n = Math.min(o.lines, Math.floor((y + h - 8 - ty) / 9) + 1);
+      return g + lines(x + 8, ty, x + w - 8, Math.max(0, n));
+    },
+  });
+
+  CC.register("share-certificates", {
+    category: "objects", label: "Stack of share certificates", size: [64, 48], anchor: [32, 48],
+    points: { top: [0, -48], center: [0, -24] },
+    options: { text: "text" }, defaults: { text: "SHARES" }, colors: { main: "#e6f4dc", seal: "#d4a017" },
+    draw(o, c) {
+      let g = "";
+      for (let i = 2; i >= 0; i--) g += rect(-32 + i * 4, -46 + i * 4, 56, 36, c.main, { rx: 2, sw: 1.8 });
+      const size = fit(o.text, 44, 9, 0.56);
+      return g + txt(-4, -24, o.text, { size, maxw: 50 }) + circle(14, -16, 4, c.seal, { sw: 1.2 }) + path("M-26,-18 H4", { stroke: "#9ab38c", sw: 2 });
+    },
+  });
+
+  CC.register("briefcase", {
+    category: "objects", label: "Briefcase", size: [46, 38], anchor: [23, 38],
+    points: { top: [0, -38], center: [0, -17] },
+    options: {}, defaults: {}, colors: { main: "#7a4b2a" },
+    draw: (o, c) => rect(-23, -30, 46, 30, c.main, { rx: 4, sw: 2.2 }) + path("M-8,-30 V-37 H8 V-30", { sw: 2.4 }) + path("M-23,-18 H23", { sw: 1.6 }) + rect(-4, -21, 8, 6, "#d4a017", { rx: 1, sw: 1.2 }),
+  });
+
+  CC.register("megaphone", {
+    category: "objects", label: "Megaphone (points right)", size: [54, 34], anchor: [27, 34],
+    points: { mouth: [10, -17], handle: [-18, -10] },
+    options: {}, defaults: {}, colors: { main: "#e0392b" },
+    draw: (o, c) => poly([[-24, -21], [6, -32], [6, -2], [-24, -13]], c.main, { sw: 2 }) + rect(-27, -22, 6, 10, "#555", { rx: 2, sw: 1.6 }) +
+      path("M12,-26 Q18,-17 12,-8 M18,-30 Q26,-17 18,-4", { sw: 2 }),
+  });
+
+  CC.register("cash", {
+    category: "objects", label: "Cash (bills)", size: [56, 30], anchor: [28, 30],
+    points: { top: [0, -30], center: [0, -15] },
+    options: { text: "text" }, defaults: { text: "₱" }, colors: { main: "#7fc77a" },
+    draw(o, c) {
+      const size = fit(o.text, 30, 14, 0.56);
+      return rect(-24, -28, 48, 22, c.main, { rx: 2, sw: 1.8 }) + rect(-28, -24, 48, 22, c.main, { rx: 2, sw: 1.8 }) +
+        ellipse(-4, -13, 9, 7, "#ffffff55", { sw: 1.2 }) + txt(-4, -13 + size * 0.36, o.text, { size, maxw: 40 });
+    },
+  });
+
+  CC.register("price-tag", {
+    category: "objects", label: "Price tag (title and text)", size: [170, 104], anchor: [85, 104],
+    points: { hole: [-70, -52], center: [5, -52], top: [0, -104] },
+    options: { title: "text", text: "text" }, defaults: { title: "PRICE", text: "" }, colors: { main: "#ffe08a", string: INK },
+    notes: "text may use \\n line breaks; keep each line under about 22 characters.",
+    draw(o, c) {
+      let g = path("M-70,-52 C-84,-60 -88,-88 -76,-101", { stroke: c.string, sw: 2 }) +
+        poly([[-78, -102], [62, -102], [85, -52], [62, -2], [-78, -2]], c.main) + circle(-70, -52, 7, "#fff", { sw: 2 });
+      g += txt(0, -78, o.title, { size: 20, font: "head" });
+      if (o.text) {
+        const ls = String(o.text).split("\n"), size = Math.min(12, 54 / ls.length);
+        g += txt(0, -60 + size * 0.36, o.text, { size });
+      }
+      return g;
+    },
+  });
+
+  CC.register("crown", {
+    category: "objects", label: "Crown (control, power)", size: [76, 44], anchor: [38, 44],
+    points: { top: [0, -44], center: [0, -20] },
+    options: {}, defaults: {}, colors: { main: "#f5c518", gem: "#e0392b" },
+    draw: (o, c) => poly([[-33, -4], [-37, -36], [-18, -19], [0, -42], [18, -19], [37, -36], [33, -4]], c.main) +
+      [[-37, -36], [0, -42], [37, -36]].map(([x, y]) => circle(x, y, 4.4, c.gem, { sw: 1.5 })).join(""),
+  });
+
+  CC.register("door", {
+    category: "objects", label: "Door (optional sign above)", size: [40, 70], anchor: [20, 70],
+    sizeFor: (o) => [o.sign ? Math.max(40, tw(o.sign, 11) + 16) : 40, o.sign ? 96 : 70],
+    anchorFor: (o) => [o.sign ? Math.max(40, tw(o.sign, 11) + 16) / 2 : 20, o.sign ? 96 : 70],
+    pointsFor: (o) => ({ top: [0, o.sign ? -96 : -70], knob: [12, -35], center: [0, -35] }),
+    options: { sign: "text" }, defaults: { sign: "" }, colors: { main: "#c0392b", sign: "#1f7a3a" },
+    draw(o, c) {
+      let g = rect(-20, -70, 40, 70, c.main, { rx: 2 }) + rect(-14, -62, 28, 22, "#00000018", { rx: 1, sw: 1.2 }) + circle(12, -35, 2.6, "#f5c518", { sw: 1.2 });
+      if (o.sign) {
+        const w = tw(o.sign, 11) + 14;
+        g += rect(-w / 2, -96, w, 20, c.sign, { rx: 10, sw: 2 }) + txt(0, -82, o.sign, { size: 11, fill: "#fff" });
+      }
+      return g;
+    },
+  });
+
+  CC.register("podium", {
+    category: "objects", label: "Podium or lectern (optional front text)", size: [76, 70], anchor: [38, 70],
+    points: { top: [0, -70], center: [0, -35] },
+    options: { text: "text" }, defaults: { text: "" }, colors: { main: "#9b6a43", top: "#b98458" },
+    notes: "Draw the person first, then the podium, so the podium hides the legs.",
+    draw(o, c) {
+      let g = poly([[-30, -62], [30, -62], [24, 0], [-24, 0]], c.main) + rect(-38, -70, 76, 10, c.top, { rx: 2, sw: 2 });
+      if (o.text) g += txt(0, -28, o.text, { size: fit(o.text, 44, 14, 0.43), font: "head", fill: "#fff", maxw: 52 });
+      return g;
+    },
+  });
+
+  CC.register("crate", {
+    category: "objects", label: "Crate or platform (optional front text)", size: [86, 36], anchor: [43, 36],
+    points: { top: [0, -36], center: [0, -18] },
+    options: { text: "text" }, defaults: { text: "" }, colors: { main: "#c9b28a" },
+    notes: "A person can stand on it: put the person's feet at the crate's top point.",
+    draw(o, c) {
+      let g = rect(-43, -36, 86, 36, c.main, { rx: 2 }) + path("M-43,-24 H43 M-43,-12 H43", { stroke: "#00000022", sw: 1.5 });
+      if (o.text) g += txt(0, -12, o.text, { size: fit(o.text, 70, 14, 0.43), font: "head", maxw: 80 });
+      return g;
+    },
+  });
+
+  CC.register("checklist", {
+    category: "objects", label: "Checklist (each line starts with + or x)", size: [220, 90], anchor: [0, 0],
+    sizeFor: (o) => [Math.max(120, Math.max(...o.items.map((s) => tw(String(s).slice(1).trim(), 13))) + 46), o.items.length * 26 + 14],
+    anchorFor: () => [0, 0],
+    pointsFor: (o) => ({ top_left: [0, 0] }),
+    options: { items: "list" }, defaults: { items: ["+ first point", "x second point"] },
+    colors: { main: "#ffffff", yes: "#1f7a3a", no: "#c62828" },
+    notes: "Anchor is the top-left corner. Lines starting with + get a green check, lines starting with x a red cross.",
+    draw(o, c) {
+      const [w, h] = [Math.max(120, Math.max(...o.items.map((s) => tw(String(s).slice(1).trim(), 13))) + 46), o.items.length * 26 + 14];
+      let g = rect(0, 0, w, h, c.main, { rx: 6, sw: 2.5 });
+      o.items.forEach((s, i) => {
+        const ok = String(s).trim().startsWith("+"), y = 26 + i * 26;
+        g += (ok ? path(`M12,${y - 6} l5,6 l9,-12`, { stroke: c.yes, sw: 3.2 }) : path(`M12,${y - 12} l12,12 M24,${y - 12} l-12,12`, { stroke: c.no, sw: 3.2 })) +
+          txt(34, y, String(s).trim().slice(1).trim(), { size: 13, anchor: "start", fill: ok ? INK : c.no });
+      });
+      return g;
+    },
+  });
+})(CC);
+
+/* ---------------------------------------------------------------- more objects */
+(function (CC) {
+  const { rect, txt, path, poly, circle, ellipse, tw } = CC.svg;
+  const INK = CC.INK;
+  const fit = CC.art.fit;
+
+  // size [w, h]; anchor = bottom centre
+  function obj(name, label, size, colors, draw, extra = {}) {
+    const [w, h] = size;
+    CC.register(name, Object.assign({
+      category: "objects", label, size, anchor: [w / 2, h],
+      points: { top: [0, -h], center: [0, -h / 2] }, options: {}, defaults: {}, colors, draw,
+    }, extra));
+  }
+  const textOpt = (def) => ({ options: { text: "text" }, defaults: { text: def } });
+  const paperTitle = (title, w, y, max = 11) => (title ? txt(0, y, title, { size: fit(String(title).split("\n").reduce((a, b) => (a.length > b.length ? a : b)), w, max, 0.56), maxw: w + 4 }) : "");
+  const docDraw = (o, c) => CC.get("document").draw(Object.assign({ lines: 4 }, o), c);
+
+  // papers
+  obj("contract", "Contract (title, text, two signatures)", [70, 90], { main: "#ffffff", fold: "#d8d8de", ink: "#2b5797" }, (o, c) =>
+    docDraw({ title: o.title, lines: 3 }, c) + path("M-28,-18 q4,-8 8,0 t8,0 M4,-18 q4,-8 8,0 t8,0", { stroke: c.ink, sw: 1.8 }) + path("M-28,-12 H-6 M4,-12 H26", { sw: 1.2 }),
+    { options: { title: "text" }, defaults: { title: "CONTRACT" } });
+
+  obj("deed", "Deed (rolled paper with ribbon)", [74, 92], { main: "#f6edd6", ribbon: "#c0392b" }, (o, c) =>
+    rect(-32, -84, 64, 76, c.main, { sw: 2.2 }) + ellipse(0, -84, 35, 6, c.main, { sw: 2 }) + ellipse(0, -8, 35, 6, c.main, { sw: 2 }) +
+    paperTitle(o.title, 54, -64, 10) + [0, 1, 2].map((i) => path(`M-22,${-48 + i * 9} H22`, { stroke: "#c9bfa6", sw: 2.5 })).join("") +
+    poly([[-6, -14], [0, -2], [6, -14]], c.ribbon, { sw: 1.4 }) + circle(0, -16, 6, c.ribbon, { sw: 1.4 }),
+    { options: { title: "text" }, defaults: { title: "DEED OF SALE" } });
+
+  obj("land-title", "Land title (framed certificate with seal)", [74, 94], { main: "#fbf6e6", frame: "#2f6f4f", seal: "#d4a017" }, (o, c) =>
+    rect(-36, -92, 72, 92, c.main, { sw: 2.4 }) + rect(-31, -87, 62, 82, "none", { stroke: c.frame, sw: 2 }) + paperTitle(o.title, 54, -72, 10) +
+    [0, 1, 2].map((i) => path(`M-22,${-56 + i * 9} H22`, { stroke: "#c9c2a8", sw: 2.5 })).join("") + circle(16, -18, 8, c.seal, { sw: 1.6 }) + path("M12,-10 l-3,9 M20,-10 l3,9", { stroke: c.seal, sw: 2 }),
+    { options: { title: "text" }, defaults: { title: "LAND TITLE" } });
+
+  obj("check", "Check (amount and signature)", [112, 48], { main: "#e6f2e6", line: "#7aa37a", ink: "#2b5797" }, (o, c) =>
+    rect(-56, -46, 112, 44, c.main, { rx: 3, sw: 2 }) + path("M-48,-30 H10 M-48,-14 H10", { stroke: c.line, sw: 1.6 }) + rect(18, -38, 32, 14, "#ffffff", { sw: 1.4 }) +
+    txt(34, -27, o.text, { size: fit(o.text, 28, 10, 0.56), maxw: 30 }) + path("M18,-14 q5,-8 10,0 t10,0 t10,0", { stroke: c.ink, sw: 1.6 }),
+    textOpt("₱"));
+
+  obj("letter", "Letter in an envelope", [72, 50], { main: "#f6f0e2", stamp: "#c0392b" }, (o, c) =>
+    rect(-36, -48, 72, 48, c.main, { rx: 2, sw: 2.2 }) + path("M-36,-48 L0,-20 L36,-48", { sw: 1.8 }) + rect(20, -44, 12, 14, c.stamp, { sw: 1.2 }) +
+    (o.text ? txt(-6, -8, o.text, { size: fit(o.text, 50, 9, 0.56), maxw: 60 }) : ""), textOpt(""));
+
+  obj("id-card", "ID card (photo and name)", [66, 44], { main: "#ffffff", band: "#2e6db4", photo: "#cfd8dc" }, (o, c) =>
+    rect(-32, -42, 64, 42, c.main, { rx: 5, sw: 2 }) + rect(-32, -42, 64, 9, c.band, { rx: 0, sw: 1.4 }) + rect(-26, -30, 18, 22, c.photo, { sw: 1.4 }) +
+    circle(-17, -23, 4, "#9aa0a8", { sw: 0, stroke: "none" }) + (o.text ? txt(12, -18, o.text, { size: fit(o.text, 34, 8, 0.56), maxw: 36 }) : "") + path("M-2,-10 H26", { stroke: "#b9b9c4", sw: 2 }),
+    textOpt(""));
+
+  obj("money-bag", "Money bag", [58, 66], { main: "#c9a36a", tie: "#8b5a2b" }, (o, c) =>
+    `<path d="M-12,-50 Q-30,-40 -28,-18 Q-26,0 0,0 Q26,0 28,-18 Q30,-40 12,-50 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.2"/>` +
+    poly([[-12, -50], [-16, -64], [0, -56], [16, -64], [12, -50]], c.main, { sw: 2 }) + path("M-12,-50 H12", { stroke: c.tie, sw: 3 }) +
+    txt(0, -16, o.text, { size: fit(o.text, 34, 22, 0.56), maxw: 44 }), textOpt("₱"));
+
+  // legal
+  obj("gavel", "Gavel and sound block", [72, 46], { main: "#7a4b2a", block: "#a0703f" }, (o, c) =>
+    rect(-30, -10, 44, 10, c.block, { rx: 2, sw: 2 }) + `<g transform="rotate(-25 0 -26)">${rect(-4, -30, 46, 6, c.main, { rx: 2, sw: 1.8 })}${rect(-18, -40, 18, 26, c.main, { rx: 3, sw: 2 })}</g>`,
+    { points: { head: [-8, -30], handle: [30, -36], top: [0, -46] } });
+
+  obj("scales", "Scales of justice", [86, 78], { main: "#d4a017" }, (o, c) =>
+    path("M0,-70 V-6 M-16,-4 H16", { sw: 3 }) + path("M0,-70 V-6", { stroke: c.main, sw: 2 }) + path("M-34,-62 H34", { stroke: c.main, sw: 3 }) + circle(0, -72, 4, c.main, { sw: 1.4 }) +
+    path("M-34,-62 L-42,-34 M-34,-62 L-26,-34 M34,-62 L26,-34 M34,-62 L42,-34", { sw: 1.2 }) +
+    `<path d="M-44,-34 Q-34,-24 -24,-34 Z M24,-34 Q34,-24 44,-34 Z" fill="${c.main}" stroke="${INK}" stroke-width="1.8"/>` + rect(-18, -8, 36, 8, c.main, { rx: 2, sw: 1.8 }));
+
+  obj("law-book", "Law book (spine label)", [50, 66], { main: "#7a1f2b", band: "#d4a017", pages: "#f6f0e2" }, (o, c) =>
+    rect(-20, -64, 44, 62, c.pages, { rx: 2, sw: 1.8 }) + rect(-24, -64, 42, 62, c.main, { rx: 3, sw: 2.2 }) + rect(-24, -54, 42, 6, c.band, { sw: 1 }) + rect(-24, -18, 42, 6, c.band, { sw: 1 }) +
+    txt(-3, -30, o.text, { size: fit(o.text, 36, 12, 0.43), font: "head", fill: "#ffffff", maxw: 40 }), textOpt("LAW"));
+
+  obj("handcuffs", "Handcuffs", [80, 34], { main: "#b8bec7" }, (o, c) => {
+    const cuff = (x) => `<path d="M${x - 4},-28 A13,13 0 1 0 ${x + 9},-17" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>` +
+      `<path d="M${x - 4},-28 A13,13 0 1 0 ${x + 9},-17" fill="none" stroke="${c.main}" stroke-width="4" stroke-linecap="round"/>` + rect(x - 6, -34, 14, 12, c.main, { rx: 2, sw: 1.8 });
+    return cuff(-24) + cuff(18) + ellipse(-8, -26, 5, 3, "none", { stroke: INK, sw: 2 }) + ellipse(0, -26, 5, 3, "none", { stroke: INK, sw: 2 });
+  });
+
+  // office and home
+  obj("laptop", "Laptop", [84, 54], { main: "#4b5563", screen: "#9fd3ff" }, (o, c) =>
+    rect(-30, -52, 60, 40, c.main, { rx: 3, sw: 2 }) + rect(-25, -47, 50, 30, c.screen, { sw: 1.4 }) + poly([[-38, -12], [38, -12], [42, 0], [-42, 0]], c.main, { sw: 2 }));
+
+  obj("phone", "Phone", [26, 46], { main: "#2b2b2b", screen: "#9fd3ff" }, (o, c) =>
+    rect(-12, -46, 24, 46, c.main, { rx: 4, sw: 2 }) + rect(-9, -40, 18, 32, c.screen, { sw: 1.2 }) + circle(0, -4, 1.8, "#888888", { sw: 0 }));
+
+  obj("calendar", "Calendar page", [62, 68], { main: "#ffffff", band: "#c62828" }, (o, c) => {
+    const lines = String(o.text).split("\n");
+    return rect(-30, -62, 60, 62, c.main, { rx: 4, sw: 2 }) + rect(-30, -62, 60, 16, c.band, { rx: 0, sw: 2 }) + path("M-16,-68 V-58 M16,-68 V-58", { sw: 3 }) +
+      txt(0, -50, lines[0] || "", { size: 11, fill: "#ffffff" }) + txt(0, -14, lines[1] || "", { size: fit(lines[1] || "", 50, 26, 0.56), maxw: 56 });
+  }, { options: { text: "text" }, defaults: { text: "JUL\n28" }, notes: "text: the month on the first line, the day on the second (\"JUL\\n28\")." });
+
+  obj("clock", "Wall clock", [58, 58], { main: "#ffffff", rim: "#2f3e5c" }, (o, c) => {
+    const a = ((o.hour % 12) / 12) * 2 * Math.PI, m = ((o.minute || 0) / 60) * 2 * Math.PI;
+    return circle(0, -29, 27, c.rim, { sw: 2 }) + circle(0, -29, 22, c.main, { sw: 1.4 }) +
+      path(`M0,-29 L${CC.r2(Math.sin(a) * 11)},${CC.r2(-29 - Math.cos(a) * 11)} M0,-29 L${CC.r2(Math.sin(m) * 17)},${CC.r2(-29 - Math.cos(m) * 17)}`, { sw: 2.4 });
+  }, { options: { hour: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12], minute: [0, 15, 30, 45] }, defaults: { hour: 3, minute: 0 } });
+
+  obj("desk", "Office desk", [146, 64], { main: "#8b5a2b", top: "#a0703f" }, (o, c) =>
+    rect(-66, -54, 8, 54, c.main, { sw: 1.8 }) + rect(20, -54, 46, 54, c.main, { sw: 2 }) + path("M20,-36 H66 M20,-18 H66", { sw: 1.4 }) + rect(-72, -64, 144, 10, c.top, { rx: 2, sw: 2 }),
+    { points: { top: [0, -64], top_left: [-50, -64], top_right: [50, -64] } });
+
+  obj("chair", "Chair (seat faces right)", [58, 86], { main: "#7a4b2a" }, (o, c) =>
+    rect(-24, -84, 8, 84, c.main, { sw: 1.8 }) + rect(-24, -40, 50, 8, c.main, { sw: 1.8 }) + rect(20, -34, 6, 34, c.main, { sw: 1.6 }),
+    { points: { seat: [2, -40], top: [-20, -84] }, notes: "A person with pose sit sits on it: put the person's feet near x+12, at the chair's own y." });
+
+  obj("table", "Table", [124, 58], { main: "#a0703f" }, (o, c) =>
+    rect(-54, -50, 8, 50, c.main, { sw: 1.8 }) + rect(46, -50, 8, 50, c.main, { sw: 1.8 }) + rect(-62, -58, 124, 10, c.main, { rx: 2, sw: 2 }),
+    { points: { top: [0, -58] } });
+
+  obj("bed", "Bed", [156, 70], { main: "#8b5a2b", sheet: "#ffffff", blanket: "#6a8caf" }, (o, c) =>
+    rect(-74, -70, 10, 70, c.main, { sw: 2 }) + rect(64, -48, 10, 48, c.main, { sw: 2 }) + rect(-66, -40, 132, 14, c.sheet, { rx: 4, sw: 2 }) +
+    ellipse(-48, -44, 14, 7, c.sheet, { sw: 1.8 }) + rect(-30, -44, 96, 18, c.blanket, { rx: 4, sw: 2 }) + rect(-70, -26, 140, 8, c.main, { sw: 2 }),
+    { points: { pillow: [-48, -48], top: [0, -46] }, notes: "To show someone lying in bed, draw the person after the bed with rotation -90." });
+
+  obj("hammer", "Hammer", [54, 64], { main: "#8b5a2b", head: "#6b7078" }, (o, c) =>
+    `<g transform="rotate(20 0 -32)">${rect(-3, -48, 6, 48, c.main, { rx: 2, sw: 1.8 })}${rect(-16, -60, 32, 12, c.head, { rx: 2, sw: 2 })}</g>`);
+
+  obj("wrench", "Wrench", [54, 64], { main: "#9aa0a8" }, (o, c) =>
+    `<g transform="rotate(30 0 -32)"><path d="M-4,-2 V-46 Q-14,-50 -12,-60 L-6,-56 L-2,-60 L2,-60 L6,-56 L12,-60 Q14,-50 4,-46 V-2 Z" fill="${c.main}" stroke="${INK}" stroke-width="2"/></g>`);
+
+  obj("plate", "Plate of food (rice and viand)", [66, 28], { main: "#ffffff", rice: "#fbfaf4", food: "#a0522d" }, (o, c) =>
+    ellipse(0, -8, 32, 8, c.main, { sw: 2 }) + `<path d="M-22,-10 Q-16,-26 -4,-10 Z" fill="${c.rice}" stroke="${INK}" stroke-width="1.6"/>` + ellipse(12, -12, 12, 6, c.food, { sw: 1.6 }));
+
+  obj("gun", "Gun (cartoon pistol, points right)", [60, 38], { main: "#3b3f46", grip: "#6b4f2a" }, (o, c) =>
+    rect(-26, -36, 54, 14, c.main, { rx: 3, sw: 2 }) + poly([[-26, -24], [-6, -24], [-12, 0], [-28, 0]], c.grip, { sw: 2 }) + path("M-6,-22 q4,8 -2,10", { sw: 2 }));
+
+  obj("knife", "Knife (points right)", [64, 18], { main: "#d9dde4", handle: "#3b2a1a" }, (o, c) =>
+    rect(-30, -12, 20, 9, c.handle, { rx: 3, sw: 1.8 }) + poly([[-10, -14], [30, -10], [-10, -2]], c.main, { sw: 1.8 }));
+
+  obj("bolo", "Bolo (long blade, points right)", [88, 24], { main: "#d9dde4", handle: "#6b4f2a" }, (o, c) =>
+    rect(-42, -14, 22, 10, c.handle, { rx: 3, sw: 1.8 }) + `<path d="M-20,-16 L30,-18 Q44,-14 40,-4 L-20,-4 Z" fill="${c.main}" stroke="${INK}" stroke-width="1.8"/>`);
+
+  // symbols
+  obj("key", "Key", [64, 28], { main: "#d4a017" }, (o, c) =>
+    circle(-20, -14, 11, c.main, { sw: 2 }) + circle(-20, -14, 4, "#ffffff", { sw: 1.4 }) + rect(-9, -17, 40, 6, c.main, { sw: 1.8 }) + rect(20, -11, 4, 7, c.main, { sw: 1.4 }) + rect(27, -11, 4, 9, c.main, { sw: 1.4 }));
+
+  obj("lock", "Padlock", [44, 56], { main: "#d4a017" }, (o, c) =>
+    path("M-12,-30 V-42 Q-12,-54 0,-54 Q12,-54 12,-42 V-30", { stroke: "#9aa0a8", sw: 5 }) + rect(-20, -32, 40, 32, c.main, { rx: 4, sw: 2.2 }) + circle(0, -18, 4, INK, { sw: 0 }) + rect(-1.5, -18, 3, 8, INK, { sw: 0 }));
+
+  obj("shield", "Shield (protection), optional text", [54, 64], { main: "#2e6db4", rim: "#d4a017" }, (o, c) =>
+    `<path d="M0,-62 L24,-54 V-34 Q24,-12 0,0 Q-24,-12 -24,-34 V-54 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.4"/>` +
+    `<path d="M0,-56 L18,-50 V-34 Q18,-16 0,-6 Q-18,-16 -18,-34 V-50 Z" fill="none" stroke="${c.rim}" stroke-width="2"/>` +
+    (o.text ? txt(0, -26, o.text, { size: fit(o.text, 32, 13, 0.43), font: "head", fill: "#ffffff", maxw: 38 }) : ""), textOpt(""));
+
+  obj("trophy", "Trophy", [54, 68], { main: "#d4a017", base: "#6b4f2a" }, (o, c) =>
+    path("M-16,-58 Q-30,-58 -24,-44 Q-20,-36 -12,-38 M16,-58 Q30,-58 24,-44 Q20,-36 12,-38", { stroke: c.main, sw: 3.5 }) +
+    `<path d="M-18,-66 H18 Q18,-36 0,-30 Q-18,-36 -18,-66 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.2"/>` + rect(-4, -30, 8, 14, c.main, { sw: 1.6 }) + rect(-16, -16, 32, 16, c.base, { rx: 2, sw: 2 }));
+
+  obj("judge-bench", "Judge's bench (front panel, draw after the judge)", [224, 96], { main: "#8b5a2b", top: "#a0703f", seal: "#d4a017" }, (o, c) =>
+    rect(-104, -86, 208, 86, c.main) + rect(-112, -96, 224, 12, c.top, { rx: 2, sw: 2 }) + rect(-90, -72, 180, 58, "none", { stroke: "#6b4420", sw: 2 }) +
+    circle(0, -44, 16, c.seal, { sw: 2 }) + path("M-8,-44 H8 M0,-52 V-36", { sw: 1.4 }) + (o.text ? txt(0, -18, o.text, { size: fit(o.text, 160, 12, 0.56), fill: "#f6e7d0", maxw: 190 }) : ""),
+    Object.assign(textOpt(""), { points: { top: [0, -96], judge_feet: [0, -40] }, notes: "Put the judge (pose stand) with feet at judge_feet, then this bench later in the items list so it hides the judge's legs." }));
+})(CC);
+
+if (typeof module !== "undefined") module.exports = CC;

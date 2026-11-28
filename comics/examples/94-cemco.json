@@ -1,0 +1,2252 @@
+{
+  "case": {
+    "no": 94,
+    "short_title": "Cemco v. National Life",
+    "full_title": "Cemco Holdings, Inc. v. National Life Insurance Company of the Philippines, Inc.",
+    "cite": "G.R. No. 171815 · August 7, 2007 · Third Division, Chico-Nazario, J.",
+    "subject": "Securities Regulation Code",
+    "topic": "Tender Offers",
+    "digest": "94-cemco-v-national-life.md",
+    "short_version": "Cemco took control of a listed company (UCC) by buying most of its parent, UCHC. The Supreme Court held that the tender offer rule still applied, because what counts is acquiring control, however it's done."
+  },
+  "cast": [
+    {
+      "id": "cemco",
+      "name": "Cemco",
+      "asset": "person",
+      "opts": {
+        "outfit": "casual",
+        "headwear": "hardhat",
+        "skin": "t2",
+        "hair": "short"
+      },
+      "colors": {
+        "main": "#e07a1f",
+        "hair": "#2b2118"
+      }
+    },
+    {
+      "id": "natlife",
+      "name": "National Life",
+      "asset": "person",
+      "opts": {
+        "outfit": "casual",
+        "hair": "long",
+        "skin": "t4"
+      },
+      "colors": {
+        "main": "#2e6db4",
+        "hair": "#1d1a17"
+      }
+    },
+    {
+      "id": "bci",
+      "name": "BCI",
+      "asset": "person",
+      "opts": {
+        "outfit": "suit",
+        "hair": "short",
+        "skin": "t2"
+      },
+      "colors": {
+        "main": "#2f8f5b",
+        "legs": "#2a3347",
+        "hair": "#5a3a22"
+      }
+    },
+    {
+      "id": "acc",
+      "name": "ACC",
+      "asset": "person",
+      "opts": {
+        "outfit": "suit",
+        "hair": "curly",
+        "skin": "t2"
+      },
+      "colors": {
+        "main": "#5fb57f",
+        "legs": "#2a3347",
+        "hair": "#5a3a22"
+      }
+    },
+    {
+      "id": "callangan",
+      "name": "Dir. Callangan",
+      "asset": "person",
+      "opts": {
+        "outfit": "suit",
+        "hair": "short",
+        "skin": "t3",
+        "accessories": [
+          "glasses"
+        ]
+      },
+      "colors": {
+        "main": "#22395c",
+        "hair": "#151515"
+      }
+    },
+    {
+      "id": "pse",
+      "name": "PSE",
+      "asset": "person",
+      "opts": {
+        "outfit": "suit",
+        "hair": "short",
+        "skin": "t3"
+      },
+      "colors": {
+        "main": "#138a8a",
+        "hair": "#2a2a2a"
+      }
+    },
+    {
+      "id": "minority",
+      "name": "Minority stockholder",
+      "asset": "person",
+      "opts": {
+        "outfit": "casual",
+        "hair": "short",
+        "skin": "t2"
+      },
+      "colors": {
+        "main": "#a3a8b3",
+        "hair": "#4a3a2a"
+      }
+    },
+    {
+      "id": "minority2",
+      "name": "Minority stockholder",
+      "asset": "person",
+      "opts": {
+        "outfit": "casual",
+        "hair": "short",
+        "skin": "t4"
+      },
+      "colors": {
+        "main": "#a3a8b3",
+        "hair": "#1d1a17"
+      }
+    },
+    {
+      "id": "buyer",
+      "name": "A buyer",
+      "asset": "person",
+      "opts": {
+        "outfit": "casual",
+        "hair": "short",
+        "skin": "t2"
+      },
+      "colors": {
+        "main": "#6d7480"
+      }
+    },
+    {
+      "id": "uchc",
+      "name": "UCHC",
+      "asset": "office-tower",
+      "opts": {
+        "sign": "UCHC",
+        "floors": 4
+      },
+      "colors": {
+        "main": "#7b52ab"
+      }
+    },
+    {
+      "id": "ucc",
+      "name": "UCC",
+      "asset": "factory",
+      "opts": {
+        "sign": "UCC"
+      },
+      "looks": {
+        "no-smoke": {
+          "opts": {
+            "smoke": false
+          }
+        }
+      }
+    },
+    {
+      "id": "sec",
+      "name": "SEC",
+      "asset": "agency",
+      "opts": {
+        "sign": "SEC"
+      }
+    },
+    {
+      "id": "ca",
+      "name": "Court of Appeals",
+      "asset": "court",
+      "opts": {
+        "sign": "COURT OF APPEALS",
+        "columns": 4
+      },
+      "colors": {
+        "main": "#f3ede6",
+        "band": "#7a5a3e"
+      }
+    },
+    {
+      "id": "sc",
+      "name": "Supreme Court",
+      "asset": "court",
+      "opts": {
+        "sign": "SUPREME COURT",
+        "columns": 5
+      },
+      "colors": {
+        "main": "#f4eeee",
+        "band": "#7a1f2b"
+      }
+    }
+  ],
+  "panels": [
+    {
+      "role": "cast",
+      "width": "full",
+      "height": 300,
+      "caption": "**Meet the players.** Union Cement Corporation (UCC) is a cement company listed on the stock exchange. Its two big stockholders are UCHC, with 60.51%, and Cemco, with 17.03%. National Life is one of UCC's minority stockholders.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 262,
+          "opts": {
+            "width": 800,
+            "height": 38
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "uchc",
+          "x": 125,
+          "y": 262,
+          "size": 0.97
+        },
+        {
+          "kind": "text",
+          "x": 125,
+          "y": 286,
+          "text": "holding company, not listed",
+          "opts": {
+            "size": 11
+          },
+          "colors": {
+            "main": "#555555"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "ucc",
+          "x": 365,
+          "y": 262,
+          "size": 1.07
+        },
+        {
+          "kind": "pill",
+          "x": 431,
+          "y": 108,
+          "text": "PSE-listed",
+          "opts": {
+            "size": 10
+          },
+          "colors": {
+            "main": "#138a8a"
+          }
+        },
+        {
+          "kind": "text",
+          "x": 340,
+          "y": 286,
+          "text": "cement company, listed",
+          "opts": {
+            "size": 11
+          },
+          "colors": {
+            "main": "#555555"
+          }
+        },
+        {
+          "kind": "arrow",
+          "from": [
+            188,
+            150
+          ],
+          "to": [
+            270,
+            182
+          ],
+          "opts": {
+            "width": 4.5,
+            "bend": -18
+          },
+          "colors": {
+            "main": "#7b52ab"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 225,
+          "y": 140,
+          "text": "owns 60.51%",
+          "colors": {
+            "main": "#7b52ab"
+          }
+        },
+        {
+          "kind": "arrow",
+          "from": [
+            532,
+            175
+          ],
+          "to": [
+            482,
+            196
+          ],
+          "opts": {
+            "width": 4.5,
+            "bend": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 490,
+          "y": 150,
+          "text": "owns 17.03%",
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "minority",
+          "x": 720,
+          "y": 262,
+          "size": 0.62,
+          "opts": {
+            "pose": "stand",
+            "face": "smile"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "minority",
+          "x": 760,
+          "y": 262,
+          "size": 0.62,
+          "flip": true,
+          "opts": {
+            "pose": "stand",
+            "face": "smile"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "id": "cemco",
+          "x": 565,
+          "y": 262,
+          "opts": {
+            "pose": "hips",
+            "face": "smug"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 565,
+          "y": 281,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "natlife",
+          "id": "natlife",
+          "x": 668,
+          "y": 262,
+          "opts": {
+            "pose": "stand",
+            "face": "neutral"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 668,
+          "y": 281,
+          "text": "National Life",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#2e6db4"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 580,
+          "y": 42,
+          "w": 190,
+          "text": "I'm one of UCC's minority stockholders.",
+          "tail": {
+            "item": "natlife",
+            "point": "top"
+          }
+        }
+      ]
+    },
+    {
+      "role": "story",
+      "width": "half",
+      "height": 280,
+      "caption": "**Who owns UCHC?** BCI owns 21.31%. ACC, a subsidiary of BCI, owns 29.69%. Cemco already owns 9%.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 250,
+          "opts": {
+            "width": 400,
+            "height": 30
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "uchc",
+          "x": 255,
+          "y": 250,
+          "size": 0.84
+        },
+        {
+          "kind": "cast",
+          "who": "bci",
+          "x": 52,
+          "y": 250,
+          "opts": {
+            "pose": "stand",
+            "face": "smile"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 52,
+          "y": 269,
+          "text": "BCI",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#2f8f5b"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "acc",
+          "x": 132,
+          "y": 250,
+          "size": 0.82,
+          "opts": {
+            "pose": "stand",
+            "face": "smile"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 132,
+          "y": 268,
+          "text": "ACC",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#5fb57f"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "x": 350,
+          "y": 250,
+          "opts": {
+            "pose": "hips",
+            "face": "neutral"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 350,
+          "y": 269,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 52,
+          "y": 128,
+          "text": "owns 21.31%",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#2f8f5b"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 136,
+          "y": 146,
+          "text": "owns 29.69%",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#5fb57f"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 350,
+          "y": 122,
+          "text": "owns 9%",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "bracket",
+          "x": 8,
+          "y": 96,
+          "opts": {
+            "width": 176,
+            "label": ""
+          }
+        },
+        {
+          "kind": "text",
+          "x": 96,
+          "y": 86,
+          "text": "BCI + ACC together: 51%",
+          "opts": {
+            "size": 13
+          }
+        }
+      ]
+    },
+    {
+      "role": "story",
+      "width": "half",
+      "height": 280,
+      "date": "JULY 5, 2004",
+      "caption": "BCI writes the Philippine Stock Exchange (PSE): BCI and ACC have passed resolutions to sell all their UCHC shares to Cemco.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 250,
+          "opts": {
+            "width": 400,
+            "height": 30
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "bci",
+          "id": "bci",
+          "x": 46,
+          "y": 250,
+          "opts": {
+            "pose": "give",
+            "face": "smile",
+            "holds": "share-certificates",
+            "holds_text": "UCHC",
+            "holds_scale": 1.6
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 46,
+          "y": 269,
+          "text": "BCI",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#2f8f5b"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "acc",
+          "x": 150,
+          "y": 250,
+          "size": 0.82,
+          "opts": {
+            "pose": "give",
+            "face": "smile",
+            "holds": "share-certificates",
+            "holds_text": "UCHC",
+            "holds_scale": 1.6
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 150,
+          "y": 268,
+          "text": "ACC",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#5fb57f"
+          }
+        },
+        {
+          "kind": "arrow",
+          "from": [
+            226,
+            160
+          ],
+          "to": [
+            300,
+            160
+          ],
+          "opts": {
+            "width": 4,
+            "bend": -14
+          },
+          "colors": {
+            "main": "#2f8f5b"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 266,
+          "y": 192,
+          "text": "51% of UCHC",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#2f8f5b"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "x": 342,
+          "y": 250,
+          "opts": {
+            "pose": "cheer",
+            "face": "grin"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 342,
+          "y": 269,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 10,
+          "y": 14,
+          "w": 210,
+          "text": "ACC and I will sell our UCHC shares to Cemco.",
+          "tail": {
+            "item": "bci",
+            "point": "top"
+          }
+        }
+      ]
+    },
+    {
+      "role": "story",
+      "width": "full",
+      "height": 350,
+      "date": "JULY 8, 2004",
+      "caption": "**The PSE does the math.** Its circular says Cemco's total beneficial ownership in UCC goes up by 36%, to at least 53%: 17% it holds directly, plus 36% indirectly (60% of UCHC, which owns 60% of UCC).",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 262,
+          "opts": {
+            "width": 800,
+            "height": 88
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "x": 72,
+          "y": 262,
+          "size": 0.92,
+          "opts": {
+            "pose": "point",
+            "face": "grin"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 72,
+          "y": 280,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "uchc",
+          "x": 202,
+          "y": 262,
+          "size": 0.68
+        },
+        {
+          "kind": "cast",
+          "who": "ucc",
+          "x": 360,
+          "y": 262,
+          "size": 0.66
+        },
+        {
+          "kind": "arrow",
+          "from": [
+            120,
+            196
+          ],
+          "to": [
+            158,
+            202
+          ],
+          "opts": {
+            "width": 4
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 132,
+          "y": 174,
+          "text": "60%",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "arrow",
+          "from": [
+            242,
+            222
+          ],
+          "to": [
+            292,
+            226
+          ],
+          "opts": {
+            "width": 4
+          },
+          "colors": {
+            "main": "#7b52ab"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 266,
+          "y": 200,
+          "text": "60.51%",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#7b52ab"
+          }
+        },
+        {
+          "kind": "arrow",
+          "from": [
+            82,
+            124
+          ],
+          "to": [
+            350,
+            168
+          ],
+          "opts": {
+            "width": 3.5,
+            "bend": -55,
+            "dash": true
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 214,
+          "y": 116,
+          "text": "17.03% direct",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#ffffff",
+            "text": "#1b1b1f"
+          }
+        },
+        {
+          "kind": "text",
+          "x": 220,
+          "y": 322,
+          "text": "60% of UCHC × 60.51% of UCC ≈ 36% of UCC (indirect)",
+          "opts": {
+            "size": 14
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "meter",
+          "x": 450,
+          "y": 30,
+          "opts": {
+            "width": 300,
+            "title": "Cemco's slice of UCC after the deal",
+            "segments": [
+              {
+                "value": 17,
+                "label": "17%",
+                "color": "#b5560f",
+                "legend": "direct: Cemco's own UCC shares"
+              },
+              {
+                "value": 36,
+                "label": "36%",
+                "color": "#f2a65a",
+                "legend": "indirect: through UCHC"
+              }
+            ],
+            "thresholds": [
+              {
+                "value": 35,
+                "label": "35%"
+              },
+              {
+                "value": 51,
+                "label": "51%"
+              }
+            ],
+            "total_label": "Cemco: at least 53% of UCC",
+            "threshold_legend": "tender offer triggers in the SEC rules"
+          }
+        }
+      ]
+    },
+    {
+      "role": "story",
+      "width": "full",
+      "height": 270,
+      "date": "JULY 15 TO 27, 2004",
+      "caption": "The PSE asks the SEC whether the tender offer rule applies to Cemco's purchase.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 238,
+          "opts": {
+            "width": 800,
+            "height": 32
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "sec",
+          "x": 690,
+          "y": 238,
+          "size": 0.93
+        },
+        {
+          "kind": "cast",
+          "who": "pse",
+          "id": "pse",
+          "x": 130,
+          "y": 238,
+          "opts": {
+            "pose": "point",
+            "face": "neutral"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 130,
+          "y": 257,
+          "text": "PSE",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#138a8a"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "callangan",
+          "id": "callangan",
+          "x": 550,
+          "y": 238,
+          "flip": true,
+          "opts": {
+            "pose": "give",
+            "face": "neutral",
+            "holds": "document",
+            "holds_text": "July 27",
+            "holds_scale": 1.6
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 550,
+          "y": 257,
+          "text": "Dir. Callangan",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#22395c"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 50,
+          "y": 30,
+          "w": 210,
+          "text": "Does the tender offer rule apply to Cemco's purchase?",
+          "tail": {
+            "item": "pse",
+            "point": "top"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 360,
+          "y": 8,
+          "w": 240,
+          "text": "**July 16:** Our department's stance is no, subject to the SEC en banc."
+        },
+        {
+          "kind": "bubble",
+          "x": 400,
+          "y": 80,
+          "w": 200,
+          "text": "**July 27:** The en banc agrees. Not covered.",
+          "tail": {
+            "item": "callangan",
+            "point": "top"
+          }
+        }
+      ]
+    },
+    {
+      "role": "story",
+      "width": "half",
+      "height": 280,
+      "date": "JULY 28, 2004",
+      "caption": "National Life writes Cemco demanding that it comply with the mandatory tender offer rule. Cemco refuses.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 248,
+          "opts": {
+            "width": 400,
+            "height": 32
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "natlife",
+          "id": "natlife",
+          "x": 85,
+          "y": 248,
+          "opts": {
+            "pose": "give",
+            "face": "yell",
+            "holds": "document",
+            "holds_text": "DEMAND",
+            "holds_scale": 1.6
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 85,
+          "y": 267,
+          "text": "National Life",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#2e6db4"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "id": "cemco",
+          "x": 318,
+          "y": 248,
+          "opts": {
+            "pose": "cross",
+            "face": "smug"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 318,
+          "y": 267,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 10,
+          "y": 16,
+          "w": 200,
+          "style": "shout",
+          "text": "Comply with the mandatory tender offer rule!",
+          "tail": {
+            "item": "natlife",
+            "point": "top"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 262,
+          "y": 62,
+          "w": 100,
+          "text": "No.",
+          "tail": {
+            "item": "cemco",
+            "point": "top"
+          }
+        }
+      ]
+    },
+    {
+      "role": "story",
+      "width": "half",
+      "height": 290,
+      "caption": "**Time out: what's a tender offer?** The Court calls it a publicly announced intention to acquire equity securities of a public company. The one buying control has to offer to buy from the other holders of that class too.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 262,
+          "opts": {
+            "width": 400,
+            "height": 28
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "crate",
+          "x": 81,
+          "y": 262,
+          "opts": {
+            "text": "OFFER"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "buyer",
+          "id": "buyer",
+          "x": 72,
+          "y": 226,
+          "opts": {
+            "pose": "point",
+            "face": "yell",
+            "holds": "megaphone"
+          }
+        },
+        {
+          "kind": "text",
+          "x": 72,
+          "y": 282,
+          "text": "the buyer",
+          "opts": {
+            "size": 12
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "door",
+          "x": 368,
+          "y": 262,
+          "size": 1.1,
+          "opts": {
+            "sign": "EXIT"
+          },
+          "colors": {
+            "main": "#2f8f5b"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "minority",
+          "x": 228,
+          "y": 262,
+          "size": 0.62,
+          "opts": {
+            "pose": "stand",
+            "face": "smile"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "minority",
+          "x": 268,
+          "y": 262,
+          "size": 0.62,
+          "flip": true,
+          "opts": {
+            "pose": "stand",
+            "face": "neutral"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "minority2",
+          "x": 318,
+          "y": 262,
+          "size": 0.62,
+          "opts": {
+            "pose": "give",
+            "face": "grin",
+            "holds": "cash",
+            "holds_scale": 1.5
+          }
+        },
+        {
+          "kind": "text",
+          "x": 270,
+          "y": 282,
+          "text": "minority stockholders",
+          "opts": {
+            "size": 12
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 8,
+          "y": 10,
+          "w": 205,
+          "style": "shout",
+          "text": "Anyone in this class can sell me their shares!",
+          "tail": {
+            "item": "buyer",
+            "point": "top"
+          }
+        }
+      ],
+      "quote": "to protect minority shareholders against any scheme that dilutes the share value of their investments",
+      "quote_label": "Why it exists, in the Court's words",
+      "note": "It gives minority stockholders “the chance to exit the company under reasonable terms”."
+    },
+    {
+      "role": "story",
+      "width": "full",
+      "height": 270,
+      "caption": "**August 2004:** The deal is signed and closes, and National Life files a complaint with the SEC.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "timeline",
+          "x": 25,
+          "y": 192,
+          "opts": {
+            "width": 750,
+            "stops": [
+              {
+                "date": "Aug 5"
+              },
+              {
+                "date": "Aug 12"
+              },
+              {
+                "date": "Aug 19"
+              }
+            ]
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "document",
+          "x": 150,
+          "y": 174,
+          "size": 1.18,
+          "opts": {
+            "title": "Share\nPurchase\nAgreement",
+            "lines": 3
+          }
+        },
+        {
+          "kind": "text",
+          "x": 150,
+          "y": 200,
+          "text": "BCI + ACC sell, Cemco buys",
+          "opts": {
+            "size": 12
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "x": 400,
+          "y": 204,
+          "size": 0.8,
+          "opts": {
+            "pose": "cheer",
+            "face": "grin"
+          }
+        },
+        {
+          "kind": "stamp",
+          "x": 400,
+          "y": 58,
+          "text": "DEAL CLOSED",
+          "rotation": -6,
+          "opts": {
+            "size": 24
+          },
+          "colors": {
+            "main": "#1f7a3a"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "natlife",
+          "id": "natlife",
+          "x": 605,
+          "y": 204,
+          "size": 0.8,
+          "opts": {
+            "pose": "give",
+            "face": "angry",
+            "holds": "document",
+            "holds_text": "COMPLAINT",
+            "holds_scale": 2.24
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "sec",
+          "x": 722,
+          "y": 204,
+          "size": 0.48
+        },
+        {
+          "kind": "bubble",
+          "x": 472,
+          "y": 6,
+          "w": 230,
+          "text": "SEC, please: (1) reverse your July 27 resolution, (2) declare the purchase agreement void, (3) apply the tender offer rule to my UCC shares.",
+          "tail": {
+            "item": "natlife",
+            "point": "top"
+          }
+        }
+      ],
+      "note": "Cemco, UCC, UCHC, BCI and ACC answer that the rule covers only direct purchases of the listed company's own shares. Buying shares of a holding company, they say, is a different thing."
+    },
+    {
+      "role": "story",
+      "width": "half",
+      "height": 280,
+      "date": "FEBRUARY 14, 2005",
+      "caption": "The SEC reverses its July 27 letter and orders Cemco to make a tender offer.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 248,
+          "opts": {
+            "width": 400,
+            "height": 32
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "sec",
+          "id": "sec",
+          "x": 92,
+          "y": 248,
+          "size": 0.85
+        },
+        {
+          "kind": "asset",
+          "asset": "document",
+          "x": 227,
+          "y": 204,
+          "size": 0.85,
+          "opts": {
+            "title": "July 27",
+            "lines": 4
+          }
+        },
+        {
+          "kind": "stamp",
+          "x": 227,
+          "y": 182,
+          "text": "REVERSED",
+          "rotation": -16,
+          "opts": {
+            "size": 17
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "id": "cemco",
+          "x": 338,
+          "y": 248,
+          "opts": {
+            "pose": "shrug",
+            "face": "shock"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 338,
+          "y": 267,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 6,
+          "y": 8,
+          "w": 250,
+          "text": "Cemco must make a tender offer to National Life and the other holders of UCC shares of the class held by UCHC.",
+          "tail": {
+            "item": "sec",
+            "point": "top"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 300,
+          "y": 96,
+          "w": 54,
+          "text": "?!",
+          "opts": {
+            "fs": 16
+          },
+          "tail": {
+            "item": "cemco",
+            "point": "top"
+          }
+        }
+      ]
+    },
+    {
+      "role": "story",
+      "width": "half",
+      "height": 280,
+      "date": "OCTOBER 24, 2005",
+      "caption": "The Court of Appeals affirms the SEC. The SEC had jurisdiction, Cemco was estopped from questioning it anyway, and the tender offer rule covers Cemco's purchase of UCHC stocks.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 248,
+          "opts": {
+            "width": 400,
+            "height": 32
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "ca",
+          "x": 112,
+          "y": 248,
+          "size": 1.2
+        },
+        {
+          "kind": "stamp",
+          "x": 112,
+          "y": 196,
+          "text": "AFFIRMED",
+          "rotation": -10,
+          "opts": {
+            "size": 26
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "id": "cemco",
+          "x": 300,
+          "y": 248,
+          "opts": {
+            "pose": "stand",
+            "face": "frown",
+            "holds": "briefcase"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 300,
+          "y": 267,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "arrow",
+          "from": [
+            334,
+            150
+          ],
+          "to": [
+            392,
+            150
+          ],
+          "opts": {
+            "width": 4
+          },
+          "colors": {
+            "main": "#7a1f2b"
+          }
+        },
+        {
+          "kind": "text",
+          "x": 362,
+          "y": 138,
+          "text": "to the SC",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#7a1f2b"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 236,
+          "y": 16,
+          "w": 160,
+          "text": "Fine. We'll take this to the Supreme Court.",
+          "tail": {
+            "item": "cemco",
+            "point": "top"
+          }
+        }
+      ]
+    },
+    {
+      "role": "story",
+      "width": "full",
+      "height": 300,
+      "caption": "**At the Supreme Court,** Cemco argues four things.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 268,
+          "opts": {
+            "width": 800,
+            "height": 32
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "id": "cemco",
+          "x": 98,
+          "y": 268,
+          "opts": {
+            "pose": "point",
+            "face": "angry"
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "podium",
+          "x": 98,
+          "y": 268,
+          "size": 0.92
+        },
+        {
+          "kind": "pill",
+          "x": 98,
+          "y": 287,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 28,
+          "y": 14,
+          "w": 150,
+          "text": "Four reasons we should win:",
+          "tail": {
+            "item": "cemco",
+            "point": "top"
+          }
+        },
+        {
+          "kind": "card",
+          "x": 198,
+          "y": 16,
+          "w": 278,
+          "n": 1,
+          "text": "**SEC's power.** The SEC can impose fines or suspend or revoke registrations. It can't order affirmative relief like a tender offer, and it can't give itself jurisdiction by regulation."
+        },
+        {
+          "kind": "card",
+          "x": 494,
+          "y": 16,
+          "w": 278,
+          "n": 2,
+          "text": "**Indirect buy.** We bought UCHC shares. Becoming an indirect owner of UCC was only incidental."
+        },
+        {
+          "kind": "card",
+          "x": 198,
+          "y": 152,
+          "w": 278,
+          "n": 3,
+          "text": "**Reliance.** We relied in good faith on the SEC's July 27 letter, so the SEC's new reading can't be applied to us retroactively."
+        },
+        {
+          "kind": "card",
+          "x": 494,
+          "y": 152,
+          "w": 278,
+          "n": 4,
+          "text": "**Incomplete order.** The SEC decision is “incomplete and produces no effect”."
+        }
+      ]
+    },
+    {
+      "role": "issue",
+      "width": "full",
+      "height": 320,
+      "caption": "**Issue 1.** Could the SEC hear National Life's complaint and order Cemco to make a tender offer?",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 285,
+          "opts": {
+            "width": 800,
+            "height": 35
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "sec",
+          "x": 120,
+          "y": 285,
+          "size": 1.0
+        },
+        {
+          "kind": "asset",
+          "asset": "document",
+          "x": 268,
+          "y": 256,
+          "size": 1.45,
+          "opts": {
+            "title": "Rule 19(13)",
+            "lines": 0
+          }
+        },
+        {
+          "kind": "text",
+          "x": 268,
+          "y": 180,
+          "text": "upon complaint,\nthe SEC may:\n① nullify the deal\n② order a\ntender offer",
+          "opts": {
+            "size": 11.5
+          }
+        },
+        {
+          "kind": "burst",
+          "x": 332,
+          "y": 64,
+          "text": "YES!",
+          "opts": {
+            "r": 48,
+            "size": 28
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 112,
+          "y": 303,
+          "text": "5.1(d): power to regulate",
+          "opts": {
+            "size": 11
+          },
+          "colors": {
+            "main": "#22395c"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 300,
+          "y": 303,
+          "text": "5.1(n): implied powers",
+          "opts": {
+            "size": 11
+          },
+          "colors": {
+            "main": "#22395c"
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "divider",
+          "x": 403,
+          "y": 0,
+          "opts": {
+            "height": 320
+          }
+        },
+        {
+          "kind": "text",
+          "x": 504,
+          "y": 28,
+          "text": "DURING THE SEC CASE",
+          "opts": {
+            "size": 17,
+            "font": "head"
+          },
+          "colors": {
+            "main": "#22395c"
+          }
+        },
+        {
+          "kind": "text",
+          "x": 694,
+          "y": 28,
+          "text": "AFTER LOSING",
+          "opts": {
+            "size": 17,
+            "font": "head"
+          },
+          "colors": {
+            "main": "#c62828"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "id": "c1",
+          "x": 498,
+          "y": 285,
+          "opts": {
+            "pose": "wave",
+            "face": "smile"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 498,
+          "y": 303,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "id": "c2",
+          "x": 696,
+          "y": 285,
+          "opts": {
+            "pose": "cheer",
+            "face": "yell"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 696,
+          "y": 303,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "stamp",
+          "x": 696,
+          "y": 254,
+          "text": "ESTOPPED",
+          "rotation": -14,
+          "opts": {
+            "size": 26
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 416,
+          "y": 42,
+          "w": 168,
+          "text": "We defend the SEC's jurisdiction. Please grant us relief!",
+          "tail": {
+            "item": "c1",
+            "point": "top"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 612,
+          "y": 42,
+          "w": 160,
+          "style": "shout",
+          "text": "The SEC has no jurisdiction!",
+          "tail": {
+            "item": "c2",
+            "point": "top"
+          }
+        }
+      ],
+      "quote": "As a regulatory agency, it has the incidental power to conduct hearings and render decisions fixing the rights and obligations of the parties. In fact, to deprive the SEC of this power would render the agency inutile, because it would become powerless to regulate and implement the law.",
+      "note": "**Held: yes.** Rule 19(13) lets the SEC, “upon complaint”, nullify an acquisition made without the required tender offer and direct one. It rests on the SEC's power to regulate (Sec. 5.1(d)) and its implied adjudicative power (Sec. 5.1(n)), and rules made under Secs. 5.1(g) and 72 have the effect of law. Separately, Cemco took part in all the SEC proceedings, asked for affirmative relief, and defended the SEC's jurisdiction in its September 15, 2004 comment. It objected only after losing, so it is estopped."
+    },
+    {
+      "role": "issue",
+      "width": "full",
+      "height": 320,
+      "caption": "**Issue 2.** Does the tender offer rule cover an indirect purchase, where Cemco bought the parent (UCHC) and never bought UCC shares at all?",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 285,
+          "opts": {
+            "width": 800,
+            "height": 35
+          }
+        },
+        {
+          "kind": "burst",
+          "x": 92,
+          "y": 62,
+          "text": "YES!",
+          "opts": {
+            "r": 48,
+            "size": 28
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "crown",
+          "x": 350,
+          "y": 56,
+          "size": 1.1
+        },
+        {
+          "kind": "text",
+          "x": 350,
+          "y": 76,
+          "text": "CONTROL OF UCC",
+          "opts": {
+            "size": 15,
+            "font": "head"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 350,
+          "y": 104,
+          "text": "tender offer required",
+          "colors": {
+            "main": "#c62828"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "ucc",
+          "x": 350,
+          "y": 285,
+          "size": 1.1,
+          "look": "no-smoke"
+        },
+        {
+          "kind": "asset",
+          "asset": "door",
+          "x": 264,
+          "y": 285,
+          "size": 0.75
+        },
+        {
+          "kind": "cast",
+          "who": "buyer",
+          "x": 170,
+          "y": 285,
+          "opts": {
+            "pose": "point",
+            "face": "neutral"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 170,
+          "y": 303,
+          "text": "someone else",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#6d7480"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 170,
+          "y": 128,
+          "text": "FRONT DOOR: buy UCC shares",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#1f7a3a"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "uchc",
+          "x": 620,
+          "y": 285,
+          "size": 0.82
+        },
+        {
+          "kind": "arrow",
+          "from": [
+            568,
+            214
+          ],
+          "to": [
+            472,
+            214
+          ],
+          "opts": {
+            "width": 5
+          },
+          "colors": {
+            "main": "#7b52ab"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 520,
+          "y": 192,
+          "text": "owns 60.51%",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#7b52ab"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "x": 726,
+          "y": 285,
+          "flip": true,
+          "opts": {
+            "pose": "hold",
+            "face": "smug"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 726,
+          "y": 303,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 660,
+          "y": 118,
+          "text": "BACK DOOR: buy the parent",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#1f7a3a"
+          }
+        }
+      ],
+      "quote": "Whatever may be the method by which control of a public company is obtained, either through the direct purchase of its stocks or through an indirect means, mandatory tender offer applies.",
+      "note": "**Why:** the legislative intent of Section 19 is “to regulate activities relating to acquisition of control of the listed company” and to protect its minority stockholders. In the Bicameral Conference Committee, Rep. Teodoro said “Any type of acquisition just as long as it will result in 30”. The Court also gave great weight to the SEC's own reading of the law it administers. **The numbers:** Cemco picked up about 36% of UCC indirectly, past the 35% threshold, for a total of at least 53%, which also crossed the over-51% trigger."
+    },
+    {
+      "role": "issue",
+      "width": "half",
+      "height": 330,
+      "caption": "**Issue 3.** Could Cemco rely on the SEC's July 27, 2004 letter saying the rule didn't apply?",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 232,
+          "opts": {
+            "width": 400,
+            "height": 98
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "id": "cemco",
+          "x": 72,
+          "y": 232,
+          "opts": {
+            "pose": "hold",
+            "face": "worried",
+            "holds": "document",
+            "holds_text": "July 27",
+            "holds_scale": 1.6
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 72,
+          "y": 251,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "document",
+          "x": 270,
+          "y": 200,
+          "size": 1.62,
+          "opts": {
+            "title": "SEC letter\nJuly 27, 2004",
+            "lines": 8
+          }
+        },
+        {
+          "kind": "stamp",
+          "x": 270,
+          "y": 138,
+          "text": "ADVISORY ONLY",
+          "rotation": -18,
+          "opts": {
+            "size": 19
+          }
+        },
+        {
+          "kind": "burst",
+          "x": 358,
+          "y": 44,
+          "text": "NO",
+          "opts": {
+            "r": 34,
+            "size": 24
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "checklist",
+          "x": 136,
+          "y": 238,
+          "opts": {
+            "items": [
+              "x no public hearing",
+              "x no concrete controversy",
+              "x just an approved draft letter"
+            ]
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 8,
+          "y": 12,
+          "w": 178,
+          "text": "But the SEC said our deal wasn't covered!",
+          "tail": {
+            "item": "cemco",
+            "point": "top"
+          }
+        }
+      ],
+      "quote": "Said letter was merely advisory. Jurisprudence has it that an advisory opinion of an agency may be stricken down if it deviates from the provision of the statute.",
+      "note": "**Held: no bar.** Even treated as a ruling, the SEC abandoned it in its later decision, and a new rule applies in the very case in which it is laid down (Serrano v. NLRC)."
+    },
+    {
+      "role": "issue",
+      "width": "half",
+      "height": 330,
+      "caption": "**Issue 4.** Was the SEC's order too incomplete to carry out?",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 232,
+          "opts": {
+            "width": 400,
+            "height": 98
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "document",
+          "x": 83,
+          "y": 196,
+          "size": 1.7,
+          "opts": {
+            "title": "SEC order\nFeb 14, 2005",
+            "lines": 10
+          }
+        },
+        {
+          "kind": "stamp",
+          "x": 84,
+          "y": 140,
+          "text": "COMPLETE",
+          "rotation": -14,
+          "opts": {
+            "size": 22
+          },
+          "colors": {
+            "main": "#1f7a3a"
+          }
+        },
+        {
+          "kind": "asset",
+          "asset": "price-tag",
+          "x": 300,
+          "y": 176,
+          "size": 1.0,
+          "opts": {
+            "title": "PRICE",
+            "text": "the highest price\nCemco paid for\nbeneficial ownership\nof UCC"
+          }
+        },
+        {
+          "kind": "text",
+          "x": 200,
+          "y": 262,
+          "text": "Procedure: Rule 19(E) of the implementing rules",
+          "opts": {
+            "size": 12.5
+          }
+        },
+        {
+          "kind": "text",
+          "x": 200,
+          "y": 290,
+          "text": "Price: the highest price paid, so it can be computed",
+          "opts": {
+            "size": 12.5
+          }
+        }
+      ],
+      "quote": "The price, on the basis of the SEC decision, is determinable. Moreover, the implementing rules and regulations of the Code are sufficient to inform and guide the parties on how to proceed with the mandatory tender offer.",
+      "note": "**Held: the order is complete.** The SEC set the price at “the highest price it paid for the beneficial ownership in respondent UCC”."
+    },
+    {
+      "role": "ending",
+      "width": "full",
+      "height": 280,
+      "date": "AUGUST 7, 2007",
+      "caption": "The Supreme Court affirms the Court of Appeals, which had affirmed the SEC. Cemco has to make the tender offer, and it pays the costs.",
+      "items": [
+        {
+          "kind": "asset",
+          "asset": "ground",
+          "x": 0,
+          "y": 248,
+          "opts": {
+            "width": 800,
+            "height": 32
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "sc",
+          "x": 400,
+          "y": 248,
+          "size": 1.3
+        },
+        {
+          "kind": "stamp",
+          "x": 400,
+          "y": 176,
+          "text": "AFFIRMED",
+          "rotation": -8,
+          "opts": {
+            "size": 34
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "cemco",
+          "id": "cemco",
+          "x": 150,
+          "y": 248,
+          "opts": {
+            "pose": "shrug",
+            "face": "sad"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 150,
+          "y": 267,
+          "text": "Cemco",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#e07a1f"
+          }
+        },
+        {
+          "kind": "cast",
+          "who": "natlife",
+          "id": "natlife",
+          "x": 650,
+          "y": 248,
+          "opts": {
+            "pose": "cheer",
+            "face": "grin"
+          }
+        },
+        {
+          "kind": "pill",
+          "x": 650,
+          "y": 267,
+          "text": "National Life",
+          "opts": {
+            "size": 12
+          },
+          "colors": {
+            "main": "#2e6db4"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 54,
+          "y": 40,
+          "w": 190,
+          "text": "So we make the tender offer, and we pay the costs.",
+          "tail": {
+            "item": "cemco",
+            "point": "top"
+          }
+        },
+        {
+          "kind": "bubble",
+          "x": 554,
+          "y": 40,
+          "w": 200,
+          "text": "Now the minority gets its chance to sell.",
+          "tail": {
+            "item": "natlife",
+            "point": "top"
+          }
+        }
+      ]
+    }
+  ],
+  "remember": [
+    "**The rule (SRC Sec. 19).** If you plan to buy a big enough slice of a public company's equity, you must make a tender offer to the other holders of that class. The Code says 15% (or 30% within 12 months). The SEC rules at the time said 35%, or less than 35% if you'd end up with over 51%.",
+    "**Direct or indirect makes no difference.** What counts is acquiring control of the listed company, so buying its parent holding company counts. Cemco: 60% of UCHC × 60.51% of UCC ≈ 36% of UCC, plus 17% direct = at least 53%.",
+    "**Why the rule exists:** to protect minority stockholders by giving them a chance to exit on reasonable terms when control changes.",
+    "**SEC power.** On complaint, the SEC can nullify the purchase and order a tender offer (Rule 19(13)), using its power to regulate and its implied adjudicative powers under Sec. 5.1(n).",
+    "**Estoppel.** A party that joins the SEC case and asks for relief can't attack the SEC's jurisdiction only after losing.",
+    "**SEC staff letters.** An advisory letter issued without a hearing doesn't bind the SEC, and it can be disregarded if it goes against the statute.",
+    "**The order is complete.** The price is the highest price Cemco paid for the beneficial ownership, so it can be computed."
+  ],
+  "missing_drawings": [],
+  "digest_text": "# Cemco Holdings, Inc., Petitioner, v. National Life Insurance Company of the Philippines, Inc., Respondent\n\n**Citation:** G.R. No. 171815, August 7, 2007 (556 Phil. 198)\n**Court:** Third Division\n**Ponente:** Chico-Nazario, J.\n**Source:** https://elibrary.judiciary.gov.ph/thebookshelf/showdocs/1/44172\n**Source note:** Full text read on the Supreme Court E-Library (issuing body). In the blockquotes and inline quotations, the bracketed footnote numerals (e.g., \"[8]\") that appear in the E-Library text are removed; nothing else is altered. The saved text drops the site's \"View printer friendly version\" line before the caption. The decision prints the SEC's tender-offer rule as \"Rule 19(13)\", \"Rule 19(E)\" and \"Section 9(E), Rule 19\" in different places; the digest follows the decision's own wording in each quotation.\n**Syllabus entry:** CEMCO Holdings, Inc. vs. National Life Insurance Company of the Philippines, (G.R. No. 171815, 7 August 2007)\n\n## Parties\n\n- **Petitioner:** Cemco Holdings, Inc. (Cemco), a stockholder of Union Cement Corporation (UCC) with 17.03%, and of Union Cement Holdings Corporation (UCHC) with 9%. It was the buyer of the UCHC shares of BCI and ACC. Its stake: avoiding a mandatory tender offer for UCC shares.\n- **Respondent:** National Life Insurance Company of the Philippines, Inc., a minority stockholder of UCC. It demanded that Cemco make a tender offer and filed the complaint with the SEC. Its stake: the chance to sell its UCC shares to the new controlling owner.\n- **Other parties impleaded before the SEC:** UCC, UCHC, Bacnotan Consolidated Industries, Inc. (BCI) and Atlas Cement Corporation (ACC), a subsidiary of BCI. BCI and ACC were the sellers of the UCHC shares.\n- **Corporation involved:** Union Cement Corporation (UCC), a publicly listed company. Its principal stockholders were UCHC (60.51%) and Cemco (17.03%). UCHC is a non-listed holding company.\n\n## Facts\n\n- **Before July 2004:** UCC, a publicly listed company, had two principal stockholders: UCHC, a non-listed company, with 60.51%, and Cemco with 17.03%. BCI owned 21.31% of UCHC and ACC owned 29.69%. Cemco owned 9% of UCHC.\n- **July 5, 2004:** BCI wrote the Philippine Stock Exchange (PSE) that it and its subsidiary ACC had passed resolutions to sell to Cemco BCI's UCHC stocks (21.31%) and ACC's UCHC stocks (29.69%).\n- **July 8, 2004:** PSE Circular for Brokers No. 3146-2004 stated that, after the acquisition, Cemco's total beneficial ownership in UCC would rise by 36% to at least 53%: 17% direct, plus 36% indirect (60% of UCHC, which owns 60% of UCC).\n- **July 15, 2004:** The PSE asked the SEC whether the tender offer rule in Rule 19 of the Implementing Rules of the Securities Regulation Code applied to Cemco's purchase.\n- **July 16, 2004:** Director Justina Callangan of the SEC's Corporate Finance Department answered that the department's stance was that the tender offer rule did not apply, subject to confirmation by the SEC en banc.\n- **July 27, 2004:** Director Callangan confirmed that the SEC en banc had resolved that the Cemco transaction was not covered by the tender offer rule.\n- **July 28, 2004:** National Life wrote Cemco demanding compliance with the mandatory tender offer rule. Cemco refused.\n- **August 5, 2004:** ACC and BCI, as sellers, and Cemco, as buyer, executed a Share Purchase Agreement.\n- **August 12, 2004:** The transaction was consummated and closed.\n- **August 19, 2004:** National Life filed a complaint with the SEC asking it to reverse its July 27 resolution, declare the purchase agreement void, and apply the mandatory tender offer rule to its UCC shares.\n- The respondents before the SEC (Cemco, UCC, UCHC, BCI and ACC) argued in their comments that the tender offer rule covers only direct acquisitions of the listed company's shares, not an indirect acquisition through the purchase of shares in a holding company.\n- **February 14, 2005:** The SEC reversed its July 27 letter and directed Cemco to make a tender offer for UCC shares to National Life and the other holders of UCC shares of the class held by UCHC.\n\n## Case Background\n\n**Procedural route.** Petition for Review under Rule 45 of the Rules of Court against the October 24, 2005 Decision and March 6, 2006 Resolution of the Court of Appeals in CA-G.R. SP No. 88758, which affirmed the SEC's decision of February 14, 2005. The Court of Appeals also lifted the preliminary injunction it had issued.\n\n**SEC.** Reversed its July 27, 2004 resolution and ordered Cemco to make a tender offer for UCC shares to complainant and other holders of the class held by UCHC, \"in accordance with Section 9(E), Rule 19\" of the SRC implementing rules.\n\n**Court of Appeals.** Held that the SEC had jurisdiction and that Cemco was in any event estopped from questioning it. It held that the tender offer requirement of the SRC and its Implementing Rules applies to Cemco's purchase of UCHC stocks.\n\n**Cemco's theory before the Supreme Court.** (1) The SEC's authority is purely administrative, so it may impose fines or suspend or revoke registrations but cannot order affirmative relief such as a tender offer, and it cannot confer jurisdiction on itself by regulation. (2) The mandatory tender offer rule covers only a direct acquisition of the public company's shares; Cemco bought UCHC shares, and becoming an indirect owner of UCC was incidental. (3) The SEC's new reading cannot be applied retroactively, since Cemco relied in good faith on the SEC's July 27 letter. (4) The SEC decision is \"incomplete and produces no effect\".\n\n**Provisions applied.**\n\n> \"Tender Offers. 19.1. (a) Any person or group of persons acting in concert who intends to acquire at least fifteen percent (15%) of any class of any equity security of a listed corporation or of any class of any equity security of a corporation with assets of at least Fifty million pesos (P50,000,000.00) and having two hundred (200) or more stockholders with at least one hundred (100) shares each or who intends to acquire at least thirty percent (30%) of such equity over a period of twelve (12) months shall make a tender offer to stockholders by filing with the Commission a declaration to that effect; and furnish the issuer, a statement containing such of the information required in Section 17 of this Code as the Commission may prescribe.\"\n\nThe decision prints this as Section 19 of R.A. No. 8799; the digest quotes only the portion the decision prints. The Court then notes that \"under existing SEC Rules\" the 15% and 30% thresholds were raised to 35% (Rule 19(2) of the Amended Implementing Rules of December 30, 2003), and the rule still applies below 35% when the purchase \"would result in ownership of over 51% of the total outstanding equity securities of the public company.\"\n\nThe SEC acted under Rule 19(13) of the Amended Implementing Rules:\n\n> \"If there shall be violation of this Rule by pursuing a purchase of equity shares of a public company at threshold amounts without the required tender offer, the Commission, upon complaint, may nullify the said acquisition and direct the holding of a tender offer. This shall be without prejudice to the imposition of other sanctions under the Code.\"\n\nThe Court also relied on SRC Section 5.1(d) (regulate, investigate or supervise the activities of persons to ensure compliance), Section 5.1(g) (prepare, approve, amend or repeal rules, regulations and orders), Section 5.1(n) (implied, necessary or incidental powers) and Section 72 (power to issue rules). The Securities Regulation Code is not in the folder, so none of these provisions is quoted beyond what the decision prints.\n\n## Issues\n\n1. Does the SEC have jurisdiction over National Life's complaint and the power to order Cemco to make a tender offer for UCC shares?\n2. Does the mandatory tender offer rule apply to an indirect acquisition of shares in a listed company, here Cemco's acquisition of 36% of UCC through its purchase of shares in the non-listed UCHC?\n3. Can the SEC's ruling be applied retroactively to a transaction consummated under the authority of the SEC's earlier resolution?\n4. Is the SEC's decision incomplete and without effect?\n\n## Ruling\n\n### On Issue 1: SEC jurisdiction to hear the complaint and order a tender offer\n\n**Held:** Yes. The SEC acted under Rule 19(13) of the implementing rules, which rests on its power to regulate and on its implied adjudicative power under Section 5.1(n). Cemco is also estopped from questioning its jurisdiction.\n\nThe rule on violation lets the Commission, \"upon complaint,\" nullify the acquisition and direct a tender offer; it \"emanates from the SEC's power and authority to regulate, investigate or supervise the activities of persons to ensure compliance\" with the SRC (Section 5.1(d)). Section 5.1(n) gives the SEC \"general adjudicative power which is implied from the express powers of the Commission\", and the rules it makes under Sections 5.1(g) and 72 have the effect of law (Victorias Milling). Without this power the SEC \"would become powerless to regulate and implement the law.\" Separately, Cemco took part in all the SEC proceedings, prayed for affirmative relief, defended the SEC's jurisdiction in its September 15, 2004 comment, and objected only after an adverse judgment.\n\n**In the Court's words:**\n\n> The foregoing provision bestows upon the SEC the general adjudicative power which is implied from the express powers of the Commission or which is incidental to, or reasonably necessary to carry out, the performance of the administrative duties entrusted to it. As a regulatory agency, it has the incidental power to conduct hearings and render decisions fixing the rights and obligations of the parties. In fact, to deprive the SEC of this power would render the agency inutile, because it would become powerless to regulate and implement the law. As correctly held by the Court of Appeals:\n>\n> We are nonetheless convinced that the SEC has the competence to render the particular decision it made in this case. A definite inference may be drawn from the provisions of the SRC that the SEC has the authority not only to investigate complaints of violations of the tender offer rule, but to adjudicate certain rights and obligations of the contending parties and grant appropriate reliefs in the exercise of its regulatory functions under the SRC. Section 5.1 of the SRC allows a general grant of adjudicative powers to the SEC which may be implied from or are necessary or incidental to the carrying out of its express powers to achieve the objectives and purposes of the SRC. We must bear in mind in interpreting the powers and functions of the SEC that the law has made the SEC primarily a regulatory body with the incidental power to conduct administrative hearings and make decisions. A regulatory body like the SEC may conduct hearings in the exercise of its regulatory powers, and if the case involves violations or conflicts in connection with the performance of its regulatory functions, it will have the duty and authority to resolve the dispute for the best interests of the public.\n\n### On Issue 2: Indirect acquisition and the mandatory tender offer\n\n**Held:** Yes. The rule applies whether control of the public company is acquired directly or indirectly.\n\nThe Court defined a tender offer as a publicly announced intention to acquire equity securities of a public company, existing \"to protect minority shareholders against any scheme that dilutes the share value of their investments\" by giving them \"the chance to exit the company under reasonable terms\". It gave great weight to the SEC's construction of the law it administers, and found \"any type of acquisition\" in the Bicameral Conference Committee discussion (Rep. Teodoro: \"Any type of acquisition just as long as it will result in 30\"). The legislative intent is \"to regulate activities relating to acquisition of control of the listed company\" and to protect its minority stockholders. Cemco's purchase of 51% of UCHC, added to its existing 9%, gave it 60% of UCHC, which owns 60.51% of UCC; with its own 17.03% direct holding, the PSE computed total ownership of at least 53%. This crossed the 35% threshold, and the over-51% trigger as well.\n\n**In the Court's words:**\n\n> These arguments are not convincing. The legislative intent of Section 19 of the Code is to regulate activities relating to acquisition of control of the listed company and for the purpose of protecting the minority stockholders of a listed corporation. Whatever may be the method by which control of a public company is obtained, either through the direct purchase of its stocks or through an indirect means, mandatory tender offer applies. As appropriately held by the Court of Appeals:\n>\n> The petitioner posits that what it acquired were stocks of UCHC and not UCC. By happenstance, as a result of the transaction, it became an indirect owner of UCC. We are constrained, however, to construe ownership acquisition to mean both direct and indirect. What is decisive is the determination of the power of control. The legislative intent behind the tender offer rule makes clear that the type of activity intended to be regulated is the acquisition of control of the listed company through the purchase of shares. Control may [be] effected through a direct and indirect acquisition of stock, and when this takes place, irrespective of the means, a tender offer must occur. The bottomline of the law is to give the shareholder of the listed company the opportunity to decide whether or not to sell in connection with a transfer of control. x x x.\n\n### On Issue 3: Retroactive application of the SEC's ruling\n\n**Held:** No bar. The July 27, 2004 letter was merely advisory, and the SEC's later ruling is what governs the parties' rights.\n\nThe letter was an approval of a draft prepared by Director Callangan, issued without a public hearing and without any concrete controversy, so it did not pass on the merits or approve the transaction. An advisory opinion \"may be stricken down if it deviates from the provision of the statute\", and this one ran counter to the SRC. Even if it were treated as a ruling, the SEC's later decision abandoned it, and a new rule is applied in the very case in which it is laid down (Serrano v. NLRC).\n\n**In the Court's words:**\n\n> The action of the SEC on the PSE request for opinion on the Cemco transaction cannot be construed as passing merits or giving approval to the questioned transaction. As aptly pointed out by the respondent, the letter dated 27 July 2004 of the SEC was nothing but an approval of the draft letter prepared by Director Callanga. There was no public hearing where interested parties could have been heard. Hence, it was not issued upon a definite and concrete controversy affecting the legal relations of parties thereby making it a judgment conclusive on all the parties. Said letter was merely advisory. Jurisprudence has it that an advisory opinion of an agency may be stricken down if it deviates from the provision of the statute. Since the letter dated 27 July 2004 runs counter to the Securities Regulation Code, the same may be disregarded as what the SEC has done in its decision dated 14 February 2005.\n\n### On Issue 4: Whether the SEC decision is incomplete\n\n**Held:** No. The decision is complete and can be carried out.\n\nThe dispositive portion orders a tender offer under the procedure in the implementing rules at \"the highest price it paid for the beneficial ownership in respondent UCC\", so the price is determinable, and the rules are enough to guide the parties.\n\n**In the Court's words:**\n\n> A reading of the above ruling of the SEC reveals that the same is complete. It orders the conduct of a mandatory tender offer pursuant to the procedure provided for under Rule 19(E) of the Amended Implementing Rules and Regulations of the Securities Regulation Code for the highest price paid for the beneficial ownership of UCC shares. The price, on the basis of the SEC decision, is determinable. Moreover, the implementing rules and regulations of the Code are sufficient to inform and guide the parties on how to proceed with the mandatory tender offer.\n\n**Disposition:** \"WHEREFORE, the Decision and Resolution of the Court of Appeals dated 24 October 2005 and 6 March 2006, respectively, affirming the Decision dated 14 February 2005 of the Securities and Exchange Commission En Banc, are hereby AFFIRMED. Costs against petitioner.\"\n\nYnares-Santiago, (Chairperson), Austria-Martinez, and Nachura, JJ., concur.\n\n## Doctrine\n\n*Cemco v. National Life* sits under Part II (Securities Regulation Code, R.A. 8799), item II.5 (Tender Offers), which has no lettered sub-items. The rule it supplies: under Section 19 of the SRC, a person or group acting in concert who intends to acquire the threshold percentage of any class of equity securities of a public company (a listed corporation, or one with assets of at least P50,000,000 and 200 or more stockholders holding at least 100 shares each) must make a tender offer to all holders of that class. The statute states 15% in one transaction or 30% within twelve months; the SEC's implementing rules, as the decision quotes them, raised this to 35%, and require a tender offer for all outstanding equity securities if the acquisition, even below 35%, would result in ownership of over 51%. The rule covers indirect as well as direct acquisitions: what matters is acquisition of control of the listed company, however obtained, so buying a majority of a non-listed holding company that controls the listed company triggers it, with the indirect holding counted toward the threshold. Its purpose is to protect minority stockholders by letting them exit at a fair price when control changes. On the SEC's power, the Commission may, on complaint, nullify an acquisition made without the required tender offer and direct that one be made (Rule 19(13)), because it has implied adjudicative power under SRC Section 5.1(n) alongside its power to regulate and make rules; a party that takes part in the SEC proceedings and seeks affirmative relief cannot later attack its jurisdiction after losing. An SEC staff letter or advisory opinion given without hearing does not bind the Commission and may be disregarded if it contradicts the statute.\n"
+}

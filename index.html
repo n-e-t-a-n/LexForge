@@ -1034,6 +1034,7 @@
         .library-toolbar #librarySearch { flex: 1 1 auto; min-width: 0; }
         .library-toolbar .lib-manage { flex: none; border-radius: 12px; }
         .library-toolbar .lib-manage.on { border-color: var(--accent); color: var(--accent); }
+        .library-toolbar .lib-comics { flex: none; border-radius: 12px; text-decoration: none; display: inline-flex; align-items: center; font-size: 13.333px; }
         .library-card .lib-bottom {
             display: flex;
             align-items: center;
@@ -1245,6 +1246,7 @@
         <div class="library-toolbar">
             <input type="text" id="librarySearch" placeholder="Search library by name...">
             <button type="button" class="btn-secondary lib-manage" id="manageBtn" title="Rename or delete sets (needs the admin passphrase)">Manage</button>
+            <a class="btn-secondary lib-comics" href="comics/" title="Case Comics: picture versions of case digests">Comics</a>
         </div>
         <div id="libraryList"></div>
     </div>

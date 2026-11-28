@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drawing Gallery</title>
+<link rel="stylesheet" href="fonts/fonts.css">
+<link rel="stylesheet" href="css/comic.css">
+<style>
+  h1.g{font-family:'Bangers','Impact',sans-serif;font-weight:400;letter-spacing:.04em;font-size:46px;margin:0 0 4px}
+  .intro{margin:0 0 18px;font-size:16px}
+  .intro a{color:var(--navy);font-weight:700;margin-right:12px}
+  h2.cat{font-family:'Bangers','Impact',sans-serif;font-weight:400;letter-spacing:.05em;font-size:30px;color:var(--red);margin:30px 0 10px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px}
+  .tile{background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:8px 10px 10px}
+  .tile.wide{grid-column:span 2}
+  .tile svg{display:block;width:100%;height:150px;background:#fbf8f0;border:1px solid #e3dccb}
+  .tile .name{font-weight:700;font-size:17px;margin-top:6px}
+  .tile .label{font-size:14px;color:#444}
+  .tile .meta{font-size:12.5px;color:#555;margin-top:4px;line-height:1.35;word-break:break-word}
+  .strip{background:#fff;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);padding:8px 10px;margin-bottom:14px;overflow-x:auto}
+  .strip h3{margin:0 0 4px;font-size:16px}
+  .strip svg{display:block;height:170px}
+  @media (max-width:520px){.tile.wide{grid-column:auto}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1 class="g">Drawing gallery</h1>
+  <p class="intro">Every drawing the comics can use, with its name and options. <a href="index.html">Library</a><a href="index.html?upload=1">Upload a comic</a></p>
+  <div id="out"></div>
+</div>
+<script src="js/core.js"></script>
+<script src="js/people.js"></script>
+<script src="js/buildings.js"></script>
+<script src="js/scenery.js"></script>
+<script src="js/vehicles.js"></script>
+<script src="js/animals.js"></script>
+<script src="js/objects.js"></script>
+<script src="js/effects.js"></script>
+<script src="js/charts.js"></script>
+<script>
+  const esc = CC.svg.esc, out = document.getElementById("out");
+  const ORDER = ["people", "buildings", "scenery", "vehicles", "animals", "objects", "effects", "charts"];
+  let html = "";
+
+  // people: one strip per part
+  const person = CC.get("person");
+  const strip = (title, key, values) => {
+    let x = 60, cells = "";
+    for (const v of values) {
+      const o = CC.resolveOpts(person, { [key]: key === "accessories" ? [v] : v });
+      cells += `<g transform="translate(${x},140)">${person.draw(o, CC.resolveColors(person, {}))}</g>` + CC.svg.txt(x, 162, v, { size: 11 });
+      x += 100;
+    }
+    return `<div class="strip"><h3>person: ${esc(title)}</h3><svg viewBox="0 0 ${x - 40} 170" style="width:${x - 40}px">${cells}</svg></div>`;
+  };
+  html += `<h2 class="cat">People</h2><p class="intro"><b>person</b>: one drawing built from parts. Options: ${Object.entries(person.options).map(([k, v]) => `<b>${k}</b> (${v.length})`).join(", ")}. Colors: main, accent, legs, hair, skin, hat. ${esc(person.notes)}</p>`;
+  for (const k of ["outfit", "headwear", "hair", "pose", "face", "accessories", "skin", "body"]) html += strip(k, k, person.options[k]);
+
+  const catalog = CC.catalog();
+  for (const cat of ORDER.slice(1)) {
+    const items = catalog.filter((d) => d.category === cat);
+    if (!items.length) continue;
+    html += `<h2 class="cat">${cat[0].toUpperCase() + cat.slice(1)} (${items.length})</h2><div class="tiles">`;
+    for (const d of items) {
+      const def = CC.get(d.name), o = CC.resolveOpts(def, {}), c = CC.resolveColors(def, {});
+      const [w, h] = def.sizeFor ? def.sizeFor(o) : def.size, [ax, ay] = def.anchorFor ? def.anchorFor(o) : def.anchor;
+      const pad = Math.max(w, h) * 0.08;
+      const opts = Object.entries(def.options).map(([k, v]) => `${k}: ${Array.isArray(v) ? v.join(", ") : "(" + v + ")"}`).join("; ");
+      html += `<div class="tile${cat === "scenery" ? " wide" : ""}"><svg viewBox="${-ax - pad} ${-ay - pad} ${w + 2 * pad} ${h + 2 * pad}">${def.draw(o, c)}</svg>` +
+        `<div class="name">${esc(d.name)}</div><div class="label">${esc(d.label)}</div>` +
+        `<div class="meta">size ${w} x ${h}${opts ? "<br>options: " + esc(opts) : ""}<br>colors: ${esc(Object.keys(def.colors).join(", ") || "none")}` +
+        `${Object.keys(d.points || {}).length ? "<br>points: " + esc(Object.keys(def.pointsFor ? def.pointsFor(o) : def.points).join(", ")) : ""}</div></div>`;
+    }
+    html += "</div>";
+  }
+  out.innerHTML = html;
+</script>
+</body>
+</html>
