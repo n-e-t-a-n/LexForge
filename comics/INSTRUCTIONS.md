@@ -138,8 +138,9 @@ Any item can have `"computed": true` with `"working": "..."`. Ids are only neede
 | `schema` | a required field is missing or has the wrong type | add or fix the field named in the message |
 | `unknown-asset`, `unknown-option`, `unknown-cast`, `unknown-look`, `unknown-ref` | a name that doesn't exist | use a name from the catalog, cast or item ids |
 | `look-override` | a panel tried to change a cast member's look | move that look into the cast's `looks` |
-| `bad-color`, `bad-number` | a colour or number the page can't use: not a plain colour, not a number, or a number out of range (`size` 0 to 20, `x` and `y` -4000 to 4000, `rotation` -360 to 360, number options 0 to 2000, `holds_scale` 0 to 10) | use `#rrggbb` or a colour name, and a plain number in range |
-| `too-many` | more than 40 panels, more than 200 items in one panel, or more than 60 entries in a list option | cut it down; no comic needs that many |
+| `bad-color`, `bad-number` | a colour or number the page can't use: not a plain colour, not a number, or a number out of range (`size` 0 to 20, `x` and `y` -4000 to 4000, `rotation` -360 to 360, number options 0 to 2000, `holds_scale` 0 to 10, font sizes 0 to 200, bubble `w` 0 to 800) | use `#rrggbb` or a colour name, and a plain number in range |
+| `too-many` | more than 40 panels, 200 items in one panel, 60 cast members, 60 entries in a list option, or 300 characters in a drawing's text (a sign, a title, `holds_text`) | cut it down; no comic needs that many |
+| `too-big` | the comic draws more than a page can hold (usually a big backdrop repeated many times) | use fewer or smaller drawings |
 | `quote-mismatch` | quoted text isn't word for word in the digest | copy the exact words, or drop the quotation marks and paraphrase |
 | `quote-bracket` | a quote has [brackets] the digest doesn't have | copy the digest's own wording exactly, or start the quote after the bracketed word |
 | `em-dash` | an em dash in the text | rewrite with a comma, colon or new sentence |

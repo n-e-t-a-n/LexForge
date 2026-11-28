@@ -319,12 +319,16 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   async function preview() {
     const msg = $("#upload-msg"), actions = $("#upload-actions"), report = $("#upload-report"), prev = $("#upload-preview");
-    const bytes = app.uploadSize(pending);
+    let bytes, nul;
+    try { bytes = app.uploadSize(pending); nul = app.findNul(pending); }
+    catch (e) {
+      msg.innerHTML = errorBox("This file is nested too deeply to be a comic. Ask your AI for a plain comic JSON, then drop the fixed file.", "Can't upload this file");
+      return;
+    }
     if (bytes > app.MAX_BYTES) {
       msg.innerHTML = errorBox(`This comic is ${Math.round(bytes / 1000)} KB with its digest; the library takes comics up to 900 KB.`, "Too big to upload");
       return;
     }
-    const nul = app.findNul(pending);
     if (nul) {
       msg.innerHTML = errorBox(`There is a hidden NUL character in ${nul}. Ask your AI to remove it, then drop the fixed file.`, "Can't upload this file");
       return;

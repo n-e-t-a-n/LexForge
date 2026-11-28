@@ -20,15 +20,18 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return Number.isFinite(n) ? n : fb;
   };
   // a plain CSS colour (#hex, rgb()/hsl() with numbers, or a colour name), or the fallback
+  // (a real colour is short, so anything over 40 characters is refused before any pattern runs;
+  // the separator has one way to match, so even a long value can't slow the check down)
   const COLOR_RE = [/^#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i,
-    /^(?:rgb|rgba|hsl|hsla)\(\s*-?[\d.]+%?(?:\s*[,\s/]\s*-?[\d.]+%?){2,3}\s*\)$/i, /^[a-z]{3,20}$/i];
-  CC.safeColor = (v, fb) => (typeof v === "string" && COLOR_RE.some((re) => re.test(v.trim())) ? v.trim() : fb);
+    /^(?:rgb|rgba|hsl|hsla)\(\s*-?[\d.]+%?(?:(?:\s*[,/]\s*|\s+)-?[\d.]+%?){2,3}\s*\)$/i, /^[a-z]{3,20}$/i];
+  CC.safeColor = (v, fb) => (typeof v === "string" && v.length <= 40 && COLOR_RE.some((re) => re.test(v.trim())) ? v.trim() : fb);
   const n0 = (v, fb) => CC.num(v, fb);
   // a value the object holds itself; never one inherited from Object ("constructor", "__proto__")
   CC.own = (o, k) => (o !== null && typeof o === "object" && Object.prototype.hasOwnProperty.call(o, k) ? o[k] : undefined);
   // Caps on what a comic may ask for, so no upload can make a drawing loop for ever.
   // The checker reports anything past them; the renderer quietly holds to them.
-  CC.LIMITS = { optMax: 2000, list: 60, holdsScale: 10, size: 20, coord: 4000, panels: 40, items: 200 };
+  // `bytes` is a budget for the whole drawn page (a real comic uses about a tenth of it).
+  CC.LIMITS = { optMax: 2000, list: 60, text: 300, holdsScale: 10, size: 20, coord: 4000, panels: 40, items: 200, cast: 60, bytes: 4000000 };
   CC.clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
   // ------------------------------------------------------------ SVG helpers
@@ -148,13 +151,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     for (const [k, v] of Object.entries(opts)) {
       const spec = CC.own(def.options, k), dflt = CC.own(def.defaults, k);
       if (Array.isArray(spec)) {
-        if (Array.isArray(v)) out[k] = v.filter((x) => spec.includes(x));
+        if (Array.isArray(v)) out[k] = [...new Set(v.filter((x) => spec.includes(x)))].slice(0, LIM.list);
         else if (spec.includes(v)) out[k] = v;
       } else if (spec === "number") out[k] = CC.clamp(CC.num(v, dflt), 0, LIM.optMax);
-      else if (spec === "text") out[k] = v === null || v === undefined ? dflt : String(v);
+      else if (spec === "text") out[k] = v === null || v === undefined ? dflt : String(v).slice(0, LIM.text);
       else if (spec === "list") out[k] = Array.isArray(v) ? v.slice(0, LIM.list) : dflt;
       else if (k === "holds") out[k] = typeof v === "string" ? v : "none";
-      else if (k === "holds_text") out[k] = String(v);
+      else if (k === "holds_text") out[k] = String(v).slice(0, LIM.text);
       else if (k === "holds_scale") out[k] = CC.clamp(CC.num(v, 1), 0, LIM.holdsScale);
       else if (k === "holds_colors") out[k] = isObj(v) ? v : {};
     }

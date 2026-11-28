@@ -19,19 +19,19 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   CC.normQuote = function (s) {
     return String(s || "").normalize("NFC")
       .replace(/[“”„«»]/g, '"').replace(/[‘’]/g, "'").replace(/…/g, "...")
-      .replace(/^\s*>\s?/gm, " ").replace(/[*_]/g, "").replace(/\\([\[\]().*_#>-])/g, "$1")
+      .replace(/^[ \t]*>[ \t]?/gm, " ").replace(/[*_]/g, "").replace(/\\([\[\]().*_#>-])/g, "$1")
       .replace(/\s+/g, " ").trim();
   };
 
   CC.quotesIn = function (s) {
     const out = [];
-    const re = /“([^”]+)”|"([^"]+)"/g;
+    const re = /“([^“”]+)”|"([^"]+)"/g;
     let m;
     while ((m = re.exec(String(s || "")))) out.push(m[1] || m[2]);
     return out;
   };
 
-  const stripQuotes = (s) => String(s || "").replace(/“[^”]*”|"[^"]*"/g, " ");
+  const stripQuotes = (s) => String(s || "").replace(/“[^“”]*”|"[^"]*"/g, " ");
   // Philippine digests write pesos as P800,000.00, PhP 800 or the peso sign; treat them alike
   const pesoNorm = (s) => String(s || "").normalize("NFC").replace(/\b(?:PHP|Php|PhP|P)(?=\d)/g, "₱");
 
@@ -177,6 +177,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const LIM = CC.LIMITS;
   const MIN_TEXT = 6;  // smallest readable writing, in panel units
   const OPT_RANGE = [0, LIM.optMax], AT_RANGE = [-LIM.coord, LIM.coord];
+  // number options on text, pills, stamps, bursts, arrows and bubbles (the renderer clamps to these)
+  const SIMPLE_RANGES = { size: [0, 200], r: [0, 400], width: [0, 50], bend: [-2000, 2000], head: [0, 200], fs: [0, 100],
+    label_size: [0, 200], label_dx: [-2000, 2000], label_dy: [-2000, 2000], weight: [0, 1000] };
   // numbers and colours inside a drawing's options (including list entries such as chart segments)
   function checkOptValues(def, opts, report, where) {
     if (!isObj(opts)) return;
@@ -185,7 +188,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       if (spec === "number") checkNumber(v, report, `${where} ${k}`, OPT_RANGE);
       if (k === "holds_scale") checkNumber(v, report, `${where} ${k}`, [0, LIM.holdsScale]);
       if (k === "fs") checkNumber(v, report, `${where} ${k}`);
-      if (spec === "list" && Array.isArray(v) && v.length > LIM.list) report("too-many", `${where} ${k}: ${v.length} entries; at most ${LIM.list}`);
+      if ((spec === "list" || Array.isArray(spec)) && Array.isArray(v) && v.length > LIM.list) report("too-many", `${where} ${k}: ${v.length} entries; at most ${LIM.list}`);
+      if ((spec === "text" || k === "holds_text") && typeof v === "string" && v.length > LIM.text) report("too-many", `${where} ${k}: ${v.length} characters; at most ${LIM.text}`);
       if (k === "holds_colors" && isObj(v)) for (const [ck, cv] of Object.entries(v)) checkColor(cv, report, `${where} holds_colors.${ck}`);
       if (spec === "list" && Array.isArray(v)) v.forEach((entry, n) => {
         if (!isObj(entry)) return;
@@ -205,6 +209,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (!isObj(c)) err(0, null, "schema", 'missing "case"');
     else for (const f of ["short_title", "digest"]) if (!c[f]) err(0, null, "schema", `case.${f} is missing`);
     if (!Array.isArray(data.cast)) err(0, null, "schema", '"cast" must be a list');
+    else if (data.cast.length > LIM.cast) err(0, null, "too-many", `a comic can have at most ${LIM.cast} cast members (this one has ${data.cast.length})`);
     if (!Array.isArray(data.panels) || !data.panels.length) { err(0, null, "schema", '"panels" must be a non-empty list'); return { errors, warnings }; }
     if (typeof data.digest_text !== "string" || !data.digest_text) err(0, null, "schema", "digest_text is missing: run tools/pack.py on this file first");
     if (data.remember !== undefined && !(Array.isArray(data.remember) && data.remember.every((r) => typeof r === "string"))) err(0, null, "schema", '"remember" must be a list of lines');
@@ -249,13 +254,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         if (KIND_COLORS[it.kind]) checkColorSlots(KIND_COLORS[it.kind], it.colors, report, `item ${i + 1}`, `a ${it.kind}`);
         checkNumber(it.size, report, `item ${i + 1} size`, [0, LIM.size]);
         checkNumber(it.rotation, report, `item ${i + 1} rotation`, [-360, 360]);
-        checkNumber(it.w, report, `item ${i + 1} w`);
+        checkNumber(it.w, report, `item ${i + 1} w`, [0, 800]);
         if (typeof it.x === "number") checkNumber(it.x, report, `item ${i + 1} x`, AT_RANGE);
         if (typeof it.y === "number") checkNumber(it.y, report, `item ${i + 1} y`, AT_RANGE);
         if (!["asset", "cast"].includes(it.kind) && isObj(it.opts)) {
-          for (const k of ["size", "r", "width", "bend", "head", "fs", "label_size", "label_dx", "label_dy", "weight"]) checkNumber(it.opts[k], report, `item ${i + 1} opts.${k}`);
+          for (const [k, range] of Object.entries(SIMPLE_RANGES)) checkNumber(it.opts[k], report, `item ${i + 1} opts.${k}`, range);
         }
-        if (it.kind === "arrow") for (const end of ["from", "to"]) if (Array.isArray(it[end])) it[end].forEach((v, n) => checkNumber(v, report, `item ${i + 1} ${end}[${n}]`));
+        if (it.kind === "arrow") for (const end of ["from", "to"]) if (Array.isArray(it[end])) it[end].forEach((v, n) => checkNumber(v, report, `item ${i + 1} ${end}[${n}]`, AT_RANGE));
         if (it.kind === "asset") {
           const def = CC.get(it.asset);
           if (!def) report("unknown-asset", `unknown drawing "${it.asset}"`);
@@ -287,7 +292,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     // refs, as the renderer sees them
     try {
       const out = CC.comicHTML(data);
-      for (const e of out.errors) if (e.code === "unknown-ref" || e.code === "render") errors.push(e);
+      for (const e of out.errors) if (e.code === "unknown-ref" || e.code === "render" || e.code === "too-big") errors.push(e);
     } catch (e) { err(0, null, "render", e.message); }
 
     // text: em dashes, quotes, numbers

@@ -81,6 +81,7 @@ declare
     v_ip          inet;
     v_count       int;
     v_today       int;
+    v_day_bytes   bigint;
     v_total       bigint;
     v_new_id      text;
     v_attempts    int := 0;
@@ -119,6 +120,12 @@ begin
     -- One upload at a time, so a burst of calls can't all pass the counts below together.
     perform pg_advisory_xact_lock(hashtext('comic_upload'));
 
+    -- The same comic may have arrived while this call waited for the lock.
+    select id into v_existing_id from comics where hash = v_hash;
+    if found then
+        return jsonb_build_object('id', v_existing_id, 'existed', true);
+    end if;
+
     -- Rate limit: 10 comic uploads per address per 24h (unknown addresses share one allowance).
     select count(*) into v_count
     from comic_upload_log
@@ -128,11 +135,17 @@ begin
         raise exception 'Rate limit reached: 10 comic uploads per day. Try again tomorrow.';
     end if;
 
-    -- Whole-library limits: 200 new comics a day, and 150 MB of comics in all.
+    -- Whole-library limits: 200 new comics and 20 MB a day, and 150 MB of comics in all.
     select count(*) into v_today
     from comic_upload_log
     where created_at > now() - interval '24 hours';
     if v_today >= 200 then
+        raise exception 'The library has taken all the comics it can today. Try again tomorrow.';
+    end if;
+    select coalesce(sum(size_bytes), 0) into v_day_bytes
+    from comics
+    where created_at > now() - interval '24 hours';
+    if v_day_bytes + v_size > 20971520 then
         raise exception 'The library has taken all the comics it can today. Try again tomorrow.';
     end if;
     select coalesce(sum(size_bytes), 0) into v_total from comics;

@@ -28,7 +28,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   // The digest is drawn from its markdown text by this small renderer, which
   // escapes everything first (an uploaded file can never put HTML in the page).
-  CC.renderMarkdown = function (text) {
+  CC.renderMarkdown = function (text, depth = 0) {
     const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
     const inline = (s) => esc(s)
       // link text may not hold a bracket, so each "[" is tried once (no quadratic scan)
@@ -38,7 +38,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     let html = "", para = [], list = null, quote = [], table = [];
     const flushPara = () => { if (para.length) { html += `<p>${para.map(inline).join("<br>")}</p>`; para = []; } };
     const flushList = () => { if (list) { html += `<${list.type}>${list.items.map((i) => `<li>${inline(i)}</li>`).join("")}</${list.type}>`; list = null; } };
-    const flushQuote = () => { if (quote.length) { html += `<blockquote>${CC.renderMarkdown(quote.join("\n"))}</blockquote>`; quote = []; } };
+    const flushQuote = () => { if (quote.length) { html += `<blockquote>${CC.renderMarkdown(quote.join("\n"), depth + 1)}</blockquote>`; quote = []; } };
     const flushTable = () => {
       if (!table.length) return;
       const cells = (row) => row.replace(/^\s*\|/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim());
@@ -52,7 +52,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const flush = () => { flushPara(); flushList(); flushQuote(); flushTable(); };
     for (const line of lines) {
       let m;
-      if (/^\s*>/.test(line)) { flushPara(); flushList(); flushTable(); quote.push(line.replace(/^\s*>\s?/, "")); continue; }
+      if (depth < 8 && /^\s*>/.test(line)) { flushPara(); flushList(); flushTable(); quote.push(line.replace(/^\s*>\s?/, "")); continue; }
       flushQuote();
       if (/^\s*\|/.test(line)) { flushPara(); flushList(); table.push(line); continue; }
       flushTable();
@@ -68,26 +68,31 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return html;
   };
 
+  // a number from the JSON, kept in a sane range (see CC.LIMITS)
+  const cn = (v, d, lo, hi) => CC.clamp(num(v, d), lo, hi);
+  const at = (v) => cn(v, 0, -CC.LIMITS.coord, CC.LIMITS.coord);
+
   class CCRefError extends Error { constructor(msg) { super(msg); this.name = "CCRefError"; } }
   CC.CCRefError = CCRefError;
 
   CC.resolveRef = function (ref, placed) {
-    if (Array.isArray(ref)) return [num(ref[0], 0), num(ref[1], 0)];
+    if (Array.isArray(ref)) return [at(ref[0]), at(ref[1])];
     if (!ref || typeof ref !== "object") throw new CCRefError("a position must be [x, y] or {item, point}");
     const p = placed[ref.item];
     if (!p) throw new CCRefError(`no item with id or cast id "${ref.item}" in this panel`);
     const point = ref.point || "center";
     if (point === "center") return [r2(p.box.x + p.box.w / 2), r2(p.box.y + p.box.h / 2)];
-    if (!p.points[point]) throw new CCRefError(`item "${ref.item}" has no point "${point}" (has: ${Object.keys(p.points).join(", ") || "none"})`);
-    const [x, y] = p.points[point];
-    return [x + num(ref.dx, 0), y + num(ref.dy, 0)];
+    const pt = CC.own(p.points, point);
+    if (!pt) throw new CCRefError(`item "${ref.item}" has no point "${point}" (has: ${Object.keys(p.points).join(", ") || "none"})`);
+    const [x, y] = pt;
+    return [x + at(ref.dx), y + at(ref.dy)];
   };
 
   CC.bubbleStyle = function (item, panel) {
-    const x = num(item.x, 0), y = num(item.y, 0), w = num(item.w, 120);
+    const x = at(item.x), y = at(item.y), w = cn(item.w, 120, 1, 800);
     let st = `left:${r2((x / panel.W) * 100)}%;top:${r2((y / panel.H) * 100)}%;width:${r2((w / panel.W) * 100)}%`;
     const fs = item.opts ? num(item.opts.fs, null) : null;
-    if (fs) st += `;--fs:${fs}`;
+    if (fs) st += `;--fs:${CC.clamp(fs, 1, 100)}`;
     const fill = item.colors ? color(item.colors.fill, null) : null;
     if (fill) st += `;background:${fill}`;
     return st;
@@ -118,7 +123,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   // ------------------------------------------------------------ items
   const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
   const objOr = (v) => (isObj(v) ? v : {});
-  function castEntry(data, who) { return (Array.isArray(data.cast) ? data.cast : []).find((c) => isObj(c) && c.id === who); }
+  // the cast as a map (first entry wins, at most LIMITS.cast), built once per page
+  function castMap(data) {
+    const m = new Map();
+    for (const c of (Array.isArray(data.cast) ? data.cast : []).slice(0, CC.LIMITS.cast)) if (isObj(c) && !m.has(c.id)) m.set(c.id, c);
+    return m;
+  }
 
   function castOpts(entry, item, def) {
     const look = item.look ? CC.own(objOr(entry.looks), item.look) : null;
@@ -130,13 +140,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return { opts, colors };
   }
 
-  function drawItem(data, item, i, placed, errors, pn) {
+  function drawItem(ctx, item, i, placed, errors, pn) {
     const kind = item.kind || "asset";
     const box = (b) => `data-box="${r2(b.x)},${r2(b.y)},${r2(b.w)},${r2(b.h)}"`;
     if (kind === "asset" || kind === "cast") {
       let def, opts, colors, entry;
       if (kind === "cast") {
-        entry = castEntry(data, item.who);
+        entry = ctx.cast.get(item.who);
         if (!entry) { errors.push({ panel: pn, item: i, code: "unknown-cast", msg: `no cast member "${item.who}"` }); return ""; }
         def = CC.get(entry.asset);
         if (!def) { errors.push({ panel: pn, item: i, code: "unknown-asset", msg: `cast "${entry.id}" uses unknown drawing "${entry.asset}"` }); return ""; }
@@ -160,31 +170,32 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     }
     const o = item.opts || {}, c = item.colors || {};
     if (kind === "text") {
-      const svg = CC.svg.txt(item.x, item.y, item.text || "", { size: o.size || 14, anchor: o.anchor || "middle",
-        fill: c.main || CC.INK, font: o.font === "head" ? "head" : undefined, weight: o.weight, rot: item.rotation });
+      const svg = CC.svg.txt(at(item.x), at(item.y), item.text || "", { size: cn(o.size || 14, 14, 1, 200), anchor: o.anchor || "middle",
+        fill: c.main || CC.INK, font: o.font === "head" ? "head" : undefined, weight: o.weight === undefined ? undefined : cn(o.weight, 700, 100, 900),
+        rot: cn(item.rotation, 0, -360, 360) });
       if (item.id) placed[item.id] = { box: { x: item.x, y: item.y, w: 0, h: 0 }, points: {} };
       return `<g class="cc-text" data-i="${i}">${svg}</g>`;
     }
     if (kind === "pill") {
-      const svg = CC.svg.pill(item.x, item.y, item.text || "", { fill: c.main || CC.INK, fg: c.text || "#fff", size: o.size || 13 });
+      const svg = CC.svg.pill(at(item.x), at(item.y), item.text || "", { fill: c.main || CC.INK, fg: c.text || "#fff", size: cn(o.size || 13, 13, 1, 200) });
       return `<g class="cc-pill" data-i="${i}" data-pad="9">${svg}</g>`;
     }
     if (kind === "stamp") {
-      const svg = CC.svg.stamp(item.x, item.y, item.text || "", { color: c.main || "#c62828", rot: item.rotation ?? -12, size: o.size || 30 });
+      const svg = CC.svg.stamp(at(item.x), at(item.y), item.text || "", { color: c.main || "#c62828", rot: cn(item.rotation ?? -12, -12, -360, 360), size: cn(o.size || 30, 30, 1, 200) });
       return `<g class="cc-stamp" data-i="${i}">${svg}</g>`;
     }
     if (kind === "burst") {
-      const r = o.r || 40;
-      const svg = CC.svg.burst(item.x, item.y, r, item.text || "", { fill: c.main || "#ffd23f", size: o.size || 26 });
+      const r = cn(o.r || 40, 40, 1, 400);
+      const svg = CC.svg.burst(at(item.x), at(item.y), r, item.text || "", { fill: c.main || "#ffd23f", size: cn(o.size || 26, 26, 1, 200) });
       if (item.id) placed[item.id] = { box: { x: item.x - r, y: item.y - r, w: 2 * r, h: 2 * r }, points: {} };
       return `<g class="cc-burst" data-i="${i}" data-box="${r2(item.x - r)},${r2(item.y - r)},${2 * r},${2 * r}">${svg}</g>`;
     }
     if (kind === "arrow") {
       const from = CC.resolveRef(item.from, placed), to = CC.resolveRef(item.to, placed);
-      let svg = CC.svg.arrow(from[0], from[1], to[0], to[1], { color: c.main || CC.INK, width: o.width, bend: o.bend, dash: o.dash, head: o.head });
+      let svg = CC.svg.arrow(from[0], from[1], to[0], to[1], { color: c.main || CC.INK, width: cn(o.width, 3.5, 0, 50), bend: cn(o.bend, 0, -2000, 2000), dash: o.dash, head: cn(o.head, 12, 0, 200) });
       if (item.label) {
         const mx = (from[0] + to[0]) / 2, my = (from[1] + to[1]) / 2;
-        svg += `<g class="cc-pill" data-pad="9">${CC.svg.pill(mx + (o.label_dx || 0), my + (o.label_dy || 0), item.label, { fill: c.main || CC.INK, size: o.label_size || 12 })}</g>`;
+        svg += `<g class="cc-pill" data-pad="9">${CC.svg.pill(mx + cn(o.label_dx, 0, -2000, 2000), my + cn(o.label_dy, 0, -2000, 2000), item.label, { fill: c.main || CC.INK, size: cn(o.label_size || 12, 12, 1, 200) })}</g>`;
       }
       return `<g class="cc-arrow" data-i="${i}">${svg}</g>`;
     }
@@ -204,24 +215,35 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return `<div class="bub ${style}" data-i="${i}" style="${CC.bubbleStyle(item, panel)}"${tail}>${n}${md(item.text)}</div>`;
   }
 
-  function panelHTML(data, panel, pn, errors) {
+  function panelHTML(ctx, panel, pn, errors) {
     if (!isObj(panel)) return `<figure class="panel half" id="p${pn}"><span class="pnum">${pn}</span><div class="panel-error">This panel is not an object.</div></figure>`;
     const W = CC.own(WIDTH, panel.width) || 400, H = Math.min(800, Math.max(100, num(panel.height, 280)));
     const placed = Object.create(null);
     const svgParts = [], overlays = [], panelErrors = [];
+    // every drawn piece is charged to the page budget; past it, nothing more is drawn
+    const spend = (s) => { ctx.budget.left -= s.length; return s; };
+    const broke = (i) => {
+      if (ctx.budget.left >= 0) return false;
+      if (!ctx.budget.told) {
+        ctx.budget.told = true;
+        panelErrors.push({ panel: pn, item: i, code: "too-big", msg: "this comic draws more than a page can hold, so drawing stopped here; use fewer or smaller drawings" });
+      }
+      return true;
+    };
     // a non-object item is skipped here; the checker reports it
     const items = (Array.isArray(panel.items) ? panel.items.slice(0, CC.LIMITS.items) : []).map((it) => (isObj(it) ? it : { kind: "skip" }));
     // pass 1: drawings, so refs can point at items that come later in the list
     const drawn = items.map((item, i) => {
       if (["bubble", "card", "arrow", "skip"].includes(item.kind)) return null;
-      try { return drawItem(data, item, i, placed, panelErrors, pn); }
+      if (broke(i)) return "";
+      try { return spend(drawItem(ctx, item, i, placed, panelErrors, pn)); }
       catch (e) { panelErrors.push({ panel: pn, item: i, code: e.name === "CCRefError" ? "unknown-ref" : "render", msg: e.message }); return ""; }
     });
     items.forEach((item, i) => {
       if (item.kind === "skip") return;
       try {
-        if (item.kind === "bubble" || item.kind === "card") overlays.push(overlayItem(item, i, { W, H }, placed));
-        else if (item.kind === "arrow") svgParts.push(drawItem(data, item, i, placed, panelErrors, pn));
+        if (item.kind === "bubble" || item.kind === "card") { if (!broke(i)) overlays.push(spend(overlayItem(item, i, { W, H }, placed))); }
+        else if (item.kind === "arrow") { if (!broke(i)) svgParts.push(spend(drawItem(ctx, item, i, placed, panelErrors, pn))); }
         else svgParts.push(drawn[i]);
       } catch (e) {
         panelErrors.push({ panel: pn, item: i, code: e.name === "CCRefError" ? "unknown-ref" : "render", msg: e.message });
@@ -245,8 +267,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const errors = [];
     if (!isObj(data)) data = {};
     const c = objOr(data.case);
+    const ctx = { cast: castMap(data), budget: { left: CC.LIMITS.bytes, told: false } };
     const kicker = c.kicker || [`Case ${c.no ?? ""}`.trim(), c.subject, c.topic].filter(Boolean).join(" · ");
-    const panels = (Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : []).map((p, i) => panelHTML(data, p, i + 1, errors)).join("");
+    const panels = (Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : []).map((p, i) => panelHTML(ctx, p, i + 1, errors)).join("");
     const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
     const remember = rememberLines.length
       ? `<section class="remember" id="remember"><h2>Remember this</h2><ol>${rememberLines.map((r) => `<li>${md(r)}</li>`).join("")}</ol></section>` : "";
