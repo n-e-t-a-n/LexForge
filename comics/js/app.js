@@ -75,6 +75,50 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       .map(([subject, items]) => ({ subject, items: items.sort((a, b) => num(a) - num(b) || String(a.name).localeCompare(String(b.name))) }));
   };
 
+  // ---- library search: forgiving about accents (ñ = n), punctuation (v. = vs, G.R. = GR),
+  // word order, common abbreviations (CA = Court of Appeals) and a small typo in a longer word.
+  app.searchKey = (s) => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
+    .replace(/[.'’]/g, "").replace(/[^a-z0-9]+/g, " ").replace(/\b(vs|versus)\b/g, "v").trim();
+  const ALIASES = [["ca", "court of appeals"], ["sec", "securities and exchange commission"],
+    ["cir", "commissioner of internal revenue"], ["rtc", "regional trial court"]];
+  // what a card can be found by: its name (with its case number), subject, topic and G.R. number
+  app.searchIndex = function (r) {
+    let key = app.searchKey([r.name, r.subject, r.topic, r.cite].join(" "));
+    const padded = ` ${key} `;
+    for (const [short, long] of ALIASES) {
+      if (padded.includes(` ${short} `)) key += " " + long;
+      else if (padded.includes(` ${long} `)) key += " " + short;
+    }
+    return key;
+  };
+  function editDistance(a, b, max) {  // stops early once the distance passes max
+    if (Math.abs(a.length - b.length) > max) return max + 1;
+    let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      let best = i;
+      for (let j = 1; j <= b.length; j++) {
+        cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+        best = Math.min(best, cur[j]);
+      }
+      if (best > max) return max + 1;
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  function wordMatches(q, t) {
+    if (t.startsWith(q)) return true;  // whole word or its start ("citi", "1800")
+    if (/^\d+$/.test(q)) return false;  // a number is never a typo for another number
+    const max = q.length >= 8 ? 2 : q.length >= 4 ? 1 : 0;
+    return max > 0 && (editDistance(q, t, max) <= max || (t.length > q.length && editDistance(q, t.slice(0, q.length), max) <= max));
+  }
+  // every word typed has to match some word of the card, in any order
+  app.searchMatch = function (query, index) {
+    const words = app.searchKey(query).split(" ").filter(Boolean);
+    const tokens = String(index || "").split(" ");
+    return words.every((q) => tokens.some((t) => wordMatches(q, t)));
+  };
+
   // ------------------------------------------------------------ the library API (Supabase functions over fetch)
   CC.makeApi = function (url, key, fetchImpl, opts) {
     const f = fetchImpl || (typeof fetch !== "undefined" ? fetch.bind(globalThis) : null);
@@ -209,8 +253,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (r.case_no && t.startsWith(String(r.case_no) + " ")) t = t.slice(String(r.case_no).length + 1);
     return t || r.name;
   };
-  const searchText = (r) => [r.name, r.subject, r.topic, r.cite].join(" ").toLowerCase();
-  const cardHTML = (r) => `<div class="lib-card" data-id="${esc(r.id)}" data-text="${esc(searchText(r))}">` +
+  const cardHTML = (r) => `<div class="lib-card" data-id="${esc(r.id)}" data-text="${esc(app.searchIndex(r))}">` +
     `<a href="?id=${encodeURIComponent(r.id)}"><div class="t" data-name="${esc(r.name)}" title="${esc(cardTitle(r))}">${esc(cardTitle(r))}</div>` +
     `<div class="gr">${esc(app.caseNumber(r.cite))}</div></a><div class="card-admin"></div></div>`;
 
@@ -221,16 +264,23 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       body.innerHTML = `<div class="report">No comics yet.${uploadLinks() ? ' <a href="?upload=1">Upload the first one</a>.' : ""}</div>`;
       return;
     }
-    body.innerHTML = '<div class="lib-tools"><input id="lib-search" type="search" placeholder="Search by case, subject or topic">' +
+    body.innerHTML = '<div class="lib-tools"><input id="lib-search" type="search" placeholder="Search a case by name or number">' +
       '<button id="manage-btn" type="button" class="btn">Manage</button></div><div id="admin-bar"></div>' +
-      `<div class="cards">${app.groupRows(rows).flatMap((g) => g.items).map(cardHTML).join("")}</div>`;
+      `<div class="cards">${app.groupRows(rows).flatMap((g) => g.items).map(cardHTML).join("")}</div>` +
+      '<div id="lib-none" class="report" style="display:none">No case matches that search.</div>';
     $("#lib-search").addEventListener("input", (e) => filterLibrary(e.target.value));
     $("#manage-btn").addEventListener("click", showAdminLogin);
   }
 
   function filterLibrary(q) {
-    q = String(q || "").trim().toLowerCase();
-    root.querySelectorAll(".lib-card").forEach((c) => { c.style.display = !q || c.dataset.text.includes(q) ? "" : "none"; });
+    let shown = 0;
+    root.querySelectorAll(".lib-card").forEach((c) => {
+      const hit = app.searchMatch(q, c.dataset.text);
+      c.style.display = hit ? "" : "none";
+      shown += hit;
+    });
+    const none = $("#lib-none");
+    if (none) none.style.display = shown ? "none" : "";
   }
 
   // ------------------------------------------------------------ admin (rename, delete)
@@ -270,7 +320,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
           await api().adminRename(adminSecret, id, name);
           const row = Object.assign({}, rowsById.get(id) || {}, { name });
           rowsById.set(id, row);
-          t.dataset.name = name; t.textContent = t.title = cardTitle(row); card.dataset.text = searchText(row);
+          t.dataset.name = name; t.textContent = t.title = cardTitle(row); card.dataset.text = app.searchIndex(row);
           addAdminButtons(card);
         }
         catch (e) { box.querySelector(".card-msg").textContent = e.message; }
