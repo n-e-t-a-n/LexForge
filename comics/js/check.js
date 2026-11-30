@@ -293,6 +293,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       if (CC.checkPlay) {
         const castAssets = new Map(Object.keys(castById).map((id) => [id, isObj(castById[id]) ? castById[id].asset : undefined]));
         for (const e of CC.checkPlay(p, pn, castAssets)) errors.push(e);
+        // the intro, every issue and the result are always directed
+        if (["cast", "issue", "ending"].includes(p.role) && !(Array.isArray(p.play) && p.play.length))
+          warn(pn, null, "play-missing", `the ${p.role} panel has no play list; direct its animation (see Moves)`);
       }
     });
 

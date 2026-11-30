@@ -270,6 +270,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       // labels tied only to scenery count as untied
       for (const l of Object.keys(ties)) if (ties[l].every((d) => !moving.has(d))) delete ties[l];
       for (const d of Object.keys(tiedTo)) if (!moving.has(+d)) delete tiedTo[d];
+      // an issue panel's answer (its YES/NO bursts and stamps) comes first, and dramatically
+      if (panel.role === "issue") items.forEach((it, i) => {
+        if (!isObj(it) || (it.kind !== "burst" && it.kind !== "stamp")) return;
+        shown.add(i);
+        state(i).hidden = true;
+        add("appear", i, { style: it.kind === "stamp" ? "slam" : "pop" });
+      });
       items.forEach((it, i) => {
         if (!moving.has(i)) return;
         state(i).hidden = true;
