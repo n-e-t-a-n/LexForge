@@ -366,3 +366,44 @@ When the upload page says all checks passed, tell the person:
 | `map` | Map of territories (borders, a disputed zone, a river, the sea). regions: [{label, note, color}] side by side, left to right (1 to 5): states, provinces, or the lots of a land dispute. Borders between them are dashed. disputed: a label for a shaded zone on the first border (between regions 1 and 2). river: true makes the first border a river. sea: water on the left, right or both sides. Points: region1, region2... (centres), border1..., disputed, sea_left, sea_right, for flags, troops, ships and arrows. width and height default 420 x 220. | 420 x 220 (varies) | 0, 0 | top (210,0), region1 (110,113), region2 (310,113), border1 (220,113.09) | regions: (list); disputed: (text); river: False, True; sea: none, left, right, both; title: (text); width: (number); height: (number) | sea, line, dispute, river |
 | `maritime-zones` | Maritime zones (baseline, territorial sea, EEZ, high seas). Land on the left, then the sea in bands: by default internal waters, territorial sea (12 nm), contiguous zone (24 nm), EEZ (200 nm) and high seas, with the baseline marked. zones: [{label, note, width, color}] replaces the bands (up to 8; width is a relative share, e.g. archipelagic waters). shelf: true draws the continental shelf under the sea. Not to scale. Points: land, baseline, zone1, zone2... (at the bottom of each band, under its label, where a ship or island sits; keep ships and islands under about 45 units tall, e.g. size 0.5). | 640 x 130 (varies) | 0, 0 | top (320,0), land (36,58), baseline (155.56,108), zone1 (113.78,102), zone2 (207.78,102), zone3 (312.22,102), zone4 (442.78,102), zone5 (578.56,102) | zones: (list); shelf: False, True; title: (text); width: (number) | land, seabed, line |
 
+## Moves (Play mode)
+
+Every comic has a ▶ Play button that plays it one panel per page, like a motion comic. A panel plays by itself: people come in, their name pills and arrows follow, bubbles appear in order and the speaker bounces. To act out a key moment, give that panel a `"play"` list of steps using the moves below. Most panels need none.
+
+- **The finished page is always the panel as you drew it.** Put everything in its final place, pose and face as usual; moves only say where things come **from** (where a person walks in from, the pose they held before, the face they had).
+- **A step** is `{ "do": "<move>", "who": "<cast id>" }` or `{ "do": "<move>", "id": "<item id>" }`. `who` means that cast member's first item in this panel. Any item, bubbles and cards too, may carry an `"id"`; ids in a panel must differ.
+- **Steps run one after another.** `"with": "prev"` runs a step alongside the one before; `"seconds"` sets a step's length (0.1 to 5).
+- **Items the list never mentions** are there from the start, except: name pills and arrows tied to someone who walks or enters come with them, and bubbles and cards appear after the list, in order. List a bubble with `appear` to time it.
+- During `focus`, bubbles fade out until the camera pulls back to the whole panel.
+- At most 30 steps per panel; a page plays for at most 15 seconds. The checker reports a bad step as `play-...`.
+
+Example (Cemco, panel 6: National Life walks in waving its demand and shouting; Cemco folds its arms and shakes its head at "No."; the two bubbles carry the ids `demand` and `no`):
+
+```json
+"play": [
+  { "do": "walk", "who": "natlife", "from_x": -40 },
+  { "do": "pose", "who": "natlife", "from": "stand" },
+  { "do": "face", "who": "natlife", "from": "neutral", "with": "prev" },
+  { "do": "appear", "id": "demand" },
+  { "do": "pose", "who": "cemco", "from": "stand" },
+  { "do": "appear", "id": "no" },
+  { "do": "shake", "who": "cemco", "with": "prev" }
+]
+```
+
+| move | works on | settings | what it does |
+|---|---|---|---|
+| `enter` | any drawing | from: left, right, top, bottom | Slides in from off the panel to its place. from: the side it comes from (default: the nearer side). |
+| `walk` | a person | from_x (-4000 to 4000) | The person walks to its place, legs stepping. from_x: the x it starts from (default: just off the nearer side). |
+| `appear` | any item | style: fade, pop, draw, slam, slide | Shows the item at this point in the story. style: fade, pop, draw (arrows draw themselves), slam (stamps) or slide; the default suits the item. Use it on a bubble or card to time it. |
+| `pose` | a person | from: stand, point, wave, give, hold, cross, hips, shrug, cheer, sit, walk, kneel, sign, shake, oath, run, punch, cuffed, carry, lie | The person starts in pose 'from' and moves into the pose the panel gives it (arms swing; sitting, kneeling or lying fades across). |
+| `face` | a person | from: smile, grin, neutral, frown, sad, worried, angry, yell, shock, smug, cry, think, hurt, ko, sleep | The person starts with face 'from' and changes to the face the panel gives it. |
+| `nod` | any drawing | times (1 to 5) | A small dip, like a nod (times: how many, default 1). Ends where it started. |
+| `shake` | any drawing | times (1 to 5) | A side-to-side wobble, like shaking the head no. Ends where it started. |
+| `jump` | any drawing | times (1 to 5) | A jump in surprise or joy. Ends where it started. |
+| `tremble` | any drawing | times (1 to 5) | A fast tremble, for fear or cold. Ends where it started. |
+| `talk` | any drawing | times (1 to 5) | A small bounce, as when speaking. Ends where it started. |
+| `look` | a person | none | The person turns to face the other way, then back. |
+| `focus` | any drawing | zoom (1.2 to 3); hold (0 to 5) | The camera zooms in on the target (zoom 1.2 to 3, default 1.8), holds for hold seconds (default 1.2), then pulls back to the whole panel. Bubbles fade out while it is zoomed in. |
+| `wait` | nothing | none | A pause (seconds, default 0.5). |
+
