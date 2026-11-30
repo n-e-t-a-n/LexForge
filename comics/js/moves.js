@@ -288,7 +288,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       });
     }
 
-    // times: one after another, or alongside the step before ("with": "prev")
+    // times: one after another, or alongside the step before ("with": "prev"). "The step before" is
+    // one the writer (or automatic play) wrote, never a label step added for it in between.
     let cursor = 0, prevStart = 0, end = 0;
     const steps = [];
     for (const s of raw) {
@@ -296,7 +297,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       const dur = num(s.set.seconds) ? 1000 * CC.clamp(s.set.seconds, 0.1, 5) : (typeof move.dur === "function" ? move.dur(s.set) : move.dur);
       const start = s.withPrev && steps.length ? prevStart : cursor;
       if (start >= LIM.playMs) break;
-      prevStart = start;
+      if (!s.auto) prevStart = start;
       end = Math.max(end, start + dur);
       const bubble = s.move === "appear" && s.target !== null && isObj(items[s.target]) && ["bubble", "card"].includes(items[s.target].kind);
       cursor = Math.max(cursor, start + dur + (bubble ? BUBBLE_GAP : GAP));

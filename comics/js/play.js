@@ -57,10 +57,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     q(".pl-next").focus();
   }
 
-  // page i, fresh from the comic: finished, or (play) starting its animation
-  function show(i, play) {
+  // page i, fresh from the comic: finished, or (play) starting its animation.
+  // same: the page that is already showing finishes in place (the reader stays where they
+  // scrolled, and screen readers aren't told the page again)
+  function show(i, play, same) {
     stop();
     const page = P.pages[i], box = P.el.querySelector(".pl-page");
+    const scrolled = same ? box.scrollTop : 0;
     P.page = i;
     P.cur = null;
     P.t = 0;
@@ -76,13 +79,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       sec.appendChild(page.ol.cloneNode(true));
       box.appendChild(sec);
     }
-    box.scrollTop = 0;
     const n = P.pages.length;
     P.el.querySelector(".pl-count").textContent = `Page ${i + 1} of ${n}`;
     P.el.querySelector(".pl-back").disabled = i === 0;
     P.el.querySelector(".pl-next").disabled = i === n - 1;
     layout();
-    say();
+    box.scrollTop = scrolled;
+    if (!same) say();
     if (play && page.kind === "panel" && !reduced()) begin(page);
   }
 
@@ -249,7 +252,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
 
   // the finished page: a fresh copy of the panel
-  function finish() { if (P) show(P.page, false); }
+  function finish() { if (P) show(P.page, false, true); }
 
   // What each move does at progress p (0..1, e = eased) to its item's state x.
   // A state: { hidden, op, dx, dy, s, sy, rot, pose, face, flip, arms, ghost, gop, draw, walk }.

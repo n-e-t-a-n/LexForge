@@ -50,7 +50,9 @@ header.cover nav .play-btn{font-family:'Bangers','Impact',sans-serif;letter-spac
 header.cover nav .play-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
 .play-btn[hidden]{display:none}
 html.cc-playing{overflow:hidden}
-.cc-player{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:#0c1422;color:#e6edf6}
+.cc-player{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:#0c1422;color:#e6edf6;
+ /* sideways drags are page turns (a phone would otherwise take them as panning and cancel the swipe) */
+ touch-action:pan-y pinch-zoom;overscroll-behavior:contain}
 .cc-player .pl-top,.cc-player .pl-bottom{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px}
 .cc-player .pl-count{font-weight:700;font-size:16px}
 .cc-player .pl-page{flex:1;min-height:0;overflow:auto;display:flex;padding:14px 16px}
