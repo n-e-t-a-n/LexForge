@@ -289,6 +289,11 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
           }
         }
       });
+      // ids and the Play mode play list (moves.js)
+      if (CC.checkPlay) {
+        const castAssets = new Map(Object.keys(castById).map((id) => [id, isObj(castById[id]) ? castById[id].asset : undefined]));
+        for (const e of CC.checkPlay(p, pn, castAssets)) errors.push(e);
+      }
     });
 
     // refs, as the renderer sees them

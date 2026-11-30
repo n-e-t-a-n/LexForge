@@ -31,7 +31,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   // Caps on what a comic may ask for, so no upload can make a drawing loop for ever.
   // The checker reports anything past them; the renderer quietly holds to them.
   // `bytes` is a budget for the whole drawn page (a real comic uses about a tenth of it).
-  CC.LIMITS = { optMax: 2000, list: 60, text: 300, holdsScale: 10, size: 20, coord: 4000, panels: 40, items: 200, cast: 60, bytes: 4000000 };
+  CC.LIMITS = { optMax: 2000, list: 60, text: 300, holdsScale: 10, size: 20, coord: 4000, panels: 40, items: 200, cast: 60, bytes: 4000000, playSteps: 30, playMs: 15000 };
   CC.clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
   // ------------------------------------------------------------ SVG helpers
