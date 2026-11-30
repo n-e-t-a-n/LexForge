@@ -176,15 +176,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const errorBox = (msg, title = "Something went wrong") =>
     `<div class="report app-error"><h2 class="err">${esc(title)}</h2><p class="err">${esc(msg)}</p></div>`;
 
-  function header(active) {
-    // a comic sits inside the library, so Library stays lit on a comic's page
-    const lit = (key) => active === key || (key === "library" && active === "comic");
-    const link = (href, label, key) => `<a href="${href}"${lit(key) ? ' class="on"' : ""}>${label}</a>`;
-    return `<header class="app-head"><a class="app-title" href="./">Case Comics</a><nav class="app-nav">` +
-      link("./", "Library", "library") +
-      (uploadLinks() ? link("?upload=1", "Upload a comic", "upload") + link("gallery.html", "Drawings", "") + link("INSTRUCTIONS.md", "Instructions for your AI", "") : "") +
-      link("../index.html", "LexForge", "") + `<button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button></nav></header>`;
-  }
+  // the page header lives in loading.js, which draws it before this file has loaded
+  const header = (active) => CC.page.header(active, uploadLinks());
 
   function wireCopy(scope) {
     scope.querySelectorAll(".copy-btn").forEach((b) => b.addEventListener("click", () => {
@@ -241,7 +234,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   // ------------------------------------------------------------ library
   async function showLibrary() {
-    root.innerHTML = header("library") + '<div id="lib-body"><p class="lib-loading">Loading the library...</p></div>';
+    root.innerHTML = header("library") + `<div id="lib-body">${CC.page.libraryShapes()}</div>`;
     let rows;
     try { rows = await api().list(); } catch (e) { $("#lib-body").innerHTML = errorBox(e.message, "Can't load the library"); return; }
     renderLibrary(Array.isArray(rows) ? rows : []);
@@ -331,7 +324,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   // ------------------------------------------------------------ one comic
   async function showComic(id) {
-    root.innerHTML = header("comic") + '<div id="comic-body"><p class="lib-loading">Loading the comic...</p></div>';
+    root.innerHTML = header("comic") + `<div id="comic-body">${CC.page.comicShapes()}</div>`;
     const body = $("#comic-body");
     let row;
     try { row = await api().get(id); } catch (e) { body.innerHTML = errorBox(e.message, "Can't load this comic"); return; }
@@ -339,12 +332,19 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       body.innerHTML = '<div class="report app-error"><h2 class="err">Comic not found</h2><p>This share link doesn\'t match any comic in the library; it may have been removed. <a href="./">Back to the library</a></p></div>';
       return;
     }
+    // the comic draws out of sight while the shapes stay up, then takes their place in one go
+    let failure = null;
     try {
       const link = app.shareLink(id);
-      body.innerHTML = `<div class="share-bar">Share link: <input readonly class="share-link" value="${esc(link)}"> <button type="button" class="btn copy-btn" data-copy="${esc(link)}">Copy</button></div><div id="comic-root"></div>`;
+      body.insertAdjacentHTML("beforeend", `<div id="comic-ready" class="cc-drawing"><div class="share-bar">Share link: <input readonly class="share-link" value="${esc(link)}"> <button type="button" class="btn copy-btn" data-copy="${esc(link)}">Copy</button></div><div id="comic-root"></div></div>`);
       wireCopy(body);
       await CC.renderComic(row.data, $("#comic-root"));
-    } catch (e) { body.insertAdjacentHTML("beforeend", errorBox(e.message, "This comic could not be drawn")); }
+    } catch (e) { failure = e; }
+    const shapes = body.querySelector(".sk-wrap");
+    if (shapes) shapes.remove();
+    const ready = $("#comic-ready");
+    if (ready) ready.classList.remove("cc-drawing");
+    if (failure) body.insertAdjacentHTML("beforeend", errorBox(failure.message, "This comic could not be drawn"));
   }
 
   // ------------------------------------------------------------ upload
