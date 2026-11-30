@@ -132,6 +132,180 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   CC.playTargetOf = targetOf;
   CC.playItemSort = itemSort;
+
+  // ------------------------------------------------------------ tied labels
+  // A label (pill, text, stamp, burst) belongs to the drawing it sits on or just beside; an arrow to
+  // the drawings its ends point at. Tied things arrive with their drawing and move with it.
+  const TIE = 24;
+  const LABELS = ["pill", "text", "stamp", "burst"];
+  const isDrawing = (it) => isObj(it) && ["asset", "cast"].includes(it.kind || "asset");
+  const num = (v) => typeof v === "number" && Number.isFinite(v);
+
+  CC.tieLabels = function (items, boxes, keys) {
+    const out = {}, list = Array.isArray(items) ? items : [], bx = Array.isArray(boxes) ? boxes : [];
+    const drawings = list.map((it, i) => i).filter((i) => isDrawing(list[i]) && bx[i]);
+    const near = (x, y) => {
+      let best, dist = Infinity;
+      for (const i of drawings) {
+        const b = bx[i];
+        if (x < b.x - TIE || x > b.x + b.w + TIE || y < b.y - TIE || y > b.y + b.h + TIE) continue;
+        const d = Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2));
+        if (d < dist) { dist = d; best = i; }
+      }
+      return best;
+    };
+    list.forEach((it, i) => {
+      if (!isObj(it)) return;
+      if (LABELS.includes(it.kind) && num(it.x) && num(it.y)) {
+        const d = near(it.x, it.y);
+        if (d !== undefined) out[i] = [d];
+      } else if (it.kind === "arrow") {
+        const to = [];
+        for (const end of [it.from, it.to]) {
+          let d;
+          if (isObj(end) && typeof end.item === "string") d = keys && keys[end.item] !== undefined && isDrawing(list[keys[end.item]]) ? keys[end.item] : undefined;
+          else if (Array.isArray(end) && num(end[0]) && num(end[1])) d = near(end[0], end[1]);
+          if (d !== undefined && !to.includes(d)) to.push(d);
+        }
+        if (to.length) out[i] = to;
+      }
+    });
+    return out;
+  };
+
+  // ------------------------------------------------------------ the timeline
+  const GAP = 150, BUBBLE_GAP = 500;
+  const SCENERY = ["buildings", "scenery"];
+
+  function categoryOf(item, castAssets) {
+    const name = (item.kind || "asset") === "cast" ? castAssets.get(item.who) : item.asset;
+    const def = typeof name === "string" ? CC.get(name) : null;
+    return def ? def.category : null;
+  }
+
+  // how an item shows up when nothing says otherwise
+  function defaultStyle(item, castAssets) {
+    switch (item.kind) {
+      case "arrow": return "draw";
+      case "stamp": return "slam";
+      case "pill": case "text": return "fade";
+      case "burst": case "bubble": case "card": return "pop";
+      default: return itemSort(item, castAssets) === "person" ? "slide" : categoryOf(item, castAssets) === "charts" ? "fade" : "pop";
+    }
+  }
+
+  // A panel as timed steps: { steps, initial, total, directed }.
+  // steps: { move, target (item index or null), tied (labels that move with it), set (settings), start, dur } in ms;
+  // initial: each item's state before anything plays ({ hidden, dx, dy, pose, face }); the finished page is the panel itself.
+  CC.playTimeline = function (data, panelIndex, opts = {}) {
+    const empty = { steps: [], initial: {}, total: 0, directed: false };
+    const panels = isObj(data) && Array.isArray(data.panels) ? data.panels.slice(0, LIM.panels) : [];
+    const panel = panels[panelIndex];
+    if (!isObj(panel) || !Array.isArray(panel.items)) return empty;
+    const items = panel.items.slice(0, LIM.items);
+    const boxes = (opts && opts.boxes) || CC.panelBoxes(data, panelIndex);
+    const castAssets = new Map((Array.isArray(data.cast) ? data.cast : []).filter(isObj).map((c) => [c.id, c.asset]));
+    const keys = CC.panelKeys(items), ties = CC.tieLabels(items, boxes, keys);
+    const W = CC.own(CC.WIDTH, panel.width) || 400;
+    const initial = {}, raw = [];
+    const state = (i) => (initial[i] = initial[i] || {});
+    const add = (move, target, set = {}, extra = {}) => { const s = Object.assign({ move, target, tied: [], set }, extra); raw.push(s); return s; };
+
+    // labels tied to a drawing, and arrows waiting on drawings that haven't arrived yet
+    const tiedTo = {};
+    for (const [l, ds] of Object.entries(ties)) for (const d of ds) (tiedTo[d] = tiedTo[d] || []).push(+l);
+    const arrived = new Set(), shown = new Set();
+    const showLabel = (l) => { if (shown.has(l)) return; shown.add(l); state(l).hidden = true; add("appear", l, { style: defaultStyle(items[l], castAssets) }, { auto: true }); };
+    // a drawing has arrived: its labels follow (or, when it moves in, move along with it)
+    const arrive = (d, step, movesIn, skip) => {
+      arrived.add(d);
+      for (const l of tiedTo[d] || []) {
+        if (skip.has(l) || shown.has(l)) continue;
+        const arrow = items[l].kind === "arrow";
+        if (arrow) { if (ties[l].every((x) => arrived.has(x) || !moving.has(x))) showLabel(l); else state(l).hidden = true; continue; }
+        if (movesIn && step) { shown.add(l); step.tied.push(l); const s = initial[d] || {}; if (s.dx) state(l).dx = s.dx; if (s.dy) state(l).dy = s.dy; }
+        else showLabel(l);
+      }
+    };
+    // where a drawing starts when it comes in from a side
+    const offside = (i, side) => {
+      const b = boxes[i] || { x: num(items[i].x) ? items[i].x : 0, y: 0, w: 0, h: 0 };
+      const H = Math.min(800, Math.max(100, num(panel.height) ? panel.height : 280));
+      const s = side || (b.x + b.w / 2 < W / 2 ? "left" : "right");
+      if (s === "left") return { dx: -(b.x + b.w) - 10 };
+      if (s === "right") return { dx: W - b.x + 10 };
+      if (s === "top") return { dy: -(b.y + b.h) - 10 };
+      return { dy: H - b.y + 10 };
+    };
+
+    const play = Array.isArray(panel.play) ? panel.play.slice(0, LIM.playSteps) : [];
+    const directed = play.length > 0;
+    let moving = new Set();
+    if (directed) {
+      // only steps the checker accepts
+      const good = play.filter((step) => !CC.checkPlay(Object.assign({}, panel, { items, play: [step] }), 0, castAssets).some((e) => e.code.startsWith("play-")));
+      const listed = new Set(), targets = good.map((step) => targetOf(step, items));
+      targets.forEach((t) => { if (t !== null && t >= 0) listed.add(t); });
+      good.forEach((step, k) => { if (["appear", "enter", "walk"].includes(step.do) && targets[k] >= 0) moving.add(targets[k]); });
+      good.forEach((step, k) => {
+        const t = targets[k] === null ? null : targets[k];
+        const set = {};
+        for (const key of Object.keys(step)) if (!STEP_KEYS.includes(key) && key !== "with") set[key] = step[key];
+        const s = add(step.do, t, set, step.with === "prev" ? { withPrev: true } : {});
+        if (step.do === "appear") { state(t).hidden = true; if (!set.style) set.style = defaultStyle(items[t], castAssets); }
+        const placedYet = (i) => initial[i] && (initial[i].dx !== undefined || initial[i].dy !== undefined);
+        if (step.do === "enter" && !placedYet(t)) Object.assign(state(t), offside(t, set.from));
+        if (step.do === "walk" && !placedYet(t)) Object.assign(state(t), set.from_x !== undefined ? { dx: set.from_x - items[t].x } : offside(t));
+        if ((step.do === "pose" || step.do === "face") && state(t)[step.do] === undefined) state(t)[step.do] = set.from;
+        if (["appear", "enter", "walk"].includes(step.do) && isDrawing(items[t])) arrive(t, s, step.do !== "appear", listed);
+      });
+      // bubbles and cards the list never mentions appear last, in order
+      items.forEach((it, i) => {
+        if (isObj(it) && (it.kind === "bubble" || it.kind === "card") && !listed.has(i)) { state(i).hidden = true; add("appear", i, { style: "pop" }, { auto: true }); }
+      });
+    } else {
+      const sceneryOrNot = (i) => isDrawing(items[i]) && SCENERY.includes(categoryOf(items[i], castAssets));
+      moving = new Set(items.map((it, i) => i).filter((i) => isDrawing(items[i]) && !sceneryOrNot(i)));
+      // labels tied only to scenery count as untied
+      for (const l of Object.keys(ties)) if (ties[l].every((d) => !moving.has(d))) delete ties[l];
+      for (const d of Object.keys(tiedTo)) if (!moving.has(+d)) delete tiedTo[d];
+      items.forEach((it, i) => {
+        if (!moving.has(i)) return;
+        state(i).hidden = true;
+        add("appear", i, { style: defaultStyle(it, castAssets) });
+        arrive(i, null, false, new Set());
+      });
+      items.forEach((it, i) => {
+        if (isObj(it) && (LABELS.includes(it.kind) || it.kind === "arrow") && !ties[i] && !shown.has(i)) showLabel(i);
+      });
+      items.forEach((it, i) => {
+        if (!isObj(it) || (it.kind !== "bubble" && it.kind !== "card")) return;
+        state(i).hidden = true;
+        add("appear", i, { style: "pop" });
+        const ref = it.kind === "bubble" && isObj(it.tail) ? (typeof it.tail.item === "string" ? it.tail.item : isObj(it.tail.to) ? it.tail.to.item : undefined) : undefined;
+        const who = typeof ref === "string" ? keys[ref] : undefined;
+        if (who !== undefined && isDrawing(items[who])) add("talk", who, {}, { withPrev: true });
+      });
+    }
+
+    // times: one after another, or alongside the step before ("with": "prev")
+    let cursor = 0, prevStart = 0, end = 0;
+    const steps = [];
+    for (const s of raw) {
+      const move = CC.getMove(s.move);
+      const dur = num(s.set.seconds) ? 1000 * CC.clamp(s.set.seconds, 0.1, 5) : (typeof move.dur === "function" ? move.dur(s.set) : move.dur);
+      const start = s.withPrev && steps.length ? prevStart : cursor;
+      if (start >= LIM.playMs) break;
+      prevStart = start;
+      end = Math.max(end, start + dur);
+      const bubble = s.move === "appear" && s.target !== null && isObj(items[s.target]) && ["bubble", "card"].includes(items[s.target].kind);
+      cursor = Math.max(cursor, start + dur + (bubble ? BUBBLE_GAP : GAP));
+      const out = { move: s.move, target: s.target, tied: s.tied, set: s.set, start, dur };
+      if (s.auto) out.auto = true;
+      steps.push(out);
+    }
+    return { steps, initial, total: Math.min(end, LIM.playMs), directed };
+  };
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;
