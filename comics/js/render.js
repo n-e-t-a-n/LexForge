@@ -382,17 +382,20 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         const cs = getComputedStyle(b), bw = parseFloat(cs.borderTopWidth) || 2.5;
         const fill = cs.backgroundColor, stroke = bw / scale, inset = (bw + 1.5) / scale;
         const inward = { bottom: [0, -inset], top: [0, inset], left: [inset, 0], right: [-inset, 0] }[g.side];
+        let one = "";
         if (b.classList.contains("think")) {
           const [x1, y1] = [(g.base1[0] + g.base2[0]) / 2, (g.base1[1] + g.base2[1]) / 2];
           [0.35, 0.65, 0.9].forEach((f, k) => {
             const x = x1 + (g.tip[0] - x1) * f, y = y1 + (g.tip[1] - y1) * f;
-            out += `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(5 - k * 1.5)}" fill="#fff" stroke="#1b1b1f" stroke-width="${r2(stroke)}"/>`;
+            one += `<circle cx="${r2(x)}" cy="${r2(y)}" r="${r2(5 - k * 1.5)}" fill="#fff" stroke="#1b1b1f" stroke-width="${r2(stroke)}"/>`;
           });
-          return;
+        } else {
+          const pts = [[g.base1[0] + inward[0], g.base1[1] + inward[1]], g.base1, g.tip, g.base2, [g.base2[0] + inward[0], g.base2[1] + inward[1]]];
+          one = `<polygon points="${pts.map((p) => `${r2(p[0])},${r2(p[1])}`).join(" ")}" fill="${fill}" stroke="none"/>` +
+            `<path d="M${r2(g.base1[0])},${r2(g.base1[1])} L${r2(g.tip[0])},${r2(g.tip[1])} L${r2(g.base2[0])},${r2(g.base2[1])}" fill="none" stroke="#1b1b1f" stroke-width="${r2(stroke)}" stroke-linejoin="round"/>`;
         }
-        const pts = [[g.base1[0] + inward[0], g.base1[1] + inward[1]], g.base1, g.tip, g.base2, [g.base2[0] + inward[0], g.base2[1] + inward[1]]];
-        out += `<polygon points="${pts.map((p) => `${r2(p[0])},${r2(p[1])}`).join(" ")}" fill="${fill}" stroke="none"/>` +
-          `<path d="M${r2(g.base1[0])},${r2(g.base1[1])} L${r2(g.tip[0])},${r2(g.tip[1])} L${r2(g.base2[0])},${r2(g.base2[1])}" fill="none" stroke="#1b1b1f" stroke-width="${r2(stroke)}" stroke-linejoin="round"/>`;
+        // each bubble's tail in its own group, so Play mode can show it with its bubble
+        out += `<g data-for="${+b.dataset.i}">${one}</g>`;
       });
       svg.innerHTML = out;
     });
@@ -422,6 +425,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       const key = CC.showSection(root, a.dataset.tab);
       try { history.replaceState(null, "", key === "comic" ? location.pathname + location.search : `#${key}`); } catch (err) { /* file pages may refuse */ }
     }));
+    // Play mode (play.js), where the page has it
+    const play = root.querySelector("[data-play]");
+    if (play && CC.play) {
+      play.hidden = false;
+      play.addEventListener("click", () => CC.play.open(data, root, play));
+    }
     return ready.then(() => {
       fixPills(root);
       drawTails(root);

@@ -45,6 +45,25 @@ header.cover nav a{font-family:'Bangers','Impact',sans-serif;letter-spacing:.05e
 header.cover nav a.on{background:var(--red);transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
 .cc-off{display:none!important}
 
+/* Play mode: the button on the cover, and the player over the page (a dark stage in day and night) */
+header.cover nav .play-btn{font-family:'Bangers','Impact',sans-serif;letter-spacing:.05em;font-size:17px;line-height:inherit;color:var(--on-accent);background:var(--accent);padding:4px 14px;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);cursor:pointer;margin-left:auto}
+header.cover nav .play-btn:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
+.play-btn[hidden]{display:none}
+html.cc-playing{overflow:hidden}
+.cc-player{position:fixed;inset:0;z-index:1000;display:flex;flex-direction:column;background:#0c1422;color:#e6edf6}
+.cc-player .pl-top,.cc-player .pl-bottom{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px}
+.cc-player .pl-count{font-weight:700;font-size:16px}
+.cc-player .pl-page{flex:1;min-height:0;overflow:auto;display:flex;padding:14px 16px}
+.cc-player .pl-page>figure.panel,.cc-player .pl-page>.pl-remember{margin:auto}
+.cc-player .pl-page>figure.panel .pnum{display:none}
+.cc-player button{font-family:'Bangers','Impact',sans-serif;letter-spacing:.05em;font-size:19px;color:#fff;background:var(--navy);padding:5px 16px;border:2px solid var(--ink);box-shadow:2px 2px 0 #000;cursor:pointer}
+.cc-player button.pl-next{color:var(--on-accent);background:var(--accent)}
+.cc-player button:disabled{opacity:.35;cursor:default}
+.cc-player button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.cc-player .pl-remember{background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:5px 5px 0 #000;padding:16px 26px 12px;max-width:720px;font-size:18px}
+.cc-player .pl-remember h2{font-family:'Bangers','Impact',sans-serif;font-weight:400;letter-spacing:.05em;color:var(--red);margin:0 0 8px;font-size:30px}
+.cc-player .pl-remember li{margin:0 0 10px;font-weight:700}
+
 /* panels */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
 .panel{margin:0;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);position:relative;display:flex;flex-direction:column;break-inside:avoid}
