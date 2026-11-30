@@ -145,13 +145,15 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   CC.tieLabels = function (items, boxes, keys) {
     const out = {}, list = Array.isArray(items) ? items : [], bx = Array.isArray(boxes) ? boxes : [];
     const drawings = list.map((it, i) => i).filter((i) => isDrawing(list[i]) && bx[i]);
+    // the smallest drawing the label sits on or beside: a name pill under a person belongs to the person,
+    // not to the ground strip it also lies on (ties on area go to the nearer centre)
     const near = (x, y) => {
-      let best, dist = Infinity;
+      let best, area = Infinity, dist = Infinity;
       for (const i of drawings) {
         const b = bx[i];
         if (x < b.x - TIE || x > b.x + b.w + TIE || y < b.y - TIE || y > b.y + b.h + TIE) continue;
-        const d = Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2));
-        if (d < dist) { dist = d; best = i; }
+        const a = b.w * b.h, d = Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2));
+        if (a < area || (a === area && d < dist)) { area = a; dist = d; best = i; }
       }
       return best;
     };
