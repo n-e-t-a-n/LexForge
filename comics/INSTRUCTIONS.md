@@ -18,7 +18,7 @@ The comic is a memory aid for a law student. Each panel should make one part of 
 
 1. Read the whole digest. Note the parties, the dated events in order, each numbered issue, each holding, the disposition and the doctrine.
 2. Plan 8 to 18 panels using the story frame below, and choose the drawings for each panel from the catalog at the end of this file.
-3. Write the JSON. Put the digest's file name in `case.digest`, and leave out `digest_text`: the upload page adds the digest itself.
+3. Write the JSON. Put the digest's file name in `case.digest`, and leave out `digest_text`: the upload page adds the digest itself. Add `play` lists for the animation, as the Moves section says.
 4. Give the person the whole JSON as a file to save (for example `81-imperial-v-armes.json`).
 5. They drop it on the upload page, https://lex-forge.vercel.app/comics/?upload=1, and add the digest when the page asks. The page draws the comic and checks it.
 6. If the check report lists errors or warnings, they paste the report back to you. Fix every error, and every warning you can, then send the whole JSON again. Repeat until the report says all checks passed.
@@ -368,7 +368,9 @@ When the upload page says all checks passed, tell the person:
 
 ## Moves (Play mode)
 
-Every comic has a ▶ Play button that plays it one panel per page, like a motion comic. A panel plays by itself: people come in, their name pills and arrows follow, bubbles appear in order and the speaker bounces. To act out a key moment, give that panel a `"play"` list of steps using the moves below. Most panels need none.
+Every comic has a ▶ Play button that plays it one panel per page, like a motion comic. A panel plays by itself: people come in, their name pills and arrows follow, bubbles appear in order and the speaker bounces. To act out a key moment, give that panel a `"play"` list of steps using the moves below.
+
+**Which panels to direct:** the intro (the cast panel), every issue panel, the ending panel, and 3 to 5 key story moments (the turning point, the decisive act, the reversal). Leave the other panels to play by themselves. In an issue panel the answer comes first and dramatically: its first step shows the YES/NO burst (`pop`) or the stamp (`slam`), right after the caption poses the question; then bring in what explains it. The checker warns (`play-missing`) when a cast, issue or ending panel has no play list.
 
 - **The finished page is always the panel as you drew it.** Put everything in its final place, pose and face as usual; moves only say where things come **from** (where a person walks in from, the pose they held before, the face they had).
 - **A step** is `{ "do": "<move>", "who": "<cast id>" }` or `{ "do": "<move>", "id": "<item id>" }`. `who` means that cast member's first item in this panel. Any item, bubbles and cards too, may carry an `"id"`; ids in a panel must differ.
