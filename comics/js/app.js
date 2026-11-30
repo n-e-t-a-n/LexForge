@@ -81,9 +81,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     .replace(/[.'’]/g, "").replace(/[^a-z0-9]+/g, " ").replace(/\b(vs|versus)\b/g, "v").trim();
   const ALIASES = [["ca", "court of appeals"], ["sec", "securities and exchange commission"],
     ["cir", "commissioner of internal revenue"], ["rtc", "regional trial court"]];
-  // what a card can be found by: its name (with its case number), subject, topic and G.R. number
+  // what a card can be found by: its name (with its case number), full title (every party's name),
+  // subject, topic and G.R. number
   app.searchIndex = function (r) {
-    let key = app.searchKey([r.name, r.subject, r.topic, r.cite].join(" "));
+    let key = app.searchKey([r.name, r.full_title, r.subject, r.topic, r.cite].join(" "));
     const padded = ` ${key} `;
     for (const [short, long] of ALIASES) {
       if (padded.includes(` ${short} `)) key += " " + long;

@@ -28,16 +28,18 @@ drop table if exists comic_upload_log;
 alter table comics enable row level security;
 revoke all on comics from anon, authenticated;
 
--- The library list (no comic data, so it stays small; the citation gives each card its G.R. number).
--- Its columns changed on 2026-11-28, so the old one is dropped first.
+-- The library list (no comic data, so it stays small; the citation gives each card its G.R. number,
+-- and the full title lets the search find every party's name).
+-- Its columns changed on 2026-11-28 and 2026-11-30, so the old one is dropped first.
 drop function if exists list_comics();
 create or replace function list_comics()
-returns table (id text, name text, subject text, topic text, case_no text, cite text, created_at timestamptz)
+returns table (id text, name text, subject text, topic text, case_no text, cite text, full_title text, created_at timestamptz)
 language sql
 security definer
 set search_path = public
 as $$
-    select c.id, c.name, c.subject, c.topic, c.case_no, left(c.data->'case'->>'cite', 200), c.created_at
+    select c.id, c.name, c.subject, c.topic, c.case_no, left(c.data->'case'->>'cite', 200),
+           left(c.data->'case'->>'full_title', 300), c.created_at
     from comics c
     order by c.subject nulls last, c.created_at;
 $$;
