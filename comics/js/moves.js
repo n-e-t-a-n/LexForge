@@ -29,7 +29,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const personOption = (k) => () => { const d = CC.get("person"); return d && Array.isArray(d.options[k]) ? d.options[k] : []; };
   const times = { times: { type: "number", min: 1, max: 5 } };
   const cycles = (ms) => (set) => ms * (set.times || 1);
-  const APPEAR_MS = { fade: 400, pop: 350, draw: 600, slam: 450, slide: 600 };
+  // arrows draw quickly (twice the pace of the first 600 ms); the whole page also plays at play.js's SPEED
+  const APPEAR_MS = { fade: 400, pop: 350, draw: 300, slam: 450, slide: 600 };
 
   CC.registerMove("enter", { targets: "drawing", settings: { from: { type: "enum", values: ["left", "right", "top", "bottom"] } }, dur: 700,
     notes: "Slides in from off the panel to its place. from: the side it comes from (default: the nearer side)." });

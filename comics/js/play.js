@@ -12,7 +12,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const SWIPE = 50;   // px a finger must travel to turn a page
   const LEAD = 400;   // ms: the caption fades in first, then the stage plays
   const FADE = 300;   // ms: the caption's fade, and the court quote's and note's after the stage
-  const SPEED = 1.5;  // pages play quicker than their written times (1.5x)
+  const SPEED = 1.35;  // pages play quicker than their written times (1.35x)
   const SVGNS = "http://www.w3.org/2000/svg";
 
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
