@@ -66,6 +66,17 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   };
   const DROP = { sit: 14, kneel: 12 };
   const BEHIND = ["cuffed"];  // poses whose arms go behind the body
+
+  // Play mode swings an arm from one pose to another. It draws the person with arms of its own
+  // (o.__arms, set only by code: resolveOpts never lets a comic's JSON set it).
+  const LEG_KIND = { walk: "walk", sit: "sit", kneel: "kneel", run: "run", punch: "punch" };
+  CC.personPose = {
+    arms: (pose) => (ARMS[pose] || ARMS.stand).map((arm) => arm.map((p) => p.slice())),
+    lerp: (a, b, t) => a.map((arm, i) => arm.map((p, j) => [p[0] + (b[i][j][0] - p[0]) * t, p[1] + (b[i][j][1] - p[1]) * t])),
+    // true when only the arms differ, so an arm can swing from one to the other
+    sameBody: (a, b) => a !== "lie" && b !== "lie" && (LEG_KIND[a] || "stand") === (LEG_KIND[b] || "stand") &&
+      (DROP[a] || 0) === (DROP[b] || 0) && BEHIND.includes(a) === BEHIND.includes(b),
+  };
   const BODY = { adult: { k: 1 }, child: { k: 0.7 }, elderly: { k: 0.95 }, pregnant: { k: 1 } };
 
   // ------------------------------------------------------------ faces
@@ -254,8 +265,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       circle(hx, hy, 4.6, skin, { sw: 2 });
   }
 
-  function holdPoint(pose) {
-    const [L, R] = ARMS[pose];
+  function holdPoint(pose, arms) {
+    const [L, R] = arms || ARMS[pose];
     const l = L[L.length - 1], r = R[R.length - 1];
     if (pose === "oath") return l;
     return ["hold", "sit", "kneel", "cross", "carry"].includes(pose) ? [(l[0] + r[0]) / 2, (l[1] + r[1]) / 2] : r;
@@ -271,7 +282,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const cc = CC.resolveColors(def, o.holds_colors);
     const size = def.sizeFor ? def.sizeFor(oo) : def.size, anchor = def.anchorFor ? def.anchorFor(oo) : def.anchor;
     const k = (o.holds_scale || 1) * 36 / Math.max(size[0], size[1]);
-    const [hx, hy] = holdPoint(o.pose);
+    const [hx, hy] = holdPoint(o.pose, o.__arms);
     const cx = size[0] / 2 - anchor[0], cy = size[1] / 2 - anchor[1];
     const tx = hx - k * cx, ty = hy - (k * size[1]) / 2 + 6 - k * cy;
     return `<g transform="translate(${CC.r2(tx)},${CC.r2(ty)}) scale(${CC.r2(k)})">${def.draw(oo, cc)}</g>`;
@@ -290,9 +301,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const hatCol = c.hat || HAT[o.headwear] || "#c62828";
     const drop = DROP[o.pose] || 0;
     const accs = o.accessories || [];
-    const [L0, R] = ARMS[o.pose] || ARMS.stand;
+    const [L0, R] = o.__arms || ARMS[o.pose] || ARMS.stand;
     // an arm in a sling is bent across the chest
-    const L = accs.includes("sling") && !BEHIND.includes(o.pose) ? [SH_L, [-19, -50], [-3, -45]] : L0;
+    const L = accs.includes("sling") && !BEHIND.includes(o.pose) && !o.__arms ? [SH_L, [-19, -50], [-3, -45]] : L0;
     const nun = o.outfit === "nun", hijab = o.headwear === "hijab", veil = o.headwear === "veil";
     const [hairBack, hairFront] = nun || hijab ? ["", ""] : hair(o.hair, c.hair);
     let up = "";
