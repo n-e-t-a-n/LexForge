@@ -142,18 +142,21 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const isDrawing = (it) => isObj(it) && ["asset", "cast"].includes(it.kind || "asset");
   const num = (v) => typeof v === "number" && Number.isFinite(v);
 
-  CC.tieLabels = function (items, boxes, keys) {
+  // panelWidth (optional): a drawing at least 60% as wide as the panel is a backdrop (a ground strip,
+  // a street, a room) and owns a label only when nothing else is near it
+  CC.tieLabels = function (items, boxes, keys, panelWidth) {
     const out = {}, list = Array.isArray(items) ? items : [], bx = Array.isArray(boxes) ? boxes : [];
     const drawings = list.map((it, i) => i).filter((i) => isDrawing(list[i]) && bx[i]);
-    // the smallest drawing the label sits on or beside: a name pill under a person belongs to the person,
-    // not to the ground strip it also lies on (ties on area go to the nearer centre)
+    const backdrop = (b) => num(panelWidth) && b.w >= 0.6 * panelWidth;
+    // the drawing the label sits on or beside: not a backdrop if anything else qualifies, then the smallest
+    // box, then the nearer centre. A name pill under a person belongs to the person, not the ground it lies on.
     const near = (x, y) => {
-      let best, area = Infinity, dist = Infinity;
+      let best, rank = [Infinity, Infinity, Infinity];
       for (const i of drawings) {
         const b = bx[i];
         if (x < b.x - TIE || x > b.x + b.w + TIE || y < b.y - TIE || y > b.y + b.h + TIE) continue;
-        const a = b.w * b.h, d = Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2));
-        if (a < area || (a === area && d < dist)) { area = a; dist = d; best = i; }
+        const r = [backdrop(b) ? 1 : 0, b.w * b.h, Math.hypot(x - (b.x + b.w / 2), y - (b.y + b.h / 2))];
+        if (r[0] < rank[0] || (r[0] === rank[0] && (r[1] < rank[1] || (r[1] === rank[1] && r[2] < rank[2])))) { rank = r; best = i; }
       }
       return best;
     };
@@ -208,8 +211,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const items = panel.items.slice(0, LIM.items);
     const boxes = (opts && opts.boxes) || CC.panelBoxes(data, panelIndex);
     const castAssets = new Map((Array.isArray(data.cast) ? data.cast : []).filter(isObj).map((c) => [c.id, c.asset]));
-    const keys = CC.panelKeys(items), ties = CC.tieLabels(items, boxes, keys);
     const W = CC.own(CC.WIDTH, panel.width) || 400;
+    const keys = CC.panelKeys(items), ties = CC.tieLabels(items, boxes, keys, W);
     const initial = {}, raw = [];
     const state = (i) => (initial[i] = initial[i] || {});
     const add = (move, target, set = {}, extra = {}) => { const s = Object.assign({ move, target, tied: [], set }, extra); raw.push(s); return s; };
