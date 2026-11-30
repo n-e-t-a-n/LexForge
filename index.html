@@ -1222,7 +1222,6 @@
         <div class="subtitle">The Bar Readiness Engine</div>
         <nav class="top-nav" id="topNav">
             <a href="?" id="navLibrary">Library</a>
-            <a href="?upload=1" id="navUpload">Upload</a>
             <a href="comics/" id="navComics" title="Picture versions of case digests">Case Comics</a>
             <button type="button" id="themeToggle" class="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode">
                 <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -1335,7 +1334,6 @@
     const libraryUI = document.getElementById('libraryUI');
     const libraryList = document.getElementById('libraryList');
     const librarySearch = document.getElementById('librarySearch');
-    const navUpload = document.getElementById('navUpload');
     const navLibrary = document.getElementById('navLibrary');
     const themeToggle = document.getElementById('themeToggle');
     const searchBar = document.getElementById('searchBar');
@@ -1640,7 +1638,6 @@
         dropZone.classList.add('hidden');
         mainUI.classList.add('hidden');
         libraryUI.classList.remove('hidden');
-        navUpload.classList.remove('active');
         navLibrary.classList.add('active');
         loadLibrary();
     }
@@ -1892,7 +1889,7 @@
             showSkeletons(3);
             loadSharedSet(shareId);
         } else if (showUpload) {
-            navUpload.classList.add('active');
+            // the upload page has no nav link of its own; it opens by its address (?upload=1)
         } else {
             showLibraryView();
         }
