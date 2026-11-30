@@ -55,8 +55,15 @@ html.cc-playing{overflow:hidden}
  touch-action:pan-y pinch-zoom;overscroll-behavior:contain}
 .cc-player .pl-top,.cc-player .pl-bottom{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px}
 .cc-player .pl-count{font-weight:700;font-size:16px}
-.cc-player .pl-page{flex:1;min-height:0;overflow:auto;display:flex;padding:14px 16px}
+.cc-player .pl-page{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:14px 16px;touch-action:pan-y pinch-zoom}
 .cc-player .pl-page>figure.panel,.cc-player .pl-page>.pl-remember{margin:auto}
+/* wide panels are too small to read on an upright phone: a hint to turn it */
+.turn-tip,.cc-player .pl-turn{display:none}
+@media (orientation:portrait) and (max-width:600px){
+ header.cover .turn-tip{display:block;margin-top:10px;font-size:15px;font-weight:700;color:var(--muted)}
+ .cc-player .pl-page>figure.panel.full{margin-bottom:0}
+ .cc-player .pl-turn{display:block;flex:none;margin:10px auto auto;text-align:center;font-size:15px;font-weight:700;color:#e6edf6}
+}
 .cc-player .pl-page>figure.panel .pnum{display:none}
 .cc-player button{font-family:'Bangers','Impact',sans-serif;letter-spacing:.05em;font-size:19px;color:#fff;background:var(--navy);padding:5px 16px;border:2px solid var(--ink);box-shadow:2px 2px 0 #000;cursor:pointer}
 .cc-player button.pl-next{color:var(--on-accent);background:var(--accent)}

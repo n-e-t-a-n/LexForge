@@ -73,6 +73,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       const fig = page.fig.cloneNode(true);
       fig.removeAttribute("id");
       box.appendChild(fig);
+      // a wide panel is too small to read on an upright phone (CSS shows this only there)
+      if (fig.classList.contains("full")) {
+        const turn = document.createElement("div");
+        turn.className = "pl-turn";
+        turn.textContent = "Turn your phone sideways to read this panel.";
+        box.appendChild(turn);
+      }
     } else {
       const sec = document.createElement("section");
       sec.className = "pl-remember";
@@ -98,7 +105,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       const W = +stage.dataset.w || 400, H = +stage.dataset.h || 280;
       const cs = getComputedStyle(box);
       const roomW = box.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 6;
-      const roomH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6;
+      const turn = box.querySelector(".pl-turn");
+      const turnH = turn && getComputedStyle(turn).display !== "none" ? turn.offsetHeight + 10 : 0;
+      const roomH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6 - turnH;
       let w = roomW;
       // twice: the caption wraps differently once the width changes
       for (let k = 0; k < 2; k++) {
