@@ -310,6 +310,15 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   };
 
   // ------------------------------------------------------------ Play mode hooks
+  // An asset or cast item's own drawing options in its panel (its pose, face and so on); null when it has none
+  CC.itemOpts = function (data, item) {
+    if (!isObj(item) || !["asset", "cast"].includes(item.kind || "asset")) return null;
+    try {
+      const found = drawingFor({ cast: castMap(objOr(data)) }, item);
+      return found.error ? null : Object.assign({}, found.opts);
+    } catch (e) { return null; }
+  };
+
   // One asset or cast item drawn exactly as the page draws it (the markup inside its g.cc-item),
   // with a change on top: another pose or face the drawing has, flipped, or a person's arms
   // set point by point (the arm swing). null for other kinds and unknown drawings.

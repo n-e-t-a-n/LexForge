@@ -1,15 +1,26 @@
 /* Play mode, the player: a comic one panel per page over the page, with Back / Next, the arrow
    keys, a swipe, Esc and the browser's Back. Each page is a copy of the panel the comic already
-   drew, so a finished page is the panel itself. The moves and timelines are in moves.js.
-   Loads harmlessly in Node (the tests load every script); it touches the page only when opened. */
+   drew, so a finished page is the panel itself; while a page plays, the engine below moves that
+   copy from where each thing starts to where the panel has it. The moves and timelines are in
+   moves.js. Loads harmlessly in Node (the tests load every script); it touches the page only when opened. */
 var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   ((typeof window !== "undefined" ? window : globalThis).CC = {});
 
 (function (CC) {
   let P = null;  // the open player
 
-  const SWIPE = 50;  // px a finger must travel to turn a page
+  const SWIPE = 50;   // px a finger must travel to turn a page
+  const LEAD = 400;   // ms: the caption fades in first, then the stage plays
+  const FADE = 300;   // ms: the caption's fade, and the court quote's and note's after the stage
+  const SVGNS = "http://www.w3.org/2000/svg";
 
+  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  const ease = (p) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);  // in and out; ease(0.5) = 0.5
+  const backOut = (p) => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);
+  const r2 = (v) => Math.round(v * 100) / 100;
+  const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ------------------------------------------------------------ the player
   function open(data, root, opener) {
     if (P || typeof document === "undefined" || !root) return;
     const pages = [...root.querySelectorAll("figure.panel")].map((fig, index) => ({ kind: "panel", fig, index }));
@@ -28,7 +39,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       '<div class="sr-only pl-say" aria-live="polite"></div>';
     document.body.appendChild(el);
     document.documentElement.classList.add("cc-playing");
-    P = { data, root, opener, el, pages, page: 0, pushed: false, swipe: null };
+    P = { data, root, opener, el, pages, page: 0, pushed: false, swipe: null, cur: null, playing: false, paused: false, t: 0, raf: 0 };
     const q = (s) => el.querySelector(s);
     q(".pl-close").addEventListener("click", close);
     q(".pl-back").addEventListener("click", back);
@@ -37,18 +48,22 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     document.addEventListener("keydown", onKey);
     window.addEventListener("popstate", onPop);
     window.addEventListener("resize", onResize);
-    el.addEventListener("pointerdown", (e) => { if (e.pointerType === "touch" || e.pointerType === "pen") P.swipe = [e.clientX, e.clientY]; });
+    el.addEventListener("pointerdown", (e) => { if (P && (e.pointerType === "touch" || e.pointerType === "pen")) P.swipe = [e.clientX, e.clientY]; });
     el.addEventListener("pointerup", onSwipeEnd);
     el.addEventListener("pointercancel", () => { if (P) P.swipe = null; });
     // the browser's (or phone's) Back closes the player and leaves the reader on the comic
     try { history.pushState({ ccPlay: true }, "", location.pathname + location.search + "#play"); P.pushed = true; } catch (e) { /* file pages may refuse */ }
-    show(0);
+    show(0, true);
     q(".pl-next").focus();
   }
 
-  function show(i) {
+  // page i, fresh from the comic: finished, or (play) starting its animation
+  function show(i, play) {
+    stop();
     const page = P.pages[i], box = P.el.querySelector(".pl-page");
     P.page = i;
+    P.cur = null;
+    P.t = 0;
     box.innerHTML = "";
     if (page.kind === "panel") {
       const fig = page.fig.cloneNode(true);
@@ -68,6 +83,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     P.el.querySelector(".pl-next").disabled = i === n - 1;
     layout();
     say();
+    if (play && page.kind === "panel" && !reduced()) begin(page);
   }
 
   // the stage as big as the window allows, keeping its shape; the words around it may scroll
@@ -100,11 +116,18 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     P.el.querySelector(".pl-say").textContent = parts.join(" ");
   }
 
-  function next() { if (P && P.page < P.pages.length - 1) show(P.page + 1); }
-  function back() { if (P && P.page > 0) show(P.page - 1); }
+  // Next finishes a playing page; once it is finished, Next turns the page (and the new page plays)
+  function next() {
+    if (!P) return;
+    if (P.playing) finish();
+    else if (P.page < P.pages.length - 1) show(P.page + 1, true);
+  }
+  // Back shows the page before, already finished
+  function back() { if (P && P.page > 0) show(P.page - 1, false); }
 
   function close() {
     if (!P) return;
+    stop();
     if (P.pushed && location.hash === "#play") {
       history.back();  // popstate closes it
       const was = P;
@@ -114,6 +137,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   function teardown() {
     if (!P) return;
+    stop();
     const { el, opener } = P;
     document.removeEventListener("keydown", P.onKey);
     window.removeEventListener("popstate", P.onPop);
@@ -125,7 +149,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
 
   function onPop() { if (P && location.hash !== "#play") teardown(); }
-  function onResize() { if (P) layout(); }
+  // a resize redraws the tails, so a page mid-play draws its moment again
+  function onResize() {
+    if (!P) return;
+    layout();
+    if (P.cur && P.playing) frame(P.t);
+  }
 
   function onKey(e) {
     if (!P) return;
@@ -151,10 +180,260 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (dx < 0) next(); else back();
   }
 
+  // ------------------------------------------------------------ the engine
+  function begin(page) {
+    const fig = P.el.querySelector(".pl-page figure.panel");
+    const panels = Array.isArray(P.data.panels) ? P.data.panels : [];
+    const panel = panels[page.index];
+    const scene = fig && fig.querySelector("svg.scene");
+    if (!scene || !panel || !Array.isArray(panel.items)) return;
+    const tl = CC.playTimeline(P.data, page.index);
+    const steps = tl.steps.map((s) => Object.assign({}, s, { start: s.start + LEAD }));
+    const stageEnd = steps.reduce((m, s) => Math.max(m, s.start + s.dur), LEAD);
+    const extras = [...fig.querySelectorAll("blockquote.court, .note")];
+    const total = Math.min(stageEnd, LEAD + CC.LIMITS.playMs) + (extras.length ? FADE : 0);
+    const items = panel.items.slice(0, CC.LIMITS.items);
+    const castAssets = new Map((Array.isArray(P.data.cast) ? P.data.cast : []).filter((c) => c && typeof c === "object").map((c) => [c.id, c.asset]));
+    const vb = (scene.getAttribute("viewBox") || "0 0 400 280").split(/\s+/).map(Number);
+    // each item's pieces on the page: its drawing (g), or its bubble and tail
+    const els = {};
+    items.forEach((item, i) => {
+      const g = scene.querySelector(`[data-i="${i}"]`), bub = fig.querySelector(`.bub[data-i="${i}"]`);
+      if (!g && !bub) return;
+      const e = { g, bub };
+      if (g) {
+        e.inner = g.innerHTML;
+        let b = g.dataset.box ? g.dataset.box.split(",").map(Number) : null;
+        if (!b) { try { const bb = g.getBBox(); b = [bb.x, bb.y, bb.width, bb.height]; } catch (err) { b = [0, 0, 0, 0]; } }
+        e.box = b;
+        // drawings turn and squash about their feet; labels about their middle
+        e.pivot = g.classList.contains("cc-item") ? [b[0] + b[2] / 2, b[1] + b[3]] : [b[0] + b[2] / 2, b[1] + b[3] / 2];
+        e.side = b[0] + b[2] / 2 < vb[2] / 2 ? -1 : 1;
+        if (CC.playItemSort(item, castAssets) === "person") {
+          e.person = true;
+          const own = CC.itemOpts(P.data, item) || {};
+          e.own = { pose: own.pose, face: own.face, flip: !!item.flip };
+        }
+        if (item.kind === "arrow") {
+          e.path = g.querySelector("path");
+          e.head = g.querySelector("polygon");
+          try { e.len = e.path ? e.path.getTotalLength() : 0; } catch (err) { e.len = 0; }
+        }
+      }
+      els[i] = e;
+    });
+    // the tails svg is kept; its contents are redrawn on every resize, so each tail is looked up as it is drawn
+    P.cur = { tl, steps, total, stageEnd, items, els, scene, vb, tails: fig.querySelector("svg.tails"), cap: fig.querySelector(".cap"), extras };
+    P.playing = true;
+    P.paused = false;
+    P.t0 = performance.now();
+    frame(0);
+    P.raf = requestAnimationFrame(tick);
+  }
+
+  function tick(now) {
+    if (!P || !P.playing || P.paused || !P.cur) return;
+    const t = now - P.t0;
+    if (t >= P.cur.total) { finish(); return; }
+    P.t = t;
+    frame(t);
+    P.raf = requestAnimationFrame(tick);
+  }
+
+  function stop() {
+    if (!P) return;
+    if (P.raf) cancelAnimationFrame(P.raf);
+    P.raf = 0;
+    P.playing = false;
+    P.paused = false;
+  }
+
+  // the finished page: a fresh copy of the panel
+  function finish() { if (P) show(P.page, false); }
+
+  // What each move does at progress p (0..1, e = eased) to its item's state x.
+  // A state: { hidden, op, dx, dy, s, sy, rot, pose, face, flip, arms, ghost, gop, draw, walk }.
+  const cyc = (p, n) => { const q = p * (n || 1); return q - Math.floor(q) || (p >= 1 ? 0 : q); };
+  const FX = {
+    appear(x, step, p, e, t, c, el) {
+      x.hidden = false;
+      switch (step.set.style) {
+        case "pop": x.op = clamp01(p * 2); x.s *= p < 1 ? 0.6 + 0.4 * backOut(p) : 1; break;
+        case "slide": x.op = e; x.dx += (el.side || -1) * 40 * (1 - e); break;
+        case "slam":
+          x.op = 1;
+          if (p < 0.6) x.s *= 1.8 - 0.8 * ease(p / 0.6);
+          else if (p < 1) x.dx += 3 * Math.sin(((p - 0.6) / 0.4) * Math.PI * 4) * (1 - p);
+          break;
+        case "draw": x.op = 1; x.draw = p; break;
+        default: x.op = e;
+      }
+    },
+    enter(x, step, p, e, t, c, el, st) { move(x, step, e, st, c); },
+    walk(x, step, p, e, t, c, el, st) {
+      move(x, step, e, st, c);
+      if (p < 1) x.walk = Math.floor((t - step.start) / 250) % 2 === 0;
+    },
+    pose(x, step, p, e, t, c, el) {
+      if (!el.person) return;
+      const from = step.set.from, to = el.own.pose;
+      x.pose = to;
+      if (p >= 1) return;
+      if (CC.personPose.sameBody(from, to)) x.arms = CC.personPose.lerp(CC.personPose.arms(from), CC.personPose.arms(to), e);
+      else { x.ghost = Object.assign(x.ghost || {}, { pose: from }); x.gop = Math.max(x.gop, 1 - e); }
+    },
+    face(x, step, p, e, t, c, el) {
+      if (!el.person) return;
+      x.face = el.own.face;
+      if (p < 1) { x.ghost = Object.assign(x.ghost || {}, { face: step.set.from }); x.gop = Math.max(x.gop, 1 - e); }
+    },
+    nod(x, step, p) { x.sy *= 1 - 0.04 * Math.sin(Math.PI * cyc(p, step.set.times)); },
+    talk(x, step, p) { x.sy *= 1 + 0.04 * Math.sin(Math.PI * cyc(p, step.set.times)); },
+    shake(x, step, p) { x.rot += 4 * Math.sin(2 * Math.PI * cyc(p, step.set.times)); },
+    jump(x, step, p) { x.dy -= 20 * Math.sin(Math.PI * cyc(p, step.set.times)); },
+    tremble(x, step, p, e, t) { if (p < 1) x.dx += 2 * Math.sin((2 * Math.PI * 12 * (t - step.start)) / 1000); },
+    look(x, step, p, e, t, c, el) { if (el.person && p > 0.2 && p < 0.8) x.flip = !el.own.flip; },
+    focus(x, step, p, e, t, c, el) {
+      const since = t - step.start, ramp = Math.min(600, step.dur / 2);
+      const z = p >= 1 ? 0 : since < ramp ? ease(since / ramp) : since > step.dur - ramp ? ease((step.dur - since) / ramp) : 1;
+      if (z > c.cam.z) c.cam = { z, box: el.box, zoom: step.set.zoom || 1.8 };
+    },
+    wait() {},
+  };
+  // a drawing coming in from where it starts; the labels tied to it come along
+  function move(x, step, e, st, c) {
+    const init = c.tl.initial[step.target] || {};
+    x.dx += (init.dx || 0) * (1 - e) - (init.dx || 0);
+    x.dy += (init.dy || 0) * (1 - e) - (init.dy || 0);
+    for (const l of step.tied || []) {
+      if (!st[l]) continue;
+      const li = c.tl.initial[l] || {};
+      st[l].dx += (li.dx || 0) * (1 - e) - (li.dx || 0);
+      st[l].dy += (li.dy || 0) * (1 - e) - (li.dy || 0);
+    }
+  }
+
+  // draws the page at time t (ms since the page started)
+  function frame(t) {
+    const c = P.cur;
+    if (!c) return;
+    const st = {};
+    for (const i of Object.keys(c.els)) {
+      const init = c.tl.initial[i] || {};
+      st[i] = { hidden: !!init.hidden, op: 1, dx: init.dx || 0, dy: init.dy || 0, s: 1, sy: 1, rot: 0,
+        pose: init.pose, face: init.face, flip: undefined, arms: null, ghost: null, gop: 0, draw: null, walk: false };
+    }
+    c.cam = { z: 0 };
+    for (const step of c.steps) {
+      if (t < step.start) continue;
+      const fx = FX[step.move];
+      const x = step.target === null ? null : st[step.target];
+      if (!fx || (step.target !== null && !x)) continue;
+      const p = clamp01((t - step.start) / step.dur);
+      fx(x, step, p, ease(p), t, c, step.target === null ? {} : c.els[step.target], st);
+    }
+    write(st, t);
+  }
+
+  function write(st, t) {
+    const c = P.cur;
+    const text = 1 - c.cam.z;  // bubbles fade out while the camera is in close
+    for (const [i, x] of Object.entries(st)) {
+      const el = c.els[i];
+      if (el.g) {
+        if (el.person) drawPerson(el, c.items[i], x);
+        const tf = transformOf(x, el);
+        if (tf) el.g.setAttribute("transform", tf); else el.g.removeAttribute("transform");
+        el.g.style.opacity = x.hidden ? "0" : x.op < 1 ? String(r2(x.op)) : "";
+        if (el.ghostG) { if (tf) el.ghostG.setAttribute("transform", tf); else el.ghostG.removeAttribute("transform"); }
+        if (el.path) {
+          if (x.draw !== null && x.draw < 1 && el.len) {
+            el.path.style.strokeDasharray = String(el.len);
+            el.path.style.strokeDashoffset = String(r2(el.len * (1 - x.draw)));
+            if (el.head) el.head.style.opacity = String(r2(clamp01((x.draw - 0.8) / 0.2)));
+          } else {
+            el.path.style.strokeDasharray = ""; el.path.style.strokeDashoffset = "";
+            if (el.head) el.head.style.opacity = "";
+          }
+        }
+      }
+      if (el.bub) {
+        const o = x.hidden ? 0 : x.op * text;
+        el.bub.style.opacity = o < 1 ? String(r2(o)) : "";
+        el.bub.style.transform = x.s !== 1 ? `scale(${r2(x.s)})` : "";
+        const tail = c.tails && c.tails.querySelector(`g[data-for="${i}"]`);
+        if (tail) tail.style.opacity = o < 1 ? String(r2(o)) : "";
+      }
+    }
+    // the camera: the scene's view box, from the whole panel toward the target's box
+    const [X, Y, W, H] = c.vb;
+    if (c.cam.z > 0 && c.cam.box) {
+      const b = c.cam.box, zw = W / c.cam.zoom, zh = H / c.cam.zoom;
+      const tx = Math.min(Math.max(b[0] + b[2] / 2 - zw / 2, X), X + W - zw), ty = Math.min(Math.max(b[1] + b[3] / 2 - zh / 2, Y), Y + H - zh);
+      const z = c.cam.z, lerp = (a, b2) => r2(a + (b2 - a) * z);
+      c.scene.setAttribute("viewBox", `${lerp(X, tx)} ${lerp(Y, ty)} ${lerp(W, zw)} ${lerp(H, zh)}`);
+    } else c.scene.setAttribute("viewBox", c.vb.join(" "));
+    // the caption first; the court's words and the note once the stage has played
+    if (c.cap) c.cap.style.opacity = t < FADE ? String(r2(ease(t / FADE))) : "";
+    const after = t < c.stageEnd ? 0 : clamp01((t - c.stageEnd) / FADE);
+    for (const x of c.extras) x.style.opacity = after < 1 ? String(r2(ease(after))) : "";
+  }
+
+  function transformOf(x, el) {
+    const parts = [];
+    if (x.dx || x.dy) parts.push(`translate(${r2(x.dx)} ${r2(x.dy)})`);
+    if (x.s !== 1 || x.sy !== 1 || x.rot) {
+      const [px, py] = el.pivot;
+      parts.push(`translate(${r2(px)} ${r2(py)})`);
+      if (x.rot) parts.push(`rotate(${r2(x.rot)})`);
+      if (x.s !== 1 || x.sy !== 1) parts.push(`scale(${r2(x.s)} ${r2(x.s * x.sy)})`);
+      parts.push(`translate(${r2(-px)} ${r2(-py)})`);
+    }
+    return parts.join(" ");
+  }
+
+  // a person drawn in its pose of the moment (walking legs, swinging arms, another face or way round),
+  // with a fading copy of how it was over it while it changes
+  function drawPerson(el, item, x) {
+    const change = {};
+    const pose = x.walk ? "walk" : x.pose;
+    if (pose !== undefined && pose !== el.own.pose) change.pose = pose;
+    if (x.face !== undefined && x.face !== el.own.face) change.face = x.face;
+    if (x.flip !== undefined && x.flip !== el.own.flip) change.flip = x.flip;
+    if (x.arms && !x.walk) { change.pose = el.own.pose; change.arms = x.arms.map((arm) => arm.map((pt) => pt.map(r2))); }
+    const key = JSON.stringify(change);
+    if (key !== el.key) { el.key = key; el.g.innerHTML = key === "{}" ? el.inner : CC.itemSVG(P.data, item, change) || el.inner; }
+    if (x.ghost && x.gop > 0) {
+      const ghost = Object.assign({}, change, x.ghost);
+      if (x.ghost.pose) delete ghost.arms;
+      const gkey = JSON.stringify(ghost);
+      if (!el.ghostG) {
+        el.ghostG = document.createElementNS(SVGNS, "g");
+        el.ghostG.setAttribute("class", "pl-ghost");
+        el.ghostG.setAttribute("pointer-events", "none");
+        el.g.insertAdjacentElement("afterend", el.ghostG);
+      }
+      if (gkey !== el.gkey) { el.gkey = gkey; el.ghostG.innerHTML = CC.itemSVG(P.data, item, ghost) || ""; }
+      el.ghostG.style.opacity = String(r2(x.hidden ? 0 : x.gop * x.op));
+    } else if (el.ghostG) { el.ghostG.remove(); el.ghostG = null; el.gkey = null; }
+  }
+
+  // ------------------------------------------------------------ for tests: stop the clock at a moment
+  function seek(ms) {
+    if (!P || !P.cur || !P.playing) return;
+    if (P.raf) cancelAnimationFrame(P.raf);
+    P.raf = 0;
+    P.paused = true;
+    if (ms >= P.cur.total) { finish(); return; }
+    P.t = Math.max(0, ms);
+    frame(P.t);
+  }
+
   CC.play = {
-    open, close, next, back,
-    state: () => (P ? { open: true, page: P.page + 1, pages: P.pages.length, playing: false, t: 0, total: 0 }
+    open, close, next, back, seek,
+    state: () => (P ? { open: true, page: P.page + 1, pages: P.pages.length, playing: P.playing, t: P.t, total: P.cur ? P.cur.total : 0 }
       : { open: false, page: 0, pages: 0, playing: false, t: 0, total: 0 }),
+    timeline: () => (P && P.cur ? { steps: P.cur.steps, initial: P.cur.tl.initial, total: P.cur.total, directed: P.cur.tl.directed } : null),
   };
 })(CC);
 
