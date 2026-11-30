@@ -140,22 +140,28 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return { opts, colors };
   }
 
+  // the drawing an asset or cast item uses, with its options and colours worked out
+  // ({ error } when the cast member or drawing is unknown)
+  function drawingFor(ctx, item) {
+    if ((item.kind || "asset") === "cast") {
+      const entry = ctx.cast.get(item.who);
+      if (!entry) return { error: { code: "unknown-cast", msg: `no cast member "${item.who}"` } };
+      const def = CC.get(entry.asset);
+      if (!def) return { error: { code: "unknown-asset", msg: `cast "${entry.id}" uses unknown drawing "${entry.asset}"` } };
+      return Object.assign({ def }, castOpts(entry, item, def));
+    }
+    const def = CC.get(item.asset);
+    if (!def) return { error: { code: "unknown-asset", msg: `unknown drawing "${item.asset}"` } };
+    return { def, opts: CC.resolveOpts(def, item.opts), colors: CC.resolveColors(def, item.colors) };
+  }
+
   function drawItem(ctx, item, i, placed, errors, pn) {
     const kind = item.kind || "asset";
     const box = (b) => `data-box="${r2(b.x)},${r2(b.y)},${r2(b.w)},${r2(b.h)}"`;
     if (kind === "asset" || kind === "cast") {
-      let def, opts, colors, entry;
-      if (kind === "cast") {
-        entry = ctx.cast.get(item.who);
-        if (!entry) { errors.push({ panel: pn, item: i, code: "unknown-cast", msg: `no cast member "${item.who}"` }); return ""; }
-        def = CC.get(entry.asset);
-        if (!def) { errors.push({ panel: pn, item: i, code: "unknown-asset", msg: `cast "${entry.id}" uses unknown drawing "${entry.asset}"` }); return ""; }
-        ({ opts, colors } = castOpts(entry, item, def));
-      } else {
-        def = CC.get(item.asset);
-        if (!def) { errors.push({ panel: pn, item: i, code: "unknown-asset", msg: `unknown drawing "${item.asset}"` }); return ""; }
-        opts = CC.resolveOpts(def, item.opts); colors = CC.resolveColors(def, item.colors);
-      }
+      const found = drawingFor(ctx, item);
+      if (found.error) { errors.push(Object.assign({ panel: pn, item: i }, found.error)); return ""; }
+      const { def, opts, colors } = found;
       const p = CC.place(item, def, opts, colors);
       const key = item.id || (kind === "cast" ? item.who : null);
       if (key) placed[key] = placed[key] && !item.id ? placed[key] : p;
@@ -281,7 +287,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (!isObj(data)) data = {};
     const c = objOr(data.case);
     const ctx = { cast: castMap(data), budget: { left: CC.LIMITS.bytes, told: false } };
-    const panels = (Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : []).map((p, i) => panelHTML(ctx, p, i + 1, errors)).join("");
+    const panelList = Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : [];
+    const panels = panelList.map((p, i) => panelHTML(ctx, p, i + 1, errors)).join("");
+    // Play mode's button stays hidden until play.js is there to answer it (CC.renderComic shows it)
+    const play = panelList.length ? '<button type="button" class="play-btn" data-play hidden>▶ Play</button>' : "";
     const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
     const remember = rememberLines.length
       ? `<section class="remember cc-off" id="remember" data-section="remember"><h2>Remember this</h2><ol>${rememberLines.map((r) => `<li>${md(r)}</li>`).join("")}</ol></section>` : "";
@@ -295,9 +304,44 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const html = `<header class="cover" id="top"><h1>${esc(c.short_title || "")}</h1>` +
       `<div class="cite">${esc([c.full_title, c.cite].filter(Boolean).join(" · "))}</div>${source}` +
       (c.short_version ? `<div class="short"><b>The short version:</b> ${md(c.short_version)}</div>` : "") +
-      `<nav class="tabs">${tab("comic", "Comic")}${remember ? tab("remember", "Remember this") : ""}${digest ? tab("digest", "Full digest") : ""}</nav></header>` +
+      `<nav class="tabs">${tab("comic", "Comic")}${remember ? tab("remember", "Remember this") : ""}${digest ? tab("digest", "Full digest") : ""}${play}</nav></header>` +
       `<main class="grid" data-section="comic">${panels}</main>${remember}${digest}`;
     return { html, errors };
+  };
+
+  // ------------------------------------------------------------ Play mode hooks
+  // One asset or cast item drawn exactly as the page draws it (the markup inside its g.cc-item),
+  // with a change on top: another pose or face the drawing has, flipped, or a person's arms
+  // set point by point (the arm swing). null for other kinds and unknown drawings.
+  CC.itemSVG = function (data, item, change = {}) {
+    if (!isObj(item) || !["asset", "cast"].includes(item.kind || "asset")) return null;
+    let found;
+    try { found = drawingFor({ cast: castMap(objOr(data)) }, item); } catch (e) { return null; }
+    if (found.error) return null;
+    const ch = objOr(change), opts = Object.assign({}, found.opts);
+    for (const k of ["pose", "face"]) {
+      const allowed = CC.own(found.def.options, k);
+      if (Array.isArray(allowed) && allowed.includes(ch[k])) opts[k] = ch[k];
+    }
+    if (Array.isArray(ch.arms)) opts.__arms = ch.arms;
+    const raw = ch.flip === undefined ? item : Object.assign({}, item, { flip: !!ch.flip });
+    return CC.place(raw, found.def, opts, found.colors).svg;
+  };
+
+  // each item's box in one panel (0-based), the numbers in its data-box; null where it has none
+  CC.panelBoxes = function (data, panelIndex) {
+    const panels = isObj(data) && Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : [];
+    const panel = panels[panelIndex];
+    if (!isObj(panel) || !Array.isArray(panel.items)) return [];
+    const html = panelHTML({ cast: castMap(data), budget: { left: CC.LIMITS.bytes, told: false } }, panel, panelIndex + 1, []);
+    const boxes = panel.items.slice(0, CC.LIMITS.items).map(() => null);
+    const re = /<g class="cc-[a-z]+" data-i="(\d+)"[^>]*? data-box="([^"]+)"/g;
+    let m;
+    while ((m = re.exec(html))) {
+      const [x, y, w, h] = m[2].split(",").map(Number);
+      if (boxes[+m[1]] === null) boxes[+m[1]] = { x, y, w, h };
+    }
+    return boxes;
   };
 
   CC.parseCase = function (text) {
