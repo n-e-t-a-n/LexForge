@@ -286,7 +286,8 @@
           },
           "colors": {
             "main": "#7b52ab"
-          }
+          },
+          "id": "own1"
         },
         {
           "kind": "pill",
@@ -313,7 +314,8 @@
           },
           "colors": {
             "main": "#e07a1f"
-          }
+          },
+          "id": "own2"
         },
         {
           "kind": "pill",
@@ -332,7 +334,8 @@
           "size": 0.7,
           "opts": {
             "count": 4
-          }
+          },
+          "id": "crowd"
         },
         {
           "kind": "cast",
@@ -389,7 +392,54 @@
           "tail": {
             "item": "natlife",
             "point": "top"
-          }
+          },
+          "id": "intro"
+        }
+      ],
+      "play": [
+        {
+          "do": "enter",
+          "who": "uchc",
+          "from": "left"
+        },
+        {
+          "do": "enter",
+          "who": "ucc",
+          "from": "top"
+        },
+        {
+          "do": "appear",
+          "id": "own1",
+          "style": "draw"
+        },
+        {
+          "do": "walk",
+          "who": "cemco",
+          "from_x": 900
+        },
+        {
+          "do": "appear",
+          "id": "own2",
+          "style": "draw"
+        },
+        {
+          "do": "walk",
+          "who": "natlife",
+          "from_x": 900
+        },
+        {
+          "do": "enter",
+          "id": "crowd",
+          "from": "right"
+        },
+        {
+          "do": "appear",
+          "id": "intro"
+        },
+        {
+          "do": "talk",
+          "who": "natlife",
+          "with": "prev"
         }
       ]
     },
@@ -549,7 +599,8 @@
           },
           "colors": {
             "main": "#2f8f5b"
-          }
+          },
+          "id": "sell"
         },
         {
           "kind": "pill",
@@ -594,7 +645,45 @@
           "tail": {
             "item": "bci",
             "point": "top"
-          }
+          },
+          "id": "b1"
+        }
+      ],
+      "play": [
+        {
+          "do": "walk",
+          "who": "bci",
+          "from_x": -40
+        },
+        {
+          "do": "walk",
+          "who": "acc",
+          "from_x": -40,
+          "with": "prev"
+        },
+        {
+          "do": "appear",
+          "id": "b1"
+        },
+        {
+          "do": "talk",
+          "who": "bci",
+          "with": "prev"
+        },
+        {
+          "do": "appear",
+          "id": "sell",
+          "style": "draw"
+        },
+        {
+          "do": "pose",
+          "who": "cemco",
+          "from": "stand"
+        },
+        {
+          "do": "jump",
+          "who": "cemco",
+          "with": "prev"
         }
       ]
     },
@@ -785,7 +874,21 @@
             ],
             "total_label": "Cemco: at least 53% of UCC",
             "threshold_legend": "tender offer triggers in the SEC rules"
-          }
+          },
+          "id": "meter"
+        }
+      ],
+      "play": [
+        {
+          "do": "appear",
+          "id": "meter",
+          "style": "fade"
+        },
+        {
+          "do": "focus",
+          "id": "meter",
+          "zoom": 1.6,
+          "hold": 1.5
         }
       ]
     },
@@ -970,7 +1073,8 @@
           "tail": {
             "item": "natlife",
             "point": "top"
-          }
+          },
+          "id": "demand"
         },
         {
           "kind": "bubble",
@@ -981,7 +1085,44 @@
           "tail": {
             "item": "cemco",
             "point": "top"
-          }
+          },
+          "id": "no"
+        }
+      ],
+      "play": [
+        {
+          "do": "walk",
+          "who": "natlife",
+          "from_x": -40
+        },
+        {
+          "do": "pose",
+          "who": "natlife",
+          "from": "stand"
+        },
+        {
+          "do": "face",
+          "who": "natlife",
+          "from": "neutral",
+          "with": "prev"
+        },
+        {
+          "do": "appear",
+          "id": "demand"
+        },
+        {
+          "do": "pose",
+          "who": "cemco",
+          "from": "stand"
+        },
+        {
+          "do": "appear",
+          "id": "no"
+        },
+        {
+          "do": "shake",
+          "who": "cemco",
+          "with": "prev"
         }
       ]
     },
@@ -1128,7 +1269,8 @@
           "opts": {
             "title": "Share\nPurchase\nAgreement",
             "lines": 3
-          }
+          },
+          "id": "spa"
         },
         {
           "kind": "text",
@@ -1161,7 +1303,8 @@
           },
           "colors": {
             "main": "#1f7a3a"
-          }
+          },
+          "id": "closed"
         },
         {
           "kind": "cast",
@@ -1194,10 +1337,49 @@
           "tail": {
             "item": "natlife",
             "point": "top"
-          }
+          },
+          "id": "complaint"
         }
       ],
-      "note": "Cemco, UCC, UCHC, BCI and ACC answer that the rule covers only direct purchases of the listed company's own shares. Buying shares of a holding company, they say, is a different thing."
+      "note": "Cemco, UCC, UCHC, BCI and ACC answer that the rule covers only direct purchases of the listed company's own shares. Buying shares of a holding company, they say, is a different thing.",
+      "play": [
+        {
+          "do": "focus",
+          "id": "spa",
+          "zoom": 1.6,
+          "hold": 1.0
+        },
+        {
+          "do": "appear",
+          "id": "closed",
+          "style": "slam"
+        },
+        {
+          "do": "jump",
+          "who": "cemco",
+          "with": "prev"
+        },
+        {
+          "do": "pose",
+          "who": "natlife",
+          "from": "stand"
+        },
+        {
+          "do": "face",
+          "who": "natlife",
+          "from": "neutral",
+          "with": "prev"
+        },
+        {
+          "do": "appear",
+          "id": "complaint"
+        },
+        {
+          "do": "talk",
+          "who": "natlife",
+          "with": "prev"
+        }
+      ]
     },
     {
       "role": "story",
@@ -1243,7 +1425,8 @@
           "rotation": -16,
           "opts": {
             "size": 17
-          }
+          },
+          "id": "reversed"
         },
         {
           "kind": "cast",
@@ -1277,7 +1460,8 @@
           "tail": {
             "item": "sec",
             "point": "top"
-          }
+          },
+          "id": "order"
         },
         {
           "kind": "bubble",
@@ -1291,7 +1475,39 @@
           "tail": {
             "item": "cemco",
             "point": "top"
-          }
+          },
+          "id": "huh"
+        }
+      ],
+      "play": [
+        {
+          "do": "appear",
+          "id": "order"
+        },
+        {
+          "do": "appear",
+          "id": "reversed",
+          "style": "slam"
+        },
+        {
+          "do": "pose",
+          "who": "cemco",
+          "from": "stand"
+        },
+        {
+          "do": "face",
+          "who": "cemco",
+          "from": "neutral",
+          "with": "prev"
+        },
+        {
+          "do": "jump",
+          "who": "cemco",
+          "with": "prev"
+        },
+        {
+          "do": "appear",
+          "id": "huh"
         }
       ]
     },
@@ -1518,7 +1734,8 @@
           "opts": {
             "title": "Rule 19(13)",
             "lines": 0
-          }
+          },
+          "id": "doc"
         },
         {
           "kind": "text",
@@ -1537,7 +1754,8 @@
           "opts": {
             "r": 48,
             "size": 28
-          }
+          },
+          "id": "yes"
         },
         {
           "kind": "pill",
@@ -1652,7 +1870,8 @@
           "rotation": -14,
           "opts": {
             "size": 26
-          }
+          },
+          "id": "estop"
         },
         {
           "kind": "bubble",
@@ -1663,7 +1882,8 @@
           "tail": {
             "item": "c1",
             "point": "top"
-          }
+          },
+          "id": "defend"
         },
         {
           "kind": "bubble",
@@ -1675,11 +1895,43 @@
           "tail": {
             "item": "c2",
             "point": "top"
-          }
+          },
+          "id": "nojur"
         }
       ],
       "quote": "As a regulatory agency, it has the incidental power to conduct hearings and render decisions fixing the rights and obligations of the parties. In fact, to deprive the SEC of this power would render the agency inutile, because it would become powerless to regulate and implement the law.",
-      "note": "**Held: yes.** Rule 19(13) lets the SEC, “upon complaint”, nullify an acquisition made without the required tender offer and direct one. It rests on the SEC's power to regulate (Sec. 5.1(d)) and its implied adjudicative power (Sec. 5.1(n)), and rules made under Secs. 5.1(g) and 72 have the effect of law. Separately, Cemco took part in all the SEC proceedings, asked for affirmative relief, and defended the SEC's jurisdiction in its September 15, 2004 comment. It objected only after losing, so it is estopped."
+      "note": "**Held: yes.** Rule 19(13) lets the SEC, “upon complaint”, nullify an acquisition made without the required tender offer and direct one. It rests on the SEC's power to regulate (Sec. 5.1(d)) and its implied adjudicative power (Sec. 5.1(n)), and rules made under Secs. 5.1(g) and 72 have the effect of law. Separately, Cemco took part in all the SEC proceedings, asked for affirmative relief, and defended the SEC's jurisdiction in its September 15, 2004 comment. It objected only after losing, so it is estopped.",
+      "play": [
+        {
+          "do": "appear",
+          "id": "yes",
+          "style": "pop"
+        },
+        {
+          "do": "focus",
+          "id": "doc",
+          "zoom": 1.6,
+          "hold": 1.0
+        },
+        {
+          "do": "appear",
+          "id": "defend"
+        },
+        {
+          "do": "talk",
+          "id": "c1",
+          "with": "prev"
+        },
+        {
+          "do": "appear",
+          "id": "nojur"
+        },
+        {
+          "do": "appear",
+          "id": "estop",
+          "style": "slam"
+        }
+      ]
     },
     {
       "role": "issue",
@@ -1705,14 +1957,16 @@
           "opts": {
             "r": 48,
             "size": 28
-          }
+          },
+          "id": "yes"
         },
         {
           "kind": "asset",
           "asset": "crown",
           "x": 350,
           "y": 56,
-          "size": 1.1
+          "size": 1.1,
+          "id": "crown"
         },
         {
           "kind": "text",
@@ -1804,7 +2058,8 @@
           },
           "colors": {
             "main": "#7b52ab"
-          }
+          },
+          "id": "arr"
         },
         {
           "kind": "pill",
@@ -1855,7 +2110,40 @@
         }
       ],
       "quote": "Whatever may be the method by which control of a public company is obtained, either through the direct purchase of its stocks or through an indirect means, mandatory tender offer applies.",
-      "note": "**Why:** the legislative intent of Section 19 is “to regulate activities relating to acquisition of control of the listed company” and to protect its minority stockholders. In the Bicameral Conference Committee, Rep. Teodoro said “Any type of acquisition just as long as it will result in 30”. The Court also gave great weight to the SEC's own reading of the law it administers. **The numbers:** Cemco picked up about 36% of UCC indirectly, past the 35% threshold, for a total of at least 53%, which also crossed the over-51% trigger."
+      "note": "**Why:** the legislative intent of Section 19 is “to regulate activities relating to acquisition of control of the listed company” and to protect its minority stockholders. In the Bicameral Conference Committee, Rep. Teodoro said “Any type of acquisition just as long as it will result in 30”. The Court also gave great weight to the SEC's own reading of the law it administers. **The numbers:** Cemco picked up about 36% of UCC indirectly, past the 35% threshold, for a total of at least 53%, which also crossed the over-51% trigger.",
+      "play": [
+        {
+          "do": "appear",
+          "id": "yes",
+          "style": "pop"
+        },
+        {
+          "do": "enter",
+          "id": "crown",
+          "from": "top"
+        },
+        {
+          "do": "walk",
+          "who": "buyer",
+          "from_x": -40
+        },
+        {
+          "do": "appear",
+          "id": "arr",
+          "style": "draw"
+        },
+        {
+          "do": "walk",
+          "who": "cemco",
+          "from_x": 900
+        },
+        {
+          "do": "focus",
+          "id": "crown",
+          "zoom": 1.6,
+          "hold": 1.0
+        }
+      ]
     },
     {
       "role": "issue",
@@ -1908,7 +2196,8 @@
           "opts": {
             "title": "SEC letter\nJuly 27, 2004",
             "lines": 8
-          }
+          },
+          "id": "letter"
         },
         {
           "kind": "stamp",
@@ -1918,7 +2207,8 @@
           "rotation": -18,
           "opts": {
             "size": 19
-          }
+          },
+          "id": "adv"
         },
         {
           "kind": "burst",
@@ -1928,7 +2218,8 @@
           "opts": {
             "r": 34,
             "size": 24
-          }
+          },
+          "id": "no"
         },
         {
           "kind": "asset",
@@ -1952,11 +2243,39 @@
           "tail": {
             "item": "cemco",
             "point": "top"
-          }
+          },
+          "id": "rely"
         }
       ],
       "quote": "Said letter was merely advisory. Jurisprudence has it that an advisory opinion of an agency may be stricken down if it deviates from the provision of the statute.",
-      "note": "**Held: no bar.** Even treated as a ruling, the SEC abandoned it in its later decision, and a new rule applies in the very case in which it is laid down (Serrano v. NLRC)."
+      "note": "**Held: no bar.** Even treated as a ruling, the SEC abandoned it in its later decision, and a new rule applies in the very case in which it is laid down (Serrano v. NLRC).",
+      "play": [
+        {
+          "do": "appear",
+          "id": "no",
+          "style": "pop"
+        },
+        {
+          "do": "appear",
+          "id": "adv",
+          "style": "slam"
+        },
+        {
+          "do": "focus",
+          "id": "letter",
+          "zoom": 1.6,
+          "hold": 1.0
+        },
+        {
+          "do": "appear",
+          "id": "rely"
+        },
+        {
+          "do": "talk",
+          "who": "cemco",
+          "with": "prev"
+        }
+      ]
     },
     {
       "role": "issue",
@@ -1983,7 +2302,8 @@
           "opts": {
             "title": "SEC order\nFeb 14, 2005",
             "lines": 10
-          }
+          },
+          "id": "order"
         },
         {
           "kind": "stamp",
@@ -1996,7 +2316,8 @@
           },
           "colors": {
             "main": "#1f7a3a"
-          }
+          },
+          "id": "complete"
         },
         {
           "kind": "asset",
@@ -2007,7 +2328,8 @@
           "opts": {
             "title": "PRICE",
             "text": "the highest price\nCemco paid for\nbeneficial ownership\nof UCC"
-          }
+          },
+          "id": "price"
         },
         {
           "kind": "text",
@@ -2016,7 +2338,8 @@
           "text": "Procedure: Rule 19(E) of the implementing rules",
           "opts": {
             "size": 12.5
-          }
+          },
+          "id": "t1"
         },
         {
           "kind": "text",
@@ -2025,11 +2348,38 @@
           "text": "Price: the highest price paid, so it can be computed",
           "opts": {
             "size": 12.5
-          }
+          },
+          "id": "t2"
         }
       ],
       "quote": "The price, on the basis of the SEC decision, is determinable. Moreover, the implementing rules and regulations of the Code are sufficient to inform and guide the parties on how to proceed with the mandatory tender offer.",
-      "note": "**Held: the order is complete.** The SEC set the price at “the highest price it paid for the beneficial ownership in respondent UCC”."
+      "note": "**Held: the order is complete.** The SEC set the price at “the highest price it paid for the beneficial ownership in respondent UCC”.",
+      "play": [
+        {
+          "do": "appear",
+          "id": "complete",
+          "style": "slam"
+        },
+        {
+          "do": "focus",
+          "id": "order",
+          "zoom": 1.6,
+          "hold": 1.0
+        },
+        {
+          "do": "appear",
+          "id": "t1"
+        },
+        {
+          "do": "enter",
+          "id": "price",
+          "from": "right"
+        },
+        {
+          "do": "appear",
+          "id": "t2"
+        }
+      ]
     },
     {
       "role": "ending",
@@ -2063,7 +2413,8 @@
           "rotation": -8,
           "opts": {
             "size": 34
-          }
+          },
+          "id": "aff"
         },
         {
           "kind": "cast",
@@ -2120,7 +2471,8 @@
           "tail": {
             "item": "cemco",
             "point": "top"
-          }
+          },
+          "id": "b1"
         },
         {
           "kind": "bubble",
@@ -2131,7 +2483,39 @@
           "tail": {
             "item": "natlife",
             "point": "top"
-          }
+          },
+          "id": "b2"
+        }
+      ],
+      "play": [
+        {
+          "do": "appear",
+          "id": "aff",
+          "style": "slam"
+        },
+        {
+          "do": "face",
+          "who": "natlife",
+          "from": "neutral"
+        },
+        {
+          "do": "pose",
+          "who": "natlife",
+          "from": "stand",
+          "with": "prev"
+        },
+        {
+          "do": "jump",
+          "who": "natlife",
+          "with": "prev"
+        },
+        {
+          "do": "appear",
+          "id": "b1"
+        },
+        {
+          "do": "appear",
+          "id": "b2"
         }
       ]
     }
