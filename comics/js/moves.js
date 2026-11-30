@@ -41,7 +41,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     notes: "The person starts in pose 'from' and moves into the pose the panel gives it (arms swing; sitting, kneeling or lying fades across)." });
   CC.registerMove("face", { targets: "person", settings: { from: { type: "enum", values: personOption("face") } }, dur: 400,
     notes: "The person starts with face 'from' and changes to the face the panel gives it." });
-  CC.registerMove("nod", { targets: "drawing", settings: times, dur: cycles(600), notes: "A small dip, times times (default 1). Ends where it started." });
+  CC.registerMove("nod", { targets: "drawing", settings: times, dur: cycles(600), notes: "A small dip, like a nod (times: how many, default 1). Ends where it started." });
   CC.registerMove("shake", { targets: "drawing", settings: times, dur: cycles(600), notes: "A side-to-side wobble, like shaking the head no. Ends where it started." });
   CC.registerMove("jump", { targets: "drawing", settings: times, dur: cycles(500), notes: "A jump in surprise or joy. Ends where it started." });
   CC.registerMove("tremble", { targets: "drawing", settings: times, dur: cycles(600), notes: "A fast tremble, for fear or cold. Ends where it started." });
