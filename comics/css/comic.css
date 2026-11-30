@@ -65,6 +65,17 @@ html.cc-playing{overflow:hidden}
  .cc-player .pl-turn{display:block;flex:none;margin:10px auto auto;text-align:center;font-size:15px;font-weight:700;color:#e6edf6}
 }
 .cc-player .pl-page>figure.panel .pnum{display:none}
+/* a phone turned sideways (play.js sets pl-side on a wide, short window): slim bars, and the panel's words in
+   a column beside it, so the panel gets the whole height */
+.cc-player.pl-side .pl-top,.cc-player.pl-side .pl-bottom{padding:4px 12px}
+.cc-player.pl-side button{font-size:15px;padding:2px 12px}
+.cc-player.pl-side .pl-count{font-size:14px}
+.cc-player.pl-side .pl-page{padding:6px 12px}
+.cc-player.pl-side .pl-page>figure.panel{flex-direction:row;align-items:flex-start}
+.cc-player.pl-side .pl-page>figure.panel>.stage{flex:none}
+.cc-player .pl-side-text{flex:none;overflow-y:auto;border-right:3px solid var(--ink);background:var(--cap)}
+.cc-player .pl-side-text .cap{border-bottom:0;font-size:15px}
+.cc-player .pl-side-text blockquote.court{font-size:14px}
 .cc-player button{font-family:'Bangers','Impact',sans-serif;letter-spacing:.05em;font-size:19px;color:#fff;background:var(--navy);padding:5px 16px;border:2px solid var(--ink);box-shadow:2px 2px 0 #000;cursor:pointer}
 .cc-player button.pl-next{color:var(--on-accent);background:var(--accent)}
 .cc-player button:disabled{opacity:.35;cursor:default}

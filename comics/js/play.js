@@ -65,13 +65,23 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     stop();
     const page = P.pages[i], box = P.el.querySelector(".pl-page");
     const scrolled = same ? box.scrollTop : 0;
+    const oldText = same && box.querySelector(".pl-side-text"), textScrolled = oldText ? oldText.scrollTop : 0;
     P.page = i;
     P.cur = null;
     P.t = 0;
     box.innerHTML = "";
+    P.side = sideways();
+    P.el.classList.toggle("pl-side", P.side);
     if (page.kind === "panel") {
       const fig = page.fig.cloneNode(true);
       fig.removeAttribute("id");
+      // sideways, the words (caption, the Court's words, the note) go in a column beside the panel
+      if (P.side) {
+        const text = document.createElement("div");
+        text.className = "pl-side-text";
+        fig.querySelectorAll(":scope > .cap, :scope > .panel-error, :scope > blockquote.court, :scope > .note").forEach((n) => text.appendChild(n));
+        fig.insertBefore(text, fig.querySelector(".stage"));
+      }
       box.appendChild(fig);
       // a wide panel is too small to read on an upright phone (CSS shows this only there)
       if (fig.classList.contains("full")) {
@@ -93,9 +103,14 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     P.el.querySelector(".pl-next").disabled = i === n - 1;
     layout();
     box.scrollTop = scrolled;
+    const newText = box.querySelector(".pl-side-text");
+    if (newText && textScrolled) newText.scrollTop = textScrolled;
     if (!same) say();
     if (play && page.kind === "panel" && !reduced()) begin(page);
   }
+
+  // a phone turned sideways (or any wide, short window): too little height to stack the caption over the panel
+  const sideways = () => window.innerWidth >= 1.3 * window.innerHeight && window.innerHeight <= 560;
 
   // the stage as big as the window allows, keeping its shape; the words around it may scroll
   function layout() {
@@ -108,6 +123,18 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       const turn = box.querySelector(".pl-turn");
       const turnH = turn && getComputedStyle(turn).display !== "none" ? turn.offsetHeight + 10 : 0;
       const roomH = box.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 6 - turnH;
+      const text = fig.querySelector(".pl-side-text");
+      if (text) {
+        // sideways: the panel takes the full height; its words take a column beside it and scroll there
+        const textW = Math.max(170, Math.min(300, Math.round(roomW * 0.3)));
+        const w = Math.max(80, Math.min(roomW - textW - 3, (roomH * W) / H));
+        stage.style.width = Math.floor(w) + "px";
+        text.style.width = textW + "px";
+        text.style.height = Math.floor((w * H) / W) + "px";
+        fig.style.width = Math.floor(w) + textW + 3 + "px";
+        CC.drawTails(P.el);
+        return;
+      }
       let w = roomW;
       // twice: the caption wraps differently once the width changes
       for (let k = 0; k < 2; k++) {
@@ -165,6 +192,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   // a resize redraws the tails, so a page mid-play draws its moment again
   function onResize() {
     if (!P) return;
+    // turned between upright and sideways: rebuild the page in the other layout (it shows finished)
+    if (sideways() !== P.side) { show(P.page, false, true); return; }
     layout();
     if (P.cur && P.playing) frame(P.t);
   }
