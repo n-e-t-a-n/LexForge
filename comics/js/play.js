@@ -261,11 +261,24 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
           e.head = g.querySelector("polygon");
           try { e.len = e.path ? e.path.getTotalLength() : 0; } catch (err) { e.len = 0; }
         }
+        // the answer (a YES/NO burst or a stamp) lands with a shockwave ring behind it
+        if (item.kind === "burst" || item.kind === "stamp") {
+          e.answer = true;
+          e.ring = document.createElementNS(SVGNS, "circle");
+          e.ring.setAttribute("class", "pl-flash");
+          e.ring.setAttribute("cx", r2(e.pivot[0]));
+          e.ring.setAttribute("cy", r2(e.pivot[1]));
+          e.ring.setAttribute("fill", "none");
+          e.ring.setAttribute("stroke", "#f0922b");
+          e.ring.style.opacity = "0";
+          e.ringR = Math.max(b[2], b[3]) / 2 || 30;
+          g.insertAdjacentElement("beforebegin", e.ring);
+        }
       }
       els[i] = e;
     });
     // the tails svg is kept; its contents are redrawn on every resize, so each tail is looked up as it is drawn
-    P.cur = { tl, steps, total, stageEnd, items, els, scene, vb, tails: fig.querySelector("svg.tails"), cap: fig.querySelector(".cap"), extras };
+    P.cur = { tl, steps, total, stageEnd, items, els, scene, vb, stage: fig.querySelector(".stage"), tails: fig.querySelector("svg.tails"), cap: fig.querySelector(".cap"), extras };
     P.playing = true;
     P.paused = false;
     P.t0 = performance.now();
@@ -299,6 +312,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const FX = {
     appear(x, step, p, e, t, c, el) {
       x.hidden = false;
+      if (el.answer && (step.set.style === "pop" || step.set.style === "slam")) { drama(x, step, p, t, c); return; }
       switch (step.set.style) {
         case "pop": x.op = clamp01(p * 2); x.s *= p < 1 ? 0.6 + 0.4 * backOut(p) : 1; break;
         case "slide": x.op = e; x.dx += (el.side || -1) * 40 * (1 - e); break;
@@ -342,6 +356,35 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     },
     wait() {},
   };
+  // The answer lands hard: a stamp crashes down from three times its size with a spin and squashes on impact;
+  // a burst blows up past full size and wobbles as it settles. On impact the whole panel shakes and a
+  // shockwave ring bursts out behind it. At p = 1 it is the panel's own picture again.
+  function drama(x, step, p, t, c) {
+    const slam = step.set.style === "slam", hit = slam ? 0.4 : 0.45;
+    if (p >= 1) return;
+    if (p < hit) {
+      const a = p / hit;
+      x.op = Math.min(1, p / 0.08);
+      if (slam) { x.s *= 3.2 - 2.2 * a * a; x.rot += -15 * (1 - a); }
+      else { x.s *= 0.1 + 1.5 * (1 - Math.pow(1 - a, 3)); x.rot += -20 * (1 - a); }
+      return;
+    }
+    const q = (p - hit) / (1 - hit);
+    x.op = 1;
+    if (slam) x.s *= 1 - 0.1 * Math.exp(-6 * q) * Math.cos(q * 2 * Math.PI);
+    else {
+      x.s *= 1 + 0.6 * Math.exp(-5 * q) * Math.cos(q * 3 * Math.PI);
+      x.rot += 12 * Math.exp(-4 * q) * Math.sin(q * 4 * Math.PI);
+    }
+    const amp = (slam ? 9 : 5) * Math.max(0, 1 - q / 0.5);
+    if (amp > 0) {
+      const k = (t - step.start) / 18;
+      c.shake.x += amp * Math.sin(k * 2.1);
+      c.shake.y += amp * Math.cos(k * 2.9);
+    }
+    if (q < 0.6) x.flash = q / 0.6;
+  }
+
   // a drawing coming in from where it starts; the labels tied to it come along
   function move(x, step, e, st, c) {
     const init = c.tl.initial[step.target] || {};
@@ -363,9 +406,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     for (const i of Object.keys(c.els)) {
       const init = c.tl.initial[i] || {};
       st[i] = { hidden: !!init.hidden, op: 1, dx: init.dx || 0, dy: init.dy || 0, s: 1, sy: 1, rot: 0,
-        pose: init.pose, face: init.face, flip: undefined, arms: null, ghost: null, gop: 0, draw: null, walk: false };
+        pose: init.pose, face: init.face, flip: undefined, arms: null, ghost: null, gop: 0, draw: null, walk: false, flash: null };
     }
     c.cam = { z: 0 };
+    c.shake = { x: 0, y: 0 };
     for (const step of c.steps) {
       if (t < step.start) continue;
       const fx = FX[step.move];
@@ -398,6 +442,16 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
             if (el.head) el.head.style.opacity = "";
           }
         }
+        if (el.ring) {
+          // the shockwave: grows out from the answer and fades
+          const k = x.flash;
+          if (k === null || x.hidden) el.ring.style.opacity = "0";
+          else {
+            el.ring.setAttribute("r", r2(el.ringR * (0.7 + 1.3 * k)));
+            el.ring.setAttribute("stroke-width", r2(14 * (1 - k) + 3));
+            el.ring.style.opacity = String(r2(1 - k));
+          }
+        }
       }
       if (el.bub) {
         const o = x.hidden ? 0 : x.op * text;
@@ -407,6 +461,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         if (tail) tail.style.opacity = o < 1 ? String(r2(o)) : "";
       }
     }
+    // the panel shakes as an answer lands
+    if (c.stage) c.stage.style.transform = Math.abs(c.shake.x) + Math.abs(c.shake.y) > 0.05 ? `translate(${r2(c.shake.x)}px, ${r2(c.shake.y)}px)` : "";
     // the camera: the scene's view box, from the whole panel toward the target's box
     const [X, Y, W, H] = c.vb;
     if (c.cam.z > 0 && c.cam.box) {

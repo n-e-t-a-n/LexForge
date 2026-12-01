@@ -180,7 +180,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   };
 
   // ------------------------------------------------------------ the timeline
-  const GAP = 150, BUBBLE_GAP = 500;
+  const GAP = 150, BUBBLE_GAP = 500, ANSWER_GAP = 350;
+  const ANSWER_MS = { pop: 750, slam: 850 };  // a burst blowing up, a stamp crashing down (play.js draws them)
   const SCENERY = ["buildings", "scenery"];
 
   function categoryOf(item, castAssets) {
@@ -307,13 +308,17 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const steps = [];
     for (const s of raw) {
       const move = CC.getMove(s.move);
-      const dur = num(s.set.seconds) ? 1000 * CC.clamp(s.set.seconds, 0.1, 5) : (typeof move.dur === "function" ? move.dur(s.set) : move.dur);
+      const kind = s.move === "appear" && s.target !== null && isObj(items[s.target]) ? items[s.target].kind : null;
+      // the answer (a YES/NO burst or a stamp) lands with a longer, dramatic entrance and a beat after it
+      const answer = (kind === "burst" || kind === "stamp") && CC.own(ANSWER_MS, s.set.style) !== undefined;
+      const dur = num(s.set.seconds) ? 1000 * CC.clamp(s.set.seconds, 0.1, 5)
+        : answer ? ANSWER_MS[s.set.style] : (typeof move.dur === "function" ? move.dur(s.set) : move.dur);
       const start = s.withPrev && steps.length ? prevStart : cursor;
       if (start >= LIM.playMs) break;
       if (!s.auto) prevStart = start;
       end = Math.max(end, start + dur);
-      const bubble = s.move === "appear" && s.target !== null && isObj(items[s.target]) && ["bubble", "card"].includes(items[s.target].kind);
-      cursor = Math.max(cursor, start + dur + (bubble ? BUBBLE_GAP : GAP));
+      const bubble = kind === "bubble" || kind === "card";
+      cursor = Math.max(cursor, start + dur + (bubble ? BUBBLE_GAP : answer ? ANSWER_GAP : GAP));
       const out = { move: s.move, target: s.target, tied: s.tied, set: s.set, start, dur };
       if (s.auto) out.auto = true;
       steps.push(out);
