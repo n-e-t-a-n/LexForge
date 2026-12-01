@@ -1212,6 +1212,20 @@
             .modal-actions .btn-primary,
             .modal-actions .btn-secondary { width: 100%; }
         }
+
+        /* Transition motion: calm fades and short rises, nothing that bounces. The motion
+           helpers add these classes and take them off again when the animation ends. */
+        @view-transition { navigation: auto; }
+        ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.2s; }
+        .lf-enter { animation: lfEnter 0.2s ease-out backwards; }
+        .lf-fade { animation: lfFade 0.12s ease-out; }
+        @keyframes lfEnter { from { opacity: 0; transform: translateY(8px); } }
+        @keyframes lfFade { from { opacity: 0; } }
+
+        @media (prefers-reduced-motion: reduce) {
+            @view-transition { navigation: none; }
+            .lf-enter, .lf-fade { animation: none; }
+        }
     </style>
 </head>
 <body>
@@ -1341,6 +1355,39 @@
 
     let libraryRows = [];
 
+    // Transition motion. Each helper adds a class that takes itself off when its animation
+    // ends, so nothing is left behind, and does nothing when the reader prefers reduced motion.
+    const MOTION_KEYFRAMES = { 'lf-enter': 'lfEnter', 'lf-fade': 'lfFade' };
+    const motionRunning = new WeakMap();  // element -> finishes its running animation at once
+    const motion = {
+        ok() { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; },
+        play(el, cls, delayMs = 0) {
+            if (!el || !motion.ok()) return;
+            if (motionRunning.has(el)) {
+                motionRunning.get(el)();
+                void el.offsetWidth;  // let the same class start over
+            }
+            if (delayMs) el.style.animationDelay = delayMs + 'ms';
+            el.classList.add(cls);
+            const done = () => {
+                el.removeEventListener('animationend', onEnd);
+                el.classList.remove(cls);
+                el.style.animationDelay = '';
+                if (!el.getAttribute('style')) el.removeAttribute('style');
+                motionRunning.delete(el);
+            };
+            const onEnd = (e) => { if (e.target === el && e.animationName === MOTION_KEYFRAMES[cls]) done(); };
+            el.addEventListener('animationend', onEnd);
+            motionRunning.set(el, done);
+        },
+        // fade up 8px
+        enter(el, delayMs = 0) { motion.play(el, 'lf-enter', delayMs); },
+        // opacity only, quick: for content that changes as the reader types
+        fade(el) { motion.play(el, 'lf-fade'); },
+        // a quick ripple: 25ms apart, the 12th and later together
+        ripple(nodes) { [...nodes].forEach((el, i) => motion.enter(el, Math.min(i, 11) * 25)); },
+    };
+
     // Theme toggle: sync ARIA + persist user choice; follow OS only until user picks.
     const THEME_KEY = 'lexforge-theme';
 
@@ -1424,7 +1471,7 @@
         const filtered = term
             ? libraryRows.filter(r => (r.name || '').toLowerCase().includes(term))
             : libraryRows;
-        renderLibraryList(filtered);
+        renderLibraryList(filtered, 'fade');
     });
 
     async function sha256Hex(text) {
@@ -1533,11 +1580,11 @@
         refreshLibraryList();
     }
 
-    function refreshLibraryList() {
+    function refreshLibraryList(how) {
         const term = librarySearch.value.trim().toLowerCase();
         renderLibraryList(term
             ? libraryRows.filter(r => (r.name || '').toLowerCase().includes(term))
-            : libraryRows);
+            : libraryRows, how);
     }
 
     function adminError(error) {
@@ -1685,7 +1732,8 @@
         `;
     }
 
-    function renderLibraryList(rows) {
+    // how: 'ripple' when the list first arrives, 'fade' for search results, else no motion
+    function renderLibraryList(rows, how) {
         libraryList.innerHTML = '';
         if (!rows || rows.length === 0) {
             renderLibraryEmpty('No matches.', '', '');
@@ -1731,6 +1779,9 @@
             });
             libraryList.appendChild(card);
         });
+        const shown = libraryList.querySelectorAll('.library-card');
+        if (how === 'ripple') motion.ripple(shown);
+        else if (how === 'fade') shown.forEach(card => motion.fade(card));
     }
 
     async function loadLibrary() {
@@ -1763,7 +1814,7 @@
         libraryRows = data;
         manageBtn.textContent = adminSecret ? 'Done managing' : 'Manage';
         manageBtn.classList.toggle('on', !!adminSecret);
-        refreshLibraryList();
+        refreshLibraryList('ripple');
     }
 
     async function loadSharedSet(id) {
