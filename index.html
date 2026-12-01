@@ -2567,12 +2567,39 @@
         });
     }
 
+    // The suggested answer slides open (from no height to its own) and shut again. The button
+    // changes at once, and a click mid-slide turns the slide round from where it is.
+    const answerSlides = new WeakMap();  // answer box -> { anim, opening }
+    function answerFrame(box) {
+        const cs = getComputedStyle(box);
+        return { overflow: 'hidden', height: cs.height, marginTop: cs.marginTop, paddingTop: cs.paddingTop,
+                 borderTopWidth: cs.borderTopWidth, opacity: cs.opacity };
+    }
+    const ANSWER_SHUT = { overflow: 'hidden', height: '0px', marginTop: '0px', paddingTop: '0px', borderTopWidth: '0px', opacity: 0 };
+
     function toggleAnswer(btn) {
         const box = btn.nextElementSibling;
-        const isHidden = box.style.display === "none" || !box.style.display;
-        box.style.display = isHidden ? "block" : "none";
-        btn.textContent = isHidden ? "Hide Answer" : "Show Suggested Answer";
-        btn.style.borderColor = isHidden ? "var(--accent)" : "var(--panel-bg)";
+        const slide = answerSlides.get(box);
+        const opening = slide ? !slide.opening : (box.style.display === "none" || !box.style.display);
+        btn.textContent = opening ? "Hide Answer" : "Show Suggested Answer";
+        btn.style.borderColor = opening ? "var(--accent)" : "var(--panel-bg)";
+        const from = slide ? answerFrame(box) : null;  // where a slide in progress has got to
+        if (slide) { slide.anim.cancel(); answerSlides.delete(box); }
+        box.style.display = "block";
+        if (!motion.ok()) {
+            if (!opening) box.style.display = "none";
+            return;
+        }
+        const full = answerFrame(box);
+        const anim = box.animate(opening ? [from || ANSWER_SHUT, full] : [from || full, ANSWER_SHUT],
+            { duration: 200, easing: 'ease-out' });
+        const mine = { anim, opening };
+        answerSlides.set(box, mine);
+        anim.onfinish = () => {
+            if (answerSlides.get(box) !== mine) return;
+            answerSlides.delete(box);
+            if (!opening) box.style.display = "none";
+        };
     }
 
     function shuffleQuestions() {
