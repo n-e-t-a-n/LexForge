@@ -221,6 +221,8 @@ html[data-theme="dark"] .theme-toggle .icon-moon,html:not([data-theme="dark"]) .
 .cc-rise{animation:ccRise .24s cubic-bezier(.34,1.4,.64,1)}
 .cc-fadein{animation:ccFadeIn .12s ease-out}
 .cc-player.pl-leaving{pointer-events:none}
+/* a page sliding in from the side stays inside the player: no sideways scrollbar flashes */
+.cc-player .pl-page{overflow-x:hidden}
 @keyframes ccPop{from{opacity:0;transform:scale(.96)}}
 @keyframes ccRise{from{opacity:0;transform:translateY(8px)}}
 @keyframes ccFadeIn{from{opacity:0}}

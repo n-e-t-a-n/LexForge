@@ -1226,13 +1226,14 @@
         .modal-overlay.lf-ghost .modal { animation: lfGhostModal 0.15s ease-in forwards; }
         @keyframes lfGhostOut { to { opacity: 0; } }
         @keyframes lfGhostModal { to { transform: scale(0.96); } }
-        /* Answering Mode's question card slides like a flashcard */
-        .ans-card.fc-in-next { animation: fcInNext 0.24s ease-out; }
-        .ans-card.fc-in-prev { animation: fcInPrev 0.24s ease-out; }
+        /* Answering Mode's question slides like a flashcard, inside its card (no sideways scrollbar) */
+        .ans-q.fc-in-next { animation: fcInNext 0.24s ease-out; }
+        .ans-q.fc-in-prev { animation: fcInPrev 0.24s ease-out; }
+        #ansScreen .ans-card { overflow-x: clip; }
 
         @media (prefers-reduced-motion: reduce) {
             @view-transition { navigation: none; }
-            .lf-enter, .lf-fade, .ans-card.fc-in-next, .ans-card.fc-in-prev { animation: none; }
+            .lf-enter, .lf-fade, .ans-q.fc-in-next, .ans-q.fc-in-prev { animation: none; }
             .toast, .toast.visible { transform: translateX(-50%); }
         }
     </style>
@@ -1368,6 +1369,7 @@
     // ends, so nothing is left behind, and does nothing when the reader prefers reduced motion.
     const MOTION_KEYFRAMES = { 'lf-enter': 'lfEnter', 'lf-fade': 'lfFade', 'fc-in-next': 'fcInNext', 'fc-in-prev': 'fcInPrev' };
     const motionRunning = new WeakMap();  // element -> finishes its running animation at once
+    const lastKey = new Map();  // search box -> when its last key came
     const motion = {
         ok() { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; },
         play(el, cls, delayMs = 0) {
@@ -1388,6 +1390,13 @@
             const onEnd = (e) => { if (e.target === el && e.animationName === MOTION_KEYFRAMES[cls]) done(); };
             el.addEventListener('animationend', onEnd);
             motionRunning.set(el, done);
+        },
+        // true while keys come quickly (within 300ms of the last): results then change without a fade,
+        // so a list doesn't blink on every key
+        typing(box) {
+            const now = performance.now(), last = lastKey.get(box);
+            lastKey.set(box, now);
+            return last !== undefined && now - last < 300;
         },
         // fade up 8px
         enter(el, delayMs = 0) { motion.play(el, 'lf-enter', delayMs); },
@@ -1505,7 +1514,7 @@
 
     searchBar.addEventListener('input', () => {
         renderQuestions(filterData(searchBar.value));
-        motion.fade(contentDiv);
+        if (!motion.typing(searchBar)) motion.fade(contentDiv);
     });
 
     librarySearch.addEventListener('input', () => {
@@ -1513,7 +1522,7 @@
         const filtered = term
             ? libraryRows.filter(r => (r.name || '').toLowerCase().includes(term))
             : libraryRows;
-        renderLibraryList(filtered, 'fade');
+        renderLibraryList(filtered, motion.typing(librarySearch) ? undefined : 'fade');
     });
 
     async function sha256Hex(text) {
@@ -2962,6 +2971,7 @@
                 <div class="ans-strip" id="ansStrip">${s.questions.map((_, k) =>
                     `<button type="button" class="${pillClass(k)}" data-i="${k}" aria-label="Question ${k + 1}">${k + 1}</button>`).join('')}</div>
                 <div class="ans-card">
+                    <div class="ans-q">
                     ${hasScenario ? `<span class="label-heading">Facts &amp; Scenario</span>
                     <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
                     <div class="question-highlight-box">
@@ -2970,6 +2980,7 @@
                     </div>
                     ${input}
                     ${locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q)}</div>` : ''}
+                    </div>
                     <div class="ans-nav">
                         <button type="button" class="btn-secondary" id="ansPrev"${i === 0 ? ' disabled' : ''}>Previous</button>
                         ${check && !locked ? '<button type="button" class="btn-primary" id="ansSubmit">Submit</button>' : ''}
@@ -3036,8 +3047,8 @@
         s.current = k;
         flushSave();
         renderQuestionScreen();
-        // only the question card slides, like a flashcard; the bar and the strip stay put
-        if (dir) motion.play(document.querySelector('#ansScreen .ans-card'), dir > 0 ? 'fc-in-next' : 'fc-in-prev');
+        // only the question slides, like a flashcard; the bar, the strip and the buttons stay put
+        if (dir) motion.play(document.querySelector('#ansScreen .ans-q'), dir > 0 ? 'fc-in-next' : 'fc-in-prev');
         window.scrollTo(0, 0);
     }
 

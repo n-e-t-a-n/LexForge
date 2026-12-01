@@ -385,13 +385,16 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       const sr = stage.getBoundingClientRect();
       if (!svg || !sr.width) return;
       const scale = sr.width / W;
+      // positions are measured on screen and a zoom on the way (Play opening) cancels out of them, but
+      // the outline is in CSS px, so it takes the stage's unzoomed size
+      const px = Math.abs(sr.width - stage.offsetWidth) < 1 ? scale : stage.offsetWidth / W;
       let out = "";
       stage.querySelectorAll(".bub[data-tx]").forEach((b) => {
         const br = b.getBoundingClientRect();
         const box = { x: (br.left - sr.left) / scale, y: (br.top - sr.top) / scale, w: br.width / scale, h: br.height / scale };
         const g = CC.tailGeometry(box, [+b.dataset.tx, +b.dataset.ty]);
         const cs = getComputedStyle(b), bw = parseFloat(cs.borderTopWidth) || 2.5;
-        const fill = cs.backgroundColor, stroke = bw / scale, inset = (bw + 1.5) / scale;
+        const fill = cs.backgroundColor, stroke = bw / px, inset = (bw + 1.5) / px;
         const inward = { bottom: [0, -inset], top: [0, inset], left: [inset, 0], right: [-inset, 0] }[g.side];
         let one = "";
         if (b.classList.contains("think")) {
