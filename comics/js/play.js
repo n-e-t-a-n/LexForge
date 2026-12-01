@@ -20,6 +20,16 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const backOut = (p) => 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2);
   const r2 = (v) => Math.round(v * 100) / 100;
   const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const BOUNCE = "cubic-bezier(.34,1.4,.64,1)";  // the comics' little overshoot
+
+  // Play zooms out of its button, and back into it on close: the point the zoom grows from. The
+  // window's centre when the button is missing, has no size, or is off screen.
+  function zoomOrigin(opener) {
+    const r = opener && opener.isConnected && typeof opener.getBoundingClientRect === "function" ? opener.getBoundingClientRect() : null;
+    const seen = r && r.width > 0 && r.height > 0 && r.bottom > 0 && r.right > 0 && r.top < window.innerHeight && r.left < window.innerWidth;
+    const [x, y] = seen ? [r.left + r.width / 2, r.top + r.height / 2] : [window.innerWidth / 2, window.innerHeight / 2];
+    return `${r2(x)}px ${r2(y)}px`;
+  }
 
   // ------------------------------------------------------------ the player
   function open(data, root, opener) {
@@ -28,6 +38,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const remember = root.querySelector("#remember ol");
     if (remember) pages.push({ kind: "remember", ol: remember });
     if (!pages.length) return;
+    document.querySelectorAll(".cc-player.pl-leaving").forEach((n) => n.remove());  // one still shrinking away
+    const origin = zoomOrigin(opener);  // measured before the page loses its scrollbar
     const title = data && data.case && typeof data.case.short_title === "string" ? data.case.short_title : "the comic";
     const el = document.createElement("div");
     el.className = "cc-player";
@@ -56,6 +68,11 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     try { history.pushState({ ccPlay: true }, "", location.pathname + location.search + "#play"); P.pushed = true; } catch (e) { /* file pages may refuse */ }
     show(0, true);
     q(".pl-next").focus();
+    // it zooms up out of the button with a little overshoot; nothing waits for it
+    if (!reduced() && typeof el.animate === "function") {
+      el.animate([{ transform: "scale(.15)", opacity: 0, transformOrigin: origin }, { transform: "none", opacity: 1, transformOrigin: origin }],
+        { duration: 300, easing: BOUNCE });
+    }
   }
 
   // page i, fresh from the comic: finished, or (play) starting its animation.
@@ -66,6 +83,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const page = P.pages[i], box = P.el.querySelector(".pl-page");
     const scrolled = same ? box.scrollTop : 0;
     const oldText = same && box.querySelector(".pl-side-text"), textScrolled = oldText ? oldText.scrollTop : 0;
+    const dir = same ? 0 : Math.sign(i - P.page);  // a page turn: +1 Next, -1 Back
     P.page = i;
     P.cur = null;
     P.t = 0;
@@ -106,6 +124,11 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const newText = box.querySelector(".pl-side-text");
     if (newText && textScrolled) newText.scrollTop = textScrolled;
     if (!same) say();
+    // a turned page slides in from its side and settles; the stage's own animation runs inside it
+    const content = box.firstElementChild;
+    if (dir && !reduced() && content && typeof content.animate === "function") {
+      content.animate([{ transform: `translateX(${dir * 40}px)`, opacity: 0 }, { transform: "none", opacity: 1 }], { duration: 260, easing: BOUNCE });
+    }
     if (play && page.kind === "panel" && !reduced()) begin(page);
   }
 
@@ -166,9 +189,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   function back() { if (P && P.page > 0) show(P.page - 1, false); }
 
   function close() {
-    if (!P) return;
+    if (!P || P.closing) return;  // a second Esc while the Back is on its way would go back a page
     stop();
     if (P.pushed && location.hash === "#play") {
+      P.closing = true;
       history.back();  // popstate closes it
       const was = P;
       setTimeout(() => { if (P === was) teardown(); }, 500);
@@ -179,12 +203,26 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (!P) return;
     stop();
     const { el, opener } = P;
+    const origin = zoomOrigin(opener);
     document.removeEventListener("keydown", P.onKey);
     window.removeEventListener("popstate", P.onPop);
     window.removeEventListener("resize", P.onResize);
-    el.remove();
     document.documentElement.classList.remove("cc-playing");
     P = null;
+    // closed at once; the player itself shrinks back into the button (deaf to clicks), then goes
+    if (reduced() || typeof el.animate !== "function") el.remove();
+    else {
+      el.classList.add("pl-leaving");
+      el.setAttribute("aria-hidden", "true");
+      el.inert = true;
+      const gone = () => el.remove();
+      // closed mid-zoom: it shrinks from wherever the zoom had got to
+      const cs = getComputedStyle(el), from = { transform: cs.transform, opacity: cs.opacity, transformOrigin: origin };
+      el.getAnimations().forEach((a) => a.cancel());
+      el.animate([from, { transform: "scale(.15)", opacity: 0, transformOrigin: origin }],
+        { duration: 200, easing: "ease-in", fill: "forwards" }).finished.then(gone, gone);
+      setTimeout(gone, 400);  // in case the animation never runs (a background tab)
+    }
     if (opener && typeof opener.focus === "function") opener.focus();
   }
 

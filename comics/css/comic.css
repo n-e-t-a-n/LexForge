@@ -220,6 +220,7 @@ html[data-theme="dark"] .theme-toggle .icon-moon,html:not([data-theme="dark"]) .
 .cc-pop{animation:ccPop .28s cubic-bezier(.34,1.4,.64,1) backwards}
 .cc-rise{animation:ccRise .24s cubic-bezier(.34,1.4,.64,1)}
 .cc-fadein{animation:ccFadeIn .12s ease-out}
+.cc-player.pl-leaving{pointer-events:none}
 @keyframes ccPop{from{opacity:0;transform:scale(.96)}}
 @keyframes ccRise{from{opacity:0;transform:translateY(8px)}}
 @keyframes ccFadeIn{from{opacity:0}}
