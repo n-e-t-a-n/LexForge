@@ -1464,7 +1464,10 @@
         if (e.target.files[0]) processFile(e.target.files[0]);
     });
 
-    searchBar.addEventListener('input', () => renderQuestions(filterData(searchBar.value)));
+    searchBar.addEventListener('input', () => {
+        renderQuestions(filterData(searchBar.value));
+        motion.fade(contentDiv);
+    });
 
     librarySearch.addEventListener('input', () => {
         const term = librarySearch.value.trim().toLowerCase();
@@ -2284,6 +2287,7 @@
         fcIndex = 0;
         fcBack = false;
         renderView();
+        motion.enter(contentDiv);
         window.scrollTo(0, 0);
     });
 
@@ -2294,6 +2298,7 @@
         window.history.pushState({ answer: true }, '', url);
         viewMode = 'answer';
         renderView();
+        motion.enter(contentDiv);
         window.scrollTo(0, 0);
     });
 
@@ -2310,11 +2315,13 @@
         window.history.replaceState({}, '', url);
         viewMode = 'list';
         renderView();
+        motion.enter(contentDiv);
     });
 
     window.addEventListener('popstate', () => {
         viewMode = viewFromUrl();
         renderView();
+        motion.enter(contentDiv);
     });
 
     function renderQuestions(data) {
@@ -2571,6 +2578,7 @@
     function shuffleQuestions() {
         currentData.sort(() => Math.random() - 0.5);
         renderQuestions(currentData);
+        motion.fade(contentDiv);
         window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
