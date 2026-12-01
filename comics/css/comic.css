@@ -210,3 +210,20 @@ html[data-theme="dark"] .theme-toggle .icon-moon,html:not([data-theme="dark"]) .
 .upload-note{font-size:15px;font-weight:700}
 .share-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:3px solid var(--border);padding:8px 12px;margin-bottom:18px;font-weight:700}
 .share-link{flex:1;min-width:220px;font:inherit;font-weight:400;padding:4px 8px;border:2px solid var(--border);background:var(--surface);color:var(--text)}
+
+/* Transition motion: a little comic bounce. CC.animateIn adds these classes and takes them off when
+   the animation ends. Opening a comic from the library grows its card into the cover shapes. */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.25s}
+::view-transition-group(comic-cover){animation-duration:.3s;animation-timing-function:cubic-bezier(.34,1.4,.64,1)}
+.sk-cover{view-transition-name:comic-cover}
+.cc-pop{animation:ccPop .28s cubic-bezier(.34,1.4,.64,1) backwards}
+.cc-rise{animation:ccRise .24s cubic-bezier(.34,1.4,.64,1)}
+.cc-fadein{animation:ccFadeIn .12s ease-out}
+@keyframes ccPop{from{opacity:0;transform:scale(.96)}}
+@keyframes ccRise{from{opacity:0;transform:translateY(8px)}}
+@keyframes ccFadeIn{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  @view-transition{navigation:none}
+  .cc-pop,.cc-rise,.cc-fadein{animation:none}
+}

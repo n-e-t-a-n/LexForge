@@ -413,6 +413,27 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
   CC.drawTails = drawTails;
 
+  // Transition motion: adds a class whose CSS animation plays once (comic.css), and takes it off, with
+  // any delay, when that animation ends. Does nothing when the reader prefers reduced motion.
+  const MOTION = { "cc-pop": "ccPop", "cc-rise": "ccRise", "cc-fadein": "ccFadeIn" };
+  CC.motionOk = () => typeof window !== "undefined" && !(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  CC.animateIn = function (el, cls, delayMs) {
+    if (!el || !CC.motionOk()) return;
+    if (el._ccDone) { el._ccDone(); void el.offsetWidth; }  // the same class starts over
+    if (delayMs) el.style.animationDelay = delayMs + "ms";
+    el.classList.add(cls);
+    const onEnd = (e) => { if (e.target === el && e.animationName === MOTION[cls]) done(); };
+    const done = () => {
+      el.removeEventListener("animationend", onEnd);
+      el.classList.remove(cls);
+      el.style.animationDelay = "";
+      if (!el.getAttribute("style")) el.removeAttribute("style");
+      el._ccDone = null;
+    };
+    el.addEventListener("animationend", onEnd);
+    el._ccDone = done;
+  };
+
   const SECTIONS = ["comic", "remember", "digest"];
   CC.showSection = function (root, key) {
     if (!SECTIONS.includes(key) || !root.querySelector(`[data-section="${key}"]`)) key = "comic";
@@ -433,7 +454,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     // tabs: a click shows that section (and puts it in the address, so a link can open it)
     root.querySelectorAll("[data-tab]").forEach((a) => a.addEventListener("click", (e) => {
       e.preventDefault();
+      const was = root.querySelector("[data-tab].on");
       const key = CC.showSection(root, a.dataset.tab);
+      // the section a tab click brings up rises in (not on the first render, nor the tab already shown)
+      if (!was || was.dataset.tab !== key) CC.animateIn(root.querySelector(`[data-section="${key}"]`), "cc-rise");
       try { history.replaceState(null, "", key === "comic" ? location.pathname + location.search : `#${key}`); } catch (err) { /* file pages may refuse */ }
     }));
     // Play mode (play.js), where the page has it

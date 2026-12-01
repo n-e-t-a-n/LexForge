@@ -264,13 +264,35 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       '<div id="lib-none" class="report" style="display:none">No case matches that search.</div>';
     $("#lib-search").addEventListener("input", (e) => filterLibrary(e.target.value));
     $("#manage-btn").addEventListener("click", showAdminLogin);
+    // the cards pop in, in a quick ripple (25ms apart, the 12th and later together)
+    root.querySelectorAll(".lib-card").forEach((c, i) => CC.animateIn(c, "cc-pop", Math.min(i, 11) * 25));
+    // opening a comic: its card takes the name the comic page's cover shapes carry, so the browser
+    // grows one into the other (a plain click only; a new tab or window keeps the page as it is)
+    body.querySelector(".cards").addEventListener("click", (e) => {
+      const a = e.target.closest && e.target.closest(".lib-card a");
+      if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      clearCoverNames();
+      a.closest(".lib-card").style.viewTransitionName = "comic-cover";
+    });
+    // Back to the library (from the browser's page cache): no card keeps the name
+    if (!app._pageshowHooked) { app._pageshowHooked = true; window.addEventListener("pageshow", clearCoverNames); }
+  }
+
+  function clearCoverNames() {
+    root.querySelectorAll(".lib-card").forEach((c) => {
+      c.style.viewTransitionName = "";
+      if (!c.getAttribute("style")) c.removeAttribute("style");
+    });
   }
 
   function filterLibrary(q) {
     let shown = 0;
     root.querySelectorAll(".lib-card").forEach((c) => {
       const hit = app.searchMatch(q, c.dataset.text);
+      const back = hit && c.style.display === "none";
       c.style.display = hit ? "" : "none";
+      if (!c.getAttribute("style")) c.removeAttribute("style");
+      if (back) CC.animateIn(c, "cc-fadein");  // a card a search brings back fades in
       shown += hit;
     });
     const none = $("#lib-none");
