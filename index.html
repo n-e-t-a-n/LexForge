@@ -1221,10 +1221,13 @@
         .lf-fade { animation: lfFade 0.12s ease-out; }
         @keyframes lfEnter { from { opacity: 0; transform: translateY(8px); } }
         @keyframes lfFade { from { opacity: 0; } }
+        /* Answering Mode's question card slides like a flashcard */
+        .ans-card.fc-in-next { animation: fcInNext 0.24s ease-out; }
+        .ans-card.fc-in-prev { animation: fcInPrev 0.24s ease-out; }
 
         @media (prefers-reduced-motion: reduce) {
             @view-transition { navigation: none; }
-            .lf-enter, .lf-fade { animation: none; }
+            .lf-enter, .lf-fade, .ans-card.fc-in-next, .ans-card.fc-in-prev { animation: none; }
         }
     </style>
 </head>
@@ -1357,7 +1360,7 @@
 
     // Transition motion. Each helper adds a class that takes itself off when its animation
     // ends, so nothing is left behind, and does nothing when the reader prefers reduced motion.
-    const MOTION_KEYFRAMES = { 'lf-enter': 'lfEnter', 'lf-fade': 'lfFade' };
+    const MOTION_KEYFRAMES = { 'lf-enter': 'lfEnter', 'lf-fade': 'lfFade', 'fc-in-next': 'fcInNext', 'fc-in-prev': 'fcInPrev' };
     const motionRunning = new WeakMap();  // element -> finishes its running animation at once
     const motion = {
         ok() { return !window.matchMedia('(prefers-reduced-motion: reduce)').matches; },
@@ -1386,6 +1389,19 @@
         fade(el) { motion.play(el, 'lf-fade'); },
         // a quick ripple: 25ms apart, the 12th and later together
         ripple(nodes) { [...nodes].forEach((el, i) => motion.enter(el, Math.min(i, 11) * 25)); },
+        // counts el's number up from 0 to `to` over ms, easing out; the page already holds `to`
+        countUp(el, to, ms) {
+            if (!el || !to || !motion.ok()) return;
+            const start = performance.now();
+            el.textContent = '0';
+            const tick = (now) => {
+                if (!el.isConnected) return;
+                const t = Math.min(1, Math.max(0, (now - start) / ms));
+                el.textContent = String(Math.round(to * (1 - Math.pow(1 - t, 3))));
+                if (t < 1) requestAnimationFrame(tick);
+            };
+            requestAnimationFrame(tick);
+        },
     };
 
     // Theme toggle: sync ARIA + persist user choice; follow OS only until user picks.
@@ -2724,6 +2740,7 @@
         ans.warned = false;
         flushSave();
         renderQuestionScreen();
+        motion.enter(document.getElementById('ansScreen'));
         startClock();
         window.scrollTo(0, 0);
     }
@@ -2840,6 +2857,7 @@
         document.getElementById('ansContinue').addEventListener('click', () => {
             ans.warned = false;
             renderQuestionScreen();
+            motion.enter(document.getElementById('ansScreen'));
             startClock();
             window.scrollTo(0, 0);
         });
@@ -2989,9 +3007,12 @@
     function goToQuestion(k) {
         const s = ans.sitting;
         if (k < 0 || k >= s.questions.length) return;
+        const dir = Math.sign(k - s.current);
         s.current = k;
         flushSave();
         renderQuestionScreen();
+        // only the question card slides, like a flashcard; the bar and the strip stay put
+        if (dir) motion.play(document.querySelector('#ansScreen .ans-card'), dir > 0 ? 'fc-in-next' : 'fc-in-prev');
         window.scrollTo(0, 0);
     }
 
@@ -3035,7 +3056,7 @@
         const stats = ['Finished', `${sum.total} question${sum.total === 1 ? '' : 's'}`];
         if (s.timeLimitMs && s.usedMs != null) stats.push(`${formatClock(s.usedMs)} used`);
         stats.push(`${sum.flagged} flagged`);
-        if (sum.tfTotal) stats.push(`${sum.tfRight} of ${sum.tfTotal} True or False right`);
+        if (sum.tfTotal) stats.push(`<span class="ans-tf-count">${sum.tfRight}</span> of ${sum.tfTotal} True or False right`);
 
         const items = s.questions.map((q, i) => {
             const e = s.entries[i];
@@ -3094,6 +3115,8 @@
             renderSetup();
             window.scrollTo(0, 0);
         });
+        motion.ripple(contentDiv.querySelectorAll('.ans-result'));
+        if (sum.tfTotal) motion.countUp(contentDiv.querySelector('.ans-tf-count'), sum.tfRight, 600);
     }
 
     function loadScript(src) {
