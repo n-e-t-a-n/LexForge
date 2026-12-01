@@ -267,7 +267,7 @@
             position: fixed;
             top: 20px;
             left: 50%;
-            transform: translateX(-50%);
+            transform: translate(-50%, 10px);
             background: var(--toast-bg);
             color: var(--toast-text);
             padding: 12px 24px;
@@ -276,11 +276,11 @@
             box-shadow: 0 8px 25px rgba(0,0,0,0.2);
             z-index: 1000;
             opacity: 0;
-            transition: opacity 0.2s;
+            transition: opacity 0.2s, transform 0.2s ease-out;
             pointer-events: none;
         }
 
-        .toast.visible { opacity: 1; }
+        .toast.visible { opacity: 1; transform: translate(-50%, 0); }
         .toast.err { background: #c0392b; }
 
         /* Modal */
@@ -1221,6 +1221,11 @@
         .lf-fade { animation: lfFade 0.12s ease-out; }
         @keyframes lfEnter { from { opacity: 0; transform: translateY(8px); } }
         @keyframes lfFade { from { opacity: 0; } }
+        /* A closing pop-up: the real one closes at once, and a copy of it fades and shrinks away */
+        .modal-overlay.lf-ghost { animation: lfGhostOut 0.15s ease-in forwards; pointer-events: none; }
+        .modal-overlay.lf-ghost .modal { animation: lfGhostModal 0.15s ease-in forwards; }
+        @keyframes lfGhostOut { to { opacity: 0; } }
+        @keyframes lfGhostModal { to { transform: scale(0.96); } }
         /* Answering Mode's question card slides like a flashcard */
         .ans-card.fc-in-next { animation: fcInNext 0.24s ease-out; }
         .ans-card.fc-in-prev { animation: fcInPrev 0.24s ease-out; }
@@ -1228,6 +1233,7 @@
         @media (prefers-reduced-motion: reduce) {
             @view-transition { navigation: none; }
             .lf-enter, .lf-fade, .ans-card.fc-in-next, .ans-card.fc-in-prev { animation: none; }
+            .toast, .toast.visible { transform: translateX(-50%); }
         }
     </style>
 </head>
@@ -1402,6 +1408,23 @@
             };
             requestAnimationFrame(tick);
         },
+        // A pop-up closes at once (its overlay still gets .hidden straight after this), while a
+        // copy of it, laid over the page and deaf to clicks, fades and shrinks away.
+        ghostOut(overlay) {
+            if (!overlay || overlay.classList.contains('hidden') || !motion.ok()) return;
+            const ghost = overlay.cloneNode(true);
+            const typed = overlay.querySelectorAll('input, textarea');
+            ghost.querySelectorAll('input, textarea').forEach((el, i) => { el.value = typed[i].value; });
+            ghost.removeAttribute('id');
+            ghost.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+            ghost.classList.add('lf-ghost');
+            ghost.setAttribute('aria-hidden', 'true');
+            ghost.inert = true;
+            const remove = () => ghost.remove();
+            ghost.addEventListener('animationend', (e) => { if (e.target === ghost) remove(); });
+            setTimeout(remove, 400);  // in case the animation never runs (a background tab)
+            document.body.appendChild(ghost);
+        },
     };
 
     // Theme toggle: sync ARIA + persist user choice; follow OS only until user picks.
@@ -1513,6 +1536,7 @@
             setTimeout(() => { input.focus(); input.select(); }, 50);
 
             const cleanup = () => {
+                motion.ghostOut(overlay);
                 overlay.classList.add('hidden');
                 confirmBtn.removeEventListener('click', onConfirm);
                 cancelBtn.removeEventListener('click', onCancel);
@@ -1560,6 +1584,7 @@
             setTimeout(() => { if (input) { inputEl.focus(); inputEl.select(); } else confirmBtn.focus(); }, 50);
 
             const cleanup = () => {
+                motion.ghostOut(overlay);
                 overlay.classList.add('hidden');
                 confirmBtn.removeEventListener('click', onConfirm);
                 cancelBtn.removeEventListener('click', onCancel);
