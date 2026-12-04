@@ -549,6 +549,19 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     write(st, t);
   }
 
+  // What was last written to each element. A frame writes only what changed: writing a value again is not
+  // free (the same view box makes the browser lay out, repaint and redraw the whole drawing, every frame).
+  const wrote = new WeakMap();
+  function changed(el, key, v) {
+    let m = wrote.get(el);
+    if (!m) wrote.set(el, (m = {}));
+    if (m[key] === v) return false;
+    m[key] = v;
+    return true;
+  }
+  const attr = (el, name, v) => { if (changed(el, "@" + name, v)) { if (v === null) el.removeAttribute(name); else el.setAttribute(name, v); } };
+  const css = (el, prop, v) => { if (changed(el, prop, v)) el.style[prop] = v; };
+
   function write(st, t) {
     const c = P.cur;
     const text = 1 - c.cam.z;  // bubbles fade out while the camera is in close
@@ -557,48 +570,48 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       if (el.g) {
         if (el.person) drawPerson(el, c.items[i], x);
         const tf = transformOf(x, el);
-        if (tf) el.g.setAttribute("transform", tf); else el.g.removeAttribute("transform");
-        el.g.style.opacity = x.hidden ? "0" : x.op < 1 ? String(r2(x.op)) : "";
-        if (el.ghostG) { if (tf) el.ghostG.setAttribute("transform", tf); else el.ghostG.removeAttribute("transform"); }
+        attr(el.g, "transform", tf || null);
+        css(el.g, "opacity", x.hidden ? "0" : x.op < 1 ? String(r2(x.op)) : "");
+        if (el.ghostG) attr(el.ghostG, "transform", tf || null);
         if (el.path) {
           if (x.draw !== null && x.draw < 1 && el.len) {
-            el.path.style.strokeDasharray = String(el.len);
-            el.path.style.strokeDashoffset = String(r2(el.len * (1 - x.draw)));
-            if (el.head) el.head.style.opacity = String(r2(clamp01((x.draw - 0.8) / 0.2)));
+            css(el.path, "strokeDasharray", String(el.len));
+            css(el.path, "strokeDashoffset", String(r2(el.len * (1 - x.draw))));
+            if (el.head) css(el.head, "opacity", String(r2(clamp01((x.draw - 0.8) / 0.2))));
           } else {
-            el.path.style.strokeDasharray = ""; el.path.style.strokeDashoffset = "";
-            if (el.head) el.head.style.opacity = "";
+            css(el.path, "strokeDasharray", ""); css(el.path, "strokeDashoffset", "");
+            if (el.head) css(el.head, "opacity", "");
           }
         }
         if (el.ring) {
           // the shockwave: grows out from the answer and fades
           const k = x.flash;
-          if (k === null || x.hidden) el.ring.style.opacity = "0";
+          if (k === null || x.hidden) css(el.ring, "opacity", "0");
           else {
-            el.ring.setAttribute("r", r2(el.ringR * (0.7 + 1.3 * k)));
-            el.ring.setAttribute("stroke-width", r2(14 * (1 - k) + 3));
-            el.ring.style.opacity = String(r2(1 - k));
+            attr(el.ring, "r", r2(el.ringR * (0.7 + 1.3 * k)));
+            attr(el.ring, "stroke-width", r2(14 * (1 - k) + 3));
+            css(el.ring, "opacity", String(r2(1 - k)));
           }
         }
       }
       if (el.bub) {
         const o = x.hidden ? 0 : x.op * text;
-        el.bub.style.opacity = o < 1 ? String(r2(o)) : "";
-        el.bub.style.transform = x.s !== 1 ? `scale(${r2(x.s)})` : "";
+        css(el.bub, "opacity", o < 1 ? String(r2(o)) : "");
+        css(el.bub, "transform", x.s !== 1 ? `scale(${r2(x.s)})` : "");
         const tail = c.tails && c.tails.querySelector(`g[data-for="${i}"]`);
-        if (tail) tail.style.opacity = o < 1 ? String(r2(o)) : "";
+        if (tail) css(tail, "opacity", o < 1 ? String(r2(o)) : "");
       }
     }
     // the panel shakes as an answer lands
-    if (c.stage) c.stage.style.transform = Math.abs(c.shake.x) + Math.abs(c.shake.y) > 0.05 ? `translate(${r2(c.shake.x)}px, ${r2(c.shake.y)}px)` : "";
+    if (c.stage) css(c.stage, "transform", Math.abs(c.shake.x) + Math.abs(c.shake.y) > 0.05 ? `translate(${r2(c.shake.x)}px, ${r2(c.shake.y)}px)` : "");
     // the camera: the scene's view box, from the whole panel toward the target's box
     const [X, Y, W, H] = c.vb;
     if (c.cam.z > 0 && c.cam.box) {
       const b = c.cam.box, zw = W / c.cam.zoom, zh = H / c.cam.zoom;
       const tx = Math.min(Math.max(b[0] + b[2] / 2 - zw / 2, X), X + W - zw), ty = Math.min(Math.max(b[1] + b[3] / 2 - zh / 2, Y), Y + H - zh);
       const z = c.cam.z, lerp = (a, b2) => r2(a + (b2 - a) * z);
-      c.scene.setAttribute("viewBox", `${lerp(X, tx)} ${lerp(Y, ty)} ${lerp(W, zw)} ${lerp(H, zh)}`);
-    } else c.scene.setAttribute("viewBox", c.vb.join(" "));
+      attr(c.scene, "viewBox", `${lerp(X, tx)} ${lerp(Y, ty)} ${lerp(W, zw)} ${lerp(H, zh)}`);
+    } else attr(c.scene, "viewBox", c.vb.join(" "));
     // the frame: from the left edge, gliding to each look in turn
     if (c.frame) {
       const f = c.frame, W = +c.stage.dataset.w || c.vb[2], scale = c.stage.offsetWidth / W;
@@ -610,9 +623,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       f.scrollLeft = Math.min(Math.max(x * scale - f.clientWidth / 2, 0), f.scrollWidth - f.clientWidth);
     }
     // the caption first; the court's words and the note once the stage has played
-    if (c.cap) c.cap.style.opacity = t < FADE ? String(r2(ease(t / FADE))) : "";
+    if (c.cap) css(c.cap, "opacity", t < FADE ? String(r2(ease(t / FADE))) : "");
     const after = t < c.stageEnd ? 0 : clamp01((t - c.stageEnd) / FADE);
-    for (const x of c.extras) x.style.opacity = after < 1 ? String(r2(ease(after))) : "";
+    for (const x of c.extras) css(x, "opacity", after < 1 ? String(r2(ease(after))) : "");
   }
 
   function transformOf(x, el) {
@@ -650,7 +663,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         el.g.insertAdjacentElement("afterend", el.ghostG);
       }
       if (gkey !== el.gkey) { el.gkey = gkey; el.ghostG.innerHTML = CC.itemSVG(P.data, item, ghost) || ""; }
-      el.ghostG.style.opacity = String(r2(x.hidden ? 0 : x.gop * x.op));
+      css(el.ghostG, "opacity", String(r2(x.hidden ? 0 : x.gop * x.op)));
     } else if (el.ghostG) { el.ghostG.remove(); el.ghostG = null; el.gkey = null; }
   }
 
