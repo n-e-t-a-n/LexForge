@@ -49,8 +49,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-label", "Playing " + title);
-    el.innerHTML = '<div class="pl-top"><button type="button" class="pl-close">✕ Close</button><span class="pl-count"></span>' +
-      '<button type="button" class="pl-full" hidden>⛶ Full screen</button></div>' +
+    // Close and Full screen: an icon and a word (phones show only the icon; the name stays for screen readers)
+    el.innerHTML = '<div class="pl-top"><button type="button" class="pl-close" aria-label="Close" title="Close"><span class="ico" aria-hidden="true">✕</span><span class="lbl">Close</span></button>' +
+      '<span class="pl-count"></span>' +
+      '<button type="button" class="pl-full" aria-label="Full screen" title="Full screen" hidden>' +
+      '<svg class="ico ico-in" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>' +
+      '<svg class="ico ico-out" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' +
+      '<span class="lbl">Full screen</span></button></div>' +
       '<div class="pl-page"></div>' +
       '<div class="pl-bottom"><button type="button" class="pl-back">‹ Back</button><button type="button" class="pl-next">Next ›</button></div>' +
       '<div class="sr-only pl-say" aria-live="polite"></div>';
@@ -266,7 +271,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
   function syncFull() {
     const b = P && P.el.querySelector(".pl-full");
-    if (b) b.textContent = fsEl() ? "✕ Exit full screen" : "⛶ Full screen";
+    if (!b) return;
+    const on = !!fsEl(), name = on ? "Exit full screen" : "Full screen";
+    b.classList.toggle("on", on);
+    b.setAttribute("aria-label", name);
+    b.title = name;
+    b.querySelector(".lbl").textContent = name;
   }
 
   function onPop() { if (P && location.hash !== "#play") teardown(); }
