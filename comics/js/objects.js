@@ -341,17 +341,40 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       case "triangle": g = r(x, y, w, h / 2, c.field) + r(x, y + h / 2, w, h / 2, c.third) + poly([[x, y], [x + w * 0.42, y + h / 2], [x, y + h]], c.second, flat) +
         circle(x + w * 0.13, y + h / 2, 4.5, c.emblem, flat); break;
       case "star": g = r(x, y, w, h, c.field) + star(x + 13, y + 11, 8, c.emblem); break;
+      case "stripes": {
+        // seven stripes (field, second, field...), and a canton in the third colour over the first four, by the
+        // pole, with six stars in the emblem colour
+        const sh = h / 7, cw = w * 0.42, ch = sh * 4;
+        g = "";
+        for (let k = 0; k < 7; k++) g += r(x, y + k * sh, w, sh, k % 2 ? c.second : c.field);
+        g += r(x, y, cw, ch, c.third);
+        for (let row = 0; row < 2; row++) for (let col = 0; col < 3; col++) g += star(x + (cw * (col + 0.5)) / 3, y + (ch * (row + 0.5)) / 2 + 0.4, 3.4, c.emblem);
+        break;
+      }
+      case "union": {
+        // a band from corner to corner, cut off square at the cloth's edges (t: half its width)
+        const L = Math.hypot(w, h);
+        const band = (t, col, mirror) => {
+          const a = (t * L) / h, b = (t * L) / w;
+          const pts = [[0, 0], [a, 0], [w, h - b], [w, h], [w - a, h], [0, b]];
+          return poly(pts.map(([px, py]) => [x + (mirror ? w - px : px), y + py]), col, flat);
+        };
+        g = r(x, y, w, h, c.field) + band(4.4, c.second, false) + band(4.4, c.second, true) + band(1.6, c.third, false) + band(1.6, c.third, true) +
+          r(x + w / 2 - 6.5, y, 13, h, c.second) + r(x, y + h / 2 - 6.5, w, 13, c.second) +
+          r(x + w / 2 - 3.5, y, 7, h, c.third) + r(x, y + h / 2 - 3.5, w, 7, c.third);
+        break;
+      }
       default: g = r(x, y, w, h, c.field);
     }
     return g + rect(x, y, w, h, "none", { sw: 2 });
   }
   CC.register("flag", {
-    category: "objects", label: "Flag on a pole (8 designs, any colours)", size: [96, 110], anchor: [30, 110],
+    category: "objects", label: "Flag on a pole (10 designs, any colours)", size: [96, 110], anchor: [30, 110],
     points: { top: [0, -108], cloth: [33, -80], base: [0, 0] },
-    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star"], mound: [false, true] },
+    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union"], mound: [false, true] },
     defaults: { design: "tricolor-h", mound: false },
     colors: { field: "#2e6db4", second: "#ffffff", third: "#c62828", emblem: "#f5c518", pole: "#9aa0a8" },
-    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116). mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
+    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
     draw: (o, c) => (o.mound ? ellipse(0, -9, 28, 9, "#a7895c", { sw: 2 }) + path("M-16,-12 q6,-4 12,0 M4,-8 q6,-4 12,0", { stroke: "#7d6440", sw: 1.6 }) : "") +
       rect(-2.5, -106, 5, o.mound ? 100 : 106, c.pole, { rx: 2, sw: 1.6 }) + circle(0, -106, 3.5, "#d4a017", { sw: 1.2 }) + flagCloth(o.design, c),
   });
