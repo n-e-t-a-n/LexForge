@@ -144,7 +144,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     // its stamp or burst, as in the reading view
     const frameEl = box.querySelector(".stage-scroll");
     if (frameEl && frameScrolled !== null) { frameEl._placed = true; frameEl.scrollLeft = frameScrolled; }
-    if (CC.edgeFades) CC.edgeFades(box);
+    if (CC.edgeFades) {
+      // the row of arrows under a wide panel takes a little height: when it first appears, fit the page again
+      const row = () => !!box.querySelector(".swipe-row:not([hidden])");
+      const had = row();
+      CC.edgeFades(box);
+      if (!had && row()) { layout(); CC.edgeFades(box); }
+    }
     box.scrollTop = scrolled;
     const newText = box.querySelector(".pl-side-text");
     if (newText && textScrolled) newText.scrollTop = textScrolled;

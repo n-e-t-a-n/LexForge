@@ -14,9 +14,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   CC.PERSON_LOCKED = PERSON_LOCKED;
   CC.PANEL_FREE = PANEL_FREE;
 
+  const curly = CC.curly;
+  // text for the page: curly quote marks, then escaped
+  const tx = (s) => esc(curly(s));
+
   // **bold**, *italic*, line breaks; everything else escaped
   function md(s) {
-    return esc(s || "")
+    return tx(s || "")
       .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
       .replace(/(^|[^*])\*(?!\*)(.+?)\*(?!\*)/g, "$1<i>$2</i>")
       .replace(/\n/g, "<br>");
@@ -30,7 +34,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   // escapes everything first (an uploaded file can never put HTML in the page).
   CC.renderMarkdown = function (text, depth = 0) {
     const lines = String(text || "").replace(/\r\n?/g, "\n").split("\n");
-    const inline = (s) => esc(s)
+    const inline = (s) => tx(s)
       // link text may not hold a bracket, so each "[" is tried once (no quadratic scan)
       .replace(/\[([^\[\]\n]+)\]\((?:[^()\n]|\([^()\n]*\))*\)/g, "$1")
       .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
@@ -57,7 +61,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       if (/^\s*\|/.test(line)) { flushPara(); flushList(); table.push(line); continue; }
       flushTable();
       if (!line.trim()) { flushPara(); flushList(); continue; }
-      if ((m = /^(#{1,6})\s+(.*)$/.exec(line))) { flush(); html += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; continue; }
+      // the digest sits under the page's title (h1) and "The full digest" (h2), so its own headings start at h3
+      if ((m = /^(#{1,6})\s+(.*)$/.exec(line))) { const lv = Math.min(6, m[1].length + 2); flush(); html += `<h${lv}>${inline(m[2])}</h${lv}>`; continue; }
       if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(line)) { flush(); html += "<hr>"; continue; }
       if ((m = /^\s*[-*+]\s+(.*)$/.exec(line))) { flushPara(); if (!list || list.type !== "ul") { flushList(); list = { type: "ul", items: [] }; } list.items.push(m[1]); continue; }
       if ((m = /^\s*\d+[.)]\s+(.*)$/.exec(line))) { flushPara(); if (!list || list.type !== "ol") { flushList(); list = { type: "ol", items: [] }; } list.items.push(m[1]); continue; }
@@ -256,18 +261,19 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       }
     });
     errors.push(...panelErrors);
-    const date = panel.date ? `<span class="date">${esc(panel.date)}</span>` : "";
+    const date = panel.date ? `<span class="date">${tx(panel.date)}</span>` : "";
     const cap = panel.caption || panel.date ? `<figcaption class="cap">${date}${md(panel.caption)}</figcaption>` : "";
     const errBox = panelErrors.length ? `<div class="panel-error">${panelErrors.map((e) => `item ${e.item + 1}: ${esc(e.msg)}`).join("<br>")}</div>` : "";
-    const quote = panel.quote ? `<blockquote class="court"><span class="lbl">${esc(panel.quote_label || "In the Court's words")}</span>“${esc(panel.quote)}”</blockquote>` : "";
+    const quote = panel.quote ? `<blockquote class="court"><span class="lbl">${tx(panel.quote_label || "In the Court's words")}</span>“${tx(panel.quote)}”</blockquote>` : "";
     const note = panel.note ? `<div class="note">${md(panel.note)}</div>` : "";
     const wide = panel.width === "full";
     // the widest bubble or card (plus a margin), so a narrow screen never draws one wider than itself
     const fit = wide ? Math.max(0, ...items.filter((it) => isObj(it) && (it.kind === "bubble" || it.kind === "card")).map((it) => cn(it.w, 120, 1, 800))) : 0;
-    // the punchline (stamps and bursts): a narrow screen opens the frame on it
-    const focus = wide ? items.filter((it) => it.kind === "stamp" || it.kind === "burst").map((it) => r2(at(it.x))) : [];
+    // a narrow screen opens every frame at its left edge, where the caption starts; only the comic's last
+    // panel opens on its punchline (stamps and bursts)
+    const focus = wide && pn === ctx.last ? items.filter((it) => it.kind === "stamp" || it.kind === "burst").map((it) => r2(at(it.x))) : [];
     // a wide panel's stage sits in a frame: on a narrow screen it is drawn at a square panel's scale and
-    // swiped sideways (CSS), and the frame fades the side that has more (edgeFades)
+    // swiped sideways (CSS), with a row of arrows under it (edgeFades)
     return `<figure class="panel ${wide ? "full" : "half"}" id="p${pn}" data-role="${["cast", "story", "issue", "ending"].includes(panel.role) ? panel.role : "story"}">` +
       `<span class="pnum">${pn}</span>${cap}${errBox}` +
       (wide ? `<div class="stage-scroll"${fit ? ` style="--fit:${fit + 20}"` : ""}${focus.length ? ` data-focus="${focus.join(",")}"` : ""}>` : "") +
@@ -297,6 +303,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const c = objOr(data.case);
     const ctx = { cast: castMap(data), budget: { left: CC.LIMITS.bytes, told: false } };
     const panelList = Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : [];
+    ctx.last = panelList.length;
     const panels = panelList.map((p, i) => panelHTML(ctx, p, i + 1, errors)).join("");
     // Play mode's button stays hidden until play.js is there to answer it (CC.renderComic shows it)
     // Play gets a big button of its own, between the short version and the tabs
@@ -313,8 +320,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const tab = (key, label) => `<a href="#${key}" data-tab="${key}"${key === "comic" ? ' class="on" aria-current="true"' : ""}>${label}</a>`;
     const src = CC.sourceUrl(data);
     const source = src ? `<div class="source"><a href="${esc(src)}" target="_blank" rel="noopener noreferrer">Full text on ${esc(CC.siteName(src))}</a></div>` : "";
-    const html = `<header class="cover" id="top"><h1>${esc(c.short_title || "")}</h1>` +
-      `<div class="cite">${esc([c.full_title, c.cite].filter(Boolean).join(" · ")).replace(/[^\s&;]+-[^\s&;]+/g, '<span class="nw">$&</span>').replace(/ · /g, "&nbsp;· ")}</div>${source}` +
+    const html = `<header class="cover" id="top"><h1>${tx(c.short_title || "")}</h1>` +
+      `<div class="cite">${tx([c.full_title, c.cite].filter(Boolean).join(" · ")).replace(/[^\s&;]+-[^\s&;]+/g, '<span class="nw">$&</span>').replace(/ · /g, "&nbsp;· ")}</div>${source}` +
       (c.short_version ? `<div class="short"><b>The short version:</b> ${md(c.short_version)}</div>` : "") +
       `${play}<nav class="tabs">${tab("comic", "Comic")}${remember ? tab("remember", "Remember this") : ""}${digest ? tab("digest", "Full digest") : ""}</nav>${turnTip}</header>` +
       `<main class="grid" data-section="comic">${panels}</main>${remember}${digest}`;
@@ -399,24 +406,32 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         const left = max > 1 && f.scrollLeft > 1, right = max > 1 && f.scrollLeft < max - 1;
         f.classList.toggle("more-left", left);
         f.classList.toggle("more-right", right);
-        let go = [fig.querySelector(":scope > .swipe-arrow.go-left"), fig.querySelector(":scope > .swipe-arrow.go-right")];
-        if (!go[0] && (left || right)) {
-          fig.insertAdjacentHTML("beforeend", '<button type="button" class="swipe-arrow go-left" aria-label="Show more of the panel to the left" hidden>‹</button>' +
-            '<button type="button" class="swipe-arrow go-right" aria-label="Show more of the panel to the right" hidden>›</button>');
-          go = [fig.querySelector(":scope > .swipe-arrow.go-left"), fig.querySelector(":scope > .swipe-arrow.go-right")];
+        // the row under the drawing: an arrow at each end, and a bar that shows how far along the drawing is
+        let row = fig.querySelector(":scope > .swipe-row");
+        if (!row && max > 1) {
+          f.insertAdjacentHTML("afterend", '<div class="swipe-row"><button type="button" class="swipe-arrow go-left" aria-label="Show more of the panel to the left" hidden>‹</button>' +
+            '<span class="swipe-track" aria-hidden="true"><i></i></span>' +
+            '<button type="button" class="swipe-arrow go-right" aria-label="Show more of the panel to the right" hidden>›</button></div>');
+          row = fig.querySelector(":scope > .swipe-row");
         }
-        if (!go[0]) return;
-        go.forEach((a, k) => {
+        if (!row) return;
+        row.hidden = max <= 1;
+        [row.querySelector(".go-left"), row.querySelector(".go-right")].forEach((a, k) => {
           if (!a._wired) {
             a._wired = true;
             a.addEventListener("click", () => f.scrollBy({ left: (k ? 1 : -1) * f.clientWidth * 0.6, behavior: "smooth" }));
           }
           a.hidden = !(k ? right : left);
-          a.style.top = r2(f.offsetTop + f.offsetHeight / 2) + "px";
         });
+        const bar = row.querySelector(".swipe-track i");
+        if (bar && f.scrollWidth) {
+          bar.style.width = r2((100 * f.clientWidth) / f.scrollWidth) + "%";
+          bar.style.marginLeft = r2((100 * f.scrollLeft) / f.scrollWidth) + "%";
+        }
       };
       if (!f._fades) { f._fades = true; f.addEventListener("scroll", update, { passive: true }); }
-      // the first time it can scroll, a frame opens on its stamps and bursts (both, when they fit; else the first)
+      // the first time it can scroll, the last panel's frame opens on its stamps and bursts (both, when they
+      // fit; else the first); every other frame stays at its left edge
       if (!f._placed && f.scrollWidth > f.clientWidth + 1) {
         f._placed = true;
         const stage = f.querySelector(".stage"), W = +(stage && stage.dataset.w) || 800;

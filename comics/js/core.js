@@ -34,6 +34,24 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   CC.LIMITS = { optMax: 2000, list: 60, text: 300, holdsScale: 10, size: 20, coord: 4000, panels: 40, items: 200, cast: 60, bytes: 4000000, playSteps: 30, playMs: 15000 };
   CC.clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
+  // straight quote marks are drawn curly, so a page never mixes the two (the checker reads them alike).
+  // A mark opens after a space, an opening bracket, a dash or another opening mark; bold's ** is looked past.
+  function curly(s) {
+    s = String(s == null ? "" : s);
+    if (!/["']/.test(s)) return s;
+    let out = "";
+    for (let i = 0; i < s.length; i++) {
+      const ch = s[i];
+      if (ch !== '"' && ch !== "'") { out += ch; continue; }
+      let j = i - 1;
+      while (j >= 0 && s[j] === "*") j--;
+      const opens = j < 0 || /[\s(\[{\u2014\u2013\u201c\u2018]/.test(out[j]);
+      out += ch === '"' ? (opens ? "\u201c" : "\u201d") : (opens ? "\u2018" : "\u2019");
+    }
+    return out;
+  }
+  CC.curly = curly;
+
   // ------------------------------------------------------------ SVG helpers
   const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
 
@@ -58,7 +76,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     // maxw: the room this text has on its drawing; the fit check measures it against that
     const maxw = o.maxw ? ` data-maxw="${r2(o.maxw)}"` : "";
     let out = `<text x="${r2(x)}" y="${r2(y)}" font-family="${font}" font-size="${size}" font-weight="${weight}" fill="${CC.safeColor(o.fill, CC.INK)}" text-anchor="${anchor}"${extra}${maxw}>`;
-    lines.forEach((line, i) => { out += `<tspan x="${r2(x)}" dy="${i === 0 ? 0 : r2(size * lh)}">${esc(line)}</tspan>`; });
+    lines.forEach((line, i) => { out += `<tspan x="${r2(x)}" dy="${i === 0 ? 0 : r2(size * lh)}">${esc(curly(line))}</tspan>`; });
     return out + "</text>";
   }
 

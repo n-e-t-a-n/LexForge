@@ -9,7 +9,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   function header(active, showUploadLinks) {
     const lit = (key) => active === key || (key === "library" && active === "comic");
     const link = (href, label, key) => `<a href="${href}"${lit(key) ? ' class="on"' : ""}>${label}</a>`;
-    return `<header class="app-head"><a class="app-title" href="./">Case Comics</a><nav class="app-nav">` +
+    // the site's name is the page's top heading, except on a comic's page, where the case's name is
+    const title = '<a class="app-title" href="./">Case Comics</a>';
+    return `<header class="app-head">${active === "comic" ? title : `<h1 class="app-h1">${title}</h1>`}<nav class="app-nav">` +
       link("./", "Library", "library") +
       (showUploadLinks ? link("?upload=1", "Upload a comic", "upload") + link("gallery.html", "Drawings", "") + link("INSTRUCTIONS.md", "Instructions for your AI", "") : "") +
       link("../index.html", "LexForge", "") + `<button type="button" class="theme-toggle" id="theme-toggle" aria-label="Switch to dark mode" title="Switch to dark mode"><svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path></svg><svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg></button></nav></header>`;
