@@ -1,4 +1,4 @@
-/* Case Comics online app: library, single comic view and upload page.
+/* Case Comics online app: the library (by subject) and the single comic view.
    The pure helpers at the top also run in Node (tools/comic_id.js and tests). */
 var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   ((typeof window !== "undefined" ? window : globalThis).CC = {});
@@ -147,8 +147,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const rows = (r) => { if (!Array.isArray(r)) throw new Error("The comics library gave an answer this page can't read. Try again later."); return r; };
     return {
       list: async () => rows(await rpc("list_comics")),
+      subjects: async () => rows(await rpc("list_subjects")),
       get: async (id) => rows(await rpc("get_comic", { p_id: id }))[0] || null,
-      upload: (name, data) => rpc("upload_comic", { p_name: name, p_data: data }),
       adminCheck: (secret) => rpc("admin_check", { p_secret: secret }),
       adminRename: (secret, id, name) => rpc("admin_rename_comic", { p_secret: secret, p_id: id, p_name: name }),
       adminDelete: (secret, id) => rpc("admin_delete_comic", { p_secret: secret, p_id: id }),
@@ -159,7 +159,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   // ------------------------------------------------------------ page
   const esc = (s) => CC.svg.esc(s ?? "");
-  let root = null, adminSecret = null, pending = null, rowsById = new Map();
+  let root = null, adminSecret = null, rowsById = new Map();
   const $ = (sel) => root.querySelector(sel);
   const api = () => window.CC_API || (app._api = app._api || CC.makeApi(CC.config.url, CC.config.key));
 
@@ -169,15 +169,11 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return `${base}?id=${encodeURIComponent(id)}`;
   };
 
-  const uploadLinks = () => !!(CC.config && CC.config.uploadLinks);
-  // people may upload their own comics (closed for now: the page still draws and checks a dropped comic)
-  const uploadsOpen = () => !!(CC.config && CC.config.uploads);
-  const CLOSED = "Uploading your own comics is closed for now.";
   const errorBox = (msg, title = "Something went wrong") =>
     `<div class="report app-error"><h2 class="err">${esc(title)}</h2><p class="err">${esc(msg)}</p></div>`;
 
   // the page header lives in loading.js, which draws it before this file has loaded
-  const header = (active) => CC.page.header(active, uploadLinks());
+  const header = (active) => CC.page.header(active);
 
   function wireCopy(scope) {
     scope.querySelectorAll(".copy-btn").forEach((b) => b.addEventListener("click", () => {
@@ -212,61 +208,91 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         try { stored = localStorage.getItem(THEME_KEY); } catch (err) { /* no storage */ }
         if (!stored) app.applyTheme(e.matches ? "dark" : "light");
       });
-      // a file dropped anywhere on the page goes to the upload page (one handler: the drop zones stop propagation)
-      document.addEventListener("dragover", (e) => e.preventDefault());
-      document.addEventListener("drop", (e) => {
-        e.preventDefault();
-        const file = e.dataTransfer && e.dataTransfer.files[0];
-        if (!file) return;
-        readFile(file, (text) => (/\.(md|txt)$/i.test(file.name) && pending ? app.loadDigestText(text) : app.loadComicText(text)));
-      });
     }
     setTimeout(() => app.applyTheme(document.documentElement.dataset.theme || "light"), 0);
     if (p.get("id")) return showComic(p.get("id"));
-    if (p.has("upload")) return showUpload();
-    return showLibrary();
+    // the site only opens what is in its library: the old upload address lands there
+    if (p.has("upload") && window.history && history.replaceState) history.replaceState(null, "", location.pathname);
+    return showLibrary(p.get("subject"));
   };
 
-  function readFile(file, then) {
-    const fr = new FileReader();
-    fr.onload = () => then(String(fr.result));
-    fr.readAsText(file, "utf-8");
-  }
-
   // ------------------------------------------------------------ library
-  async function showLibrary() {
+  // The library is grouped by subject. The front page lists the subjects that hold comics; a subject opens
+  // to one list (its own comics by number, then the ones whose ruling also belongs to it); search looks
+  // across every comic. A comic's `subjects` maps each subject it sits under to its place in that list.
+  const NOT_FILED = { id: "none", name: "Not yet filed", description: "Comics that have not been placed under a subject yet." };
+  let libSubjects = [], openSubject = null;
+  const subjectIds = (r) => Object.keys((r && r.subjects) || {});
+  const subjectOf = (id) => (id === "none" ? NOT_FILED : libSubjects.find((s) => s.id === id) || null);
+  const subjectNames = (r) => subjectIds(r).map(subjectOf).filter(Boolean).map((s) => s.name).sort((a, b) => a.localeCompare(b));
+  const comicsOf = (rows, id) => (id === "none" ? rows.filter((r) => !subjectIds(r).length)
+    : rows.filter((r) => subjectIds(r).includes(id)).sort((a, b) => a.subjects[id] - b.subjects[id]));
+  const plural = (n, one, many) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
+
+  async function showLibrary(subjectId) {
     root.innerHTML = header("library") + `<div id="lib-body">${CC.page.libraryShapes()}</div>`;
-    let rows;
-    try { rows = await api().list(); } catch (e) { $("#lib-body").innerHTML = errorBox(e.message, "Can't load the library"); return; }
-    renderLibrary(Array.isArray(rows) ? rows : []);
+    let rows, subjects = [];
+    // a library that has no subjects yet (or can't list them) still shows every comic in one list
+    const listSubjects = () => (api().subjects ? api().subjects() : Promise.resolve([])).catch(() => []);
+    try { [rows, subjects] = await Promise.all([api().list(), listSubjects()]); }
+    catch (e) { $("#lib-body").innerHTML = errorBox(e.message, "Can't load the library"); return; }
+    renderLibrary(Array.isArray(rows) ? rows : [], Array.isArray(subjects) ? subjects : [], subjectId);
   }
 
-  // the card sits under its subject's heading, so drop "Subject: " and the case number from the title
+  // the comic's short title; before the library sent one, it was cut out of "Subject: NN Title"
   const cardTitle = (r) => {
+    if (typeof r.title === "string" && r.title.trim()) return r.title.trim();
     let t = String(r.name || "");
     if (r.subject && t.startsWith(r.subject + ": ")) t = t.slice(r.subject.length + 2);
     if (r.case_no && t.startsWith(String(r.case_no) + " ")) t = t.slice(String(r.case_no).length + 1);
     return t || r.name;
   };
-  const cardHTML = (r) => `<div class="lib-card" data-id="${esc(r.id)}" data-text="${esc(app.searchIndex(r))}">` +
+  // withSubjects: the card also names the comic's subjects (search across the whole library)
+  const cardHTML = (r, withSubjects) => `<div class="lib-card" data-id="${esc(r.id)}" data-text="${esc(app.searchIndex(r) + (withSubjects ? " " + subjectNames(r).join(" ") : ""))}">` +
     `<a href="?id=${encodeURIComponent(r.id)}"><div class="t" data-name="${esc(r.name)}" title="${esc(cardTitle(r))}">${esc(cardTitle(r))}</div>` +
-    `<div class="gr">${esc(app.caseNumber(r.cite))}</div></a><div class="card-admin"></div></div>`;
+    `<div class="gr">${esc(app.caseNumber(r.cite))}</div>${withSubjects && subjectIds(r).length ? `<div class="sub">${esc(subjectNames(r).join(", "))}</div>` : ""}</a><div class="card-admin"></div></div>`;
 
-  function renderLibrary(rows) {
+  const subjectCardHTML = (s, n) => `<div class="subj-card"><h2 class="subj-name"><a class="subj-link" href="?subject=${encodeURIComponent(s.id)}">${esc(s.name)}</a></h2>` +
+    (s.description ? `<p class="subj-desc">${esc(s.description)}</p>` : "") +
+    `<div class="subj-meta"><span class="subj-count">${plural(n, "comic", "comics")}</span>` +
+    (s.set_count ? ` &middot; <a class="subj-sets" href="../?subject=${encodeURIComponent(s.id)}">${plural(s.set_count, "Q&amp;A set", "Q&amp;A sets")}</a>` : "") + "</div></div>";
+
+  function renderLibrary(rows, subjects, subjectId) {
     const body = $("#lib-body");
     rowsById = new Map(rows.map((r) => [String(r.id), r]));
     if (!rows.length) {
-      body.innerHTML = `<div class="report">No comics yet.${uploadLinks() ? ' <a href="?upload=1">Upload the first one</a>.' : ""}</div>`;
+      body.innerHTML = '<div class="report">No comics yet.</div>';
       return;
     }
-    body.innerHTML = '<div class="lib-tools"><input id="lib-search" type="search" placeholder="Search by name or G.R. no.">' +
-      '<button id="manage-btn" type="button" class="btn">Manage</button></div><div id="admin-bar"></div>' +
-      `<div class="cards">${app.groupRows(rows).flatMap((g) => g.items).map(cardHTML).join("")}</div>` +
-      '<div id="lib-none" class="report" style="display:none">No case matches that search.</div>';
+    libSubjects = subjects.filter((s) => s && typeof s.id === "string").sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    const grouped = libSubjects.length > 0;
+    openSubject = grouped && subjectId && subjectOf(subjectId) && comicsOf(rows, subjectId).length ? subjectOf(subjectId) : null;
+    // a subject that is unknown or holds nothing goes to the front page
+    if (subjectId && !openSubject && window.history && history.replaceState) history.replaceState(null, "", location.pathname);
+    const tools = `<div class="lib-tools"><input id="lib-search" type="search" placeholder="${openSubject ? "Search this subject" : "Search by name or G.R. no."}">` +
+      '<button id="manage-btn" type="button" class="btn">Manage</button></div><div id="admin-bar"></div>';
+    const none = '<div id="lib-none" class="report" style="display:none">No case matches that search.</div>';
+    if (openSubject) {
+      const s = openSubject;
+      document.title = `${s.name} \u00b7 Case Comics`;
+      body.innerHTML = `<div class="subj-head"><a class="subj-back" href="./">&larr; All subjects</a><h2 class="subj-title">${esc(s.name)}</h2>` +
+        (s.description ? `<p class="subj-desc">${esc(s.description)}</p>` : "") +
+        (s.set_count ? `<a class="subj-sets" href="../?subject=${encodeURIComponent(s.id)}">${plural(s.set_count, "Q&amp;A set", "Q&amp;A sets")} for this subject &rarr;</a>` : "") + "</div>" +
+        tools + `<div class="cards">${comicsOf(rows, s.id).map((r) => cardHTML(r)).join("")}</div>` + none;
+    } else if (grouped) {
+      // the front page: the subjects; every comic's card waits out of sight for a search
+      const shown = libSubjects.map((s) => [s, comicsOf(rows, s.id).length]).filter(([, n]) => n > 0);
+      const loose = comicsOf(rows, "none").length;
+      if (loose) shown.push([NOT_FILED, loose]);
+      body.innerHTML = tools + `<div class="subjects">${shown.map(([s, n]) => subjectCardHTML(s, n)).join("")}</div>` +
+        `<div class="cards" hidden>${app.groupRows(rows).flatMap((g) => g.items).map((r) => cardHTML(r, true)).join("")}</div>` + none;
+    } else {
+      body.innerHTML = tools + `<div class="cards">${app.groupRows(rows).flatMap((g) => g.items).map((r) => cardHTML(r)).join("")}</div>` + none;
+    }
     $("#lib-search").addEventListener("input", (e) => filterLibrary(e.target.value));
     $("#manage-btn").addEventListener("click", showAdminLogin);
     // the cards pop in, in a quick ripple (25ms apart, the 12th and later together)
-    root.querySelectorAll(".lib-card").forEach((c, i) => CC.animateIn(c, "cc-pop", Math.min(i, 11) * 25));
+    root.querySelectorAll(".subjects .subj-card, .cards:not([hidden]) .lib-card").forEach((c, i) => CC.animateIn(c, "cc-pop", Math.min(i, 11) * 25));
     // opening a comic: its card takes the name the comic page's cover shapes carry, so the browser
     // grows one into the other (a plain click only; a new tab or window keeps the page as it is)
     body.querySelector(".cards").addEventListener("click", (e) => {
@@ -287,6 +313,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
 
   function filterLibrary(q) {
+    // on the front page the subjects give way to the comics a search finds, and come back when it is cleared
+    const subjects = $(".subjects"), cards = $(".cards");
+    const searching = !!app.searchMatch && String(q || "").trim() !== "";
+    if (subjects) { subjects.hidden = searching; cards.hidden = !searching; }
     let shown = 0;
     root.querySelectorAll(".lib-card").forEach((c) => {
       const hit = app.searchMatch(q, c.dataset.text);
@@ -297,7 +327,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       shown += hit;
     });
     const none = $("#lib-none");
-    if (none) none.style.display = shown ? "none" : "";
+    if (none) none.style.display = shown || (subjects && !searching) ? "none" : "";
   }
 
   // ------------------------------------------------------------ admin (rename, delete)
@@ -312,7 +342,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         if (!(await api().adminCheck(secret))) { msg.textContent = "Wrong passphrase."; return; }
       } catch (e) { msg.textContent = e.message; return; }
       adminSecret = secret;
-      bar.innerHTML = '<div class="admin-on">Manage mode: rename or delete comics below. Deleting can\'t be undone.</div>';
+      bar.innerHTML = `<div class="admin-on">Manage mode: ${$(".subjects") ? "open a subject, or search, to rename or delete a comic" : "rename or delete comics below"}. Deleting can't be undone.</div>`;
       root.querySelectorAll(".lib-card").forEach(addAdminButtons);
     });
   }
@@ -387,120 +417,6 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     end.querySelector('[data-end="top"]').addEventListener("click", (e) => { e.preventDefault(); window.scrollTo(0, 0); });
   }
 
-  // ------------------------------------------------------------ upload
-  function showUpload() {
-    pending = null;
-    root.innerHTML = header("upload") +
-      (uploadsOpen()
-        ? '<div class="report upload-intro"><h2>Upload a comic</h2><p>Make a comic JSON with your AI using the <a href="INSTRUCTIONS.md">instructions for your AI</a>, then drop it below. ' +
-          'The page draws it and checks it. If the check finds errors, paste the report back to your AI, then drop the fixed file. A comic with errors can\'t be uploaded.</p></div>'
-        : `<div class="report upload-intro"><h2>Check a comic</h2><p>${CLOSED} You can still drop a comic JSON here to see it drawn and checked.</p></div>`) +
-      '<div class="drop" id="comic-zone"><h3>Drop your comic JSON here</h3><label class="btn">Choose a file<input type="file" id="comic-file" accept=".json,application/json"></label></div>' +
-      '<div class="drop" id="digest-zone" style="display:none"><h3>This comic has no digest yet</h3><p>Drop the digest file (.md) the comic was made from, or paste its text below.</p>' +
-      '<label class="btn">Choose a file<input type="file" id="digest-file" accept=".md,.txt,text/markdown,text/plain"></label>' +
-      '<textarea id="digest-paste" rows="6" placeholder="...or paste the digest text here"></textarea><button type="button" id="digest-use" class="btn">Use this digest</button></div>' +
-      '<div id="upload-msg"></div><div id="upload-actions"></div><div id="upload-report"></div><div id="upload-preview"></div>';
-    const zone = (id, onText) => {
-      const z = $(id);
-      ["dragenter", "dragover"].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); e.stopPropagation(); z.classList.add("over"); }));
-      ["dragleave", "drop"].forEach((ev) => z.addEventListener(ev, (e) => { e.preventDefault(); z.classList.remove("over"); }));
-      z.addEventListener("drop", (e) => { e.stopPropagation(); const f = e.dataTransfer.files[0]; if (f) readFile(f, onText); });
-    };
-    zone("#comic-zone", app.loadComicText);
-    zone("#digest-zone", app.loadDigestText);
-    $("#comic-file").addEventListener("change", (e) => { if (e.target.files[0]) readFile(e.target.files[0], app.loadComicText); });
-    $("#digest-file").addEventListener("change", (e) => { if (e.target.files[0]) readFile(e.target.files[0], app.loadDigestText); });
-    $("#digest-use").addEventListener("click", () => { const t = $("#digest-paste").value; if (t.trim()) app.loadDigestText(t); });
-  }
-
-  app.loadComicText = function (text) {
-    if (!root || !root.querySelector("#comic-zone")) showUpload();
-    document.body.classList.remove("has-errors");
-    ["#upload-msg", "#upload-actions", "#upload-report", "#upload-preview"].forEach((s) => { $(s).innerHTML = ""; });
-    $("#digest-zone").style.display = "none";
-    const res = CC.parseCase(text);
-    if (res.error) { $("#upload-msg").innerHTML = errorBox(res.error, "Can't read this file"); return; }
-    const data = res.data;
-    if (!data || typeof data !== "object" || Array.isArray(data)) { $("#upload-msg").innerHTML = errorBox("This JSON is not a case comic.", "Can't read this file"); return; }
-    pending = data;
-    if (typeof pending.digest_text !== "string" || !pending.digest_text.trim()) {
-      $("#digest-zone").style.display = "";
-      $("#upload-msg").innerHTML = '<div class="report"><p>Your comic is loaded. Now add the digest it was made from.</p></div>';
-      return;
-    }
-    preview();
-  };
-
-  app.loadDigestText = function (text) {
-    if (!pending) return;
-    pending.digest_text = String(text);
-    $("#digest-zone").style.display = "none";
-    $("#upload-msg").innerHTML = "";
-    preview();
-  };
-
-  async function preview() {
-    const msg = $("#upload-msg"), actions = $("#upload-actions"), report = $("#upload-report"), prev = $("#upload-preview");
-    let bytes, nul;
-    try { bytes = app.uploadSize(pending); nul = app.findNul(pending); }
-    catch (e) {
-      msg.innerHTML = errorBox("This file is nested too deeply to be a comic. Ask your AI for a plain comic JSON, then drop the fixed file.", "Can't upload this file");
-      return;
-    }
-    if (bytes > app.MAX_BYTES) {
-      msg.innerHTML = errorBox(`This comic is ${Math.round(bytes / 1000)} KB with its digest; the library takes comics up to 900 KB.`, "Too big to upload");
-      return;
-    }
-    if (nul) {
-      msg.innerHTML = errorBox(`There is a hidden NUL character in ${nul}. Ask your AI to remove it, then drop the fixed file.`, "Can't upload this file");
-      return;
-    }
-    actions.innerHTML = uploadsOpen()
-      ? `<div class="upload-form"><label>Name in the library <input id="upload-name" maxlength="100" value="${esc(app.comicName(pending))}"></label>` +
-        '<button type="button" id="upload-btn" class="btn" disabled>Upload</button><span class="upload-note">Checking...</span></div>'
-      : '<div class="upload-form"><span class="upload-note">Checking...</span></div>';
-    let res;
-    try {
-      const out = await CC.renderComic(pending, prev);
-      res = CC.runChecks(pending, prev, out, report);
-    } catch (e) {
-      actions.innerHTML = "";
-      msg.innerHTML = errorBox(e.message, "This JSON is not a case comic the page can draw");
-      return;
-    }
-    const btn = $("#upload-btn"), note = actions.querySelector(".upload-note");
-    if (!uploadsOpen()) {
-      const found = res.errors.length ? `${res.errors.length} error(s) in the report.`
-        : res.warnings.length ? `${res.warnings.length} warning(s) in the report.` : "All checks passed.";
-      note.textContent = `${found} ${CLOSED}`;
-      return;
-    }
-    if (res.errors.length) {
-      note.textContent = `Fix the ${res.errors.length} error(s) in the report first: paste the report to your AI, then drop the fixed file here.`;
-    } else {
-      btn.disabled = false;
-      note.textContent = res.warnings.length ? `${res.warnings.length} warning(s) in the report. You can still upload.` : "All checks passed.";
-      btn.addEventListener("click", () => upload(btn, note));
-    }
-  }
-
-  async function upload(btn, note) {
-    btn.disabled = true;
-    note.textContent = "Uploading...";
-    const name = ($("#upload-name").value || "").trim().slice(0, MAX_NAME) || app.comicName(pending);
-    $("#upload-msg").innerHTML = "";
-    try {
-      const { id, existed } = app.readUploadAnswer(await api().upload(name, app.prepareForUpload(pending)));
-      const link = app.shareLink(id);
-      $("#upload-actions").innerHTML = `<div class="report ok"><h2>${existed ? "Already in the library" : "Uploaded"}</h2>` +
-        `<p>Share link: <a class="upload-link" href="${esc(link)}">${esc(link)}</a> <button type="button" class="btn copy-btn" data-copy="${esc(link)}">Copy</button></p></div>`;
-      wireCopy($("#upload-actions"));
-    } catch (e) {
-      btn.disabled = false;
-      note.textContent = "Not uploaded.";
-      $("#upload-msg").innerHTML = errorBox(e.message, "Upload failed");
-    }
-  }
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;
