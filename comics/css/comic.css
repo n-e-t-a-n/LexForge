@@ -57,12 +57,15 @@ html.cc-playing{overflow:hidden}
 .cc-player .pl-count{font-weight:700;font-size:16px}
 .cc-player .pl-page{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:14px 16px;touch-action:pan-y pinch-zoom}
 .cc-player .pl-page>figure.panel,.cc-player .pl-page>.pl-remember{margin:auto}
-/* wide panels are too small to read on an upright phone: a hint to turn it */
-.turn-tip,.cc-player .pl-turn{display:none}
+/* an upright phone: the cover tip says to swipe the wide panels, and Play frames them the same way */
+.turn-tip{display:none}
 @media (orientation:portrait) and (max-width:600px){
  header.cover .turn-tip{display:block;margin-top:10px;font-size:15px;font-weight:700;color:var(--muted)}
- .cc-player .pl-page>figure.panel.full{margin-bottom:0}
- .cc-player .pl-turn{display:block;flex:none;margin:10px auto auto;text-align:center;font-size:15px;font-weight:700;color:#e6edf6}
+ /* Play: a wide panel in a frame at reading size; it glides by itself while the page plays (pl-auto), and a
+    finger can move it once the page has finished */
+ .cc-player .stage-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none;container-type:inline-size;touch-action:pan-x pan-y}
+ .cc-player .stage-scroll>.stage{min-width:min(calc(var(--W) * .9px),calc(100cqw * var(--W) / var(--fit,1)))}
+ .cc-player.pl-auto .stage-scroll{overflow-x:hidden}
 }
 .cc-player .pl-page>figure.panel .pnum{display:none}
 /* a phone turned sideways (play.js sets pl-side on a wide, short window): slim bars, and the panel's words in
@@ -104,9 +107,9 @@ html.cc-playing{overflow:hidden}
 main.grid .stage-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;container-type:inline-size}
 /* ...but never so big that the widest bubble or card (--fit, in panel units) is wider than the screen */
 main.grid .stage-scroll>.stage{min-width:min(calc(var(--W) * .9px),calc(100cqw * var(--W) / var(--fit,1)))}
-main.grid .stage-scroll.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
-main.grid .stage-scroll.more-left{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent)}
-main.grid .stage-scroll.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+.stage-scroll.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
+.stage-scroll.more-left{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent)}
+.stage-scroll.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
 .stage svg.scene,.stage svg.tails{display:block;width:100%;height:auto}
 .stage svg.tails{position:absolute;left:0;top:0;height:100%;z-index:3;pointer-events:none}
 .panel-error{margin:8px;padding:8px 10px;background:#ffe3e3;border:2px solid var(--red);color:#7a0d0d;font-weight:700;font-size:14px}
@@ -133,7 +136,7 @@ section.remember h2,section.digest h2.top{font-family:'Bangers','Impact',sans-se
 section.remember ol{margin:0;padding-left:1.4em}
 section.remember li{margin:0 0 9px;font-size:17.5px;line-height:1.45;font-weight:700}
 section.remember li b,section.remember li strong{color:var(--red)}
-section.digest{margin:38px 0 0;background:#fff;color:var(--ink);border:3px solid var(--ink);padding:20px 26px 26px;font-family:Georgia,'Times New Roman',serif;font-size:16.5px;line-height:1.55}
+section.digest{margin:38px 0 0;background:#fff;color:var(--ink);border:3px solid var(--ink);padding:20px 26px 26px;font-family:Georgia,'Times New Roman',serif;font-size:16.5px;line-height:1.55;overflow-wrap:anywhere}
 section.digest h1{font-size:24px;line-height:1.25}
 section.digest h2{font-size:20px;margin-top:1.4em;border-bottom:2px solid #ddd;padding-bottom:3px}
 section.digest h3{font-size:17.5px;margin-top:1.2em}
@@ -156,7 +159,8 @@ section.digest th,section.digest td{border:1px solid #c9c2b0;padding:4px 8px;ver
 
 @media (max-width:820px){.grid{grid-template-columns:1fr}.panel.full{grid-column:auto}section.digest{padding:16px}}
 /* a phone: thinner side margins so the panels run nearly edge to edge; the panel number moves in to stay on screen */
-@media (max-width:600px){.wrap{padding-left:8px;padding-right:8px}.pnum{left:-6px}
+@media (max-width:600px){.wrap{padding-left:6px;padding-right:11px}.pnum{left:-6px}
+ .share-link{display:none}
  header.cover .play-btn,.sk-play{display:block;width:100%}}
 @media print{main.cc-off{display:grid!important}section.cc-off{display:block!important}body{background:#fff}.panel,header.cover,section.remember{box-shadow:none}.panel{page-break-inside:avoid}header.cover nav,.report{display:none}}
 
@@ -227,7 +231,14 @@ html[data-theme="dark"] .theme-toggle .icon-moon,html:not([data-theme="dark"]) .
 .upload-form label{display:flex;gap:8px;align-items:center;font-weight:700;flex:1;min-width:260px}
 #upload-name{flex:1;font:inherit;padding:5px 8px;border:2px solid var(--border);background:var(--surface);color:var(--text)}
 .upload-note{font-size:15px;font-weight:700}
-.share-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:3px solid var(--border);padding:8px 12px;margin-bottom:18px;font-weight:700}
+.share-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--surface);border:3px solid var(--border);box-shadow:4px 4px 0 var(--shadow);padding:8px 12px;margin-bottom:18px;font-weight:700}
+header.cover .cite .nw{white-space:nowrap}
+/* the end card: the comic's last item, with where to go next */
+.the-end{grid-column:1/-1;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);padding:16px 18px;text-align:center}
+.the-end .end-title{font-family:'Bangers','Impact',sans-serif;letter-spacing:.06em;font-size:34px;line-height:1;color:var(--red);margin-bottom:12px}
+.the-end .end-links{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.the-end .end-links a{font-family:'Bangers','Impact',sans-serif;letter-spacing:.05em;font-size:18px;color:#fff;background:var(--navy);padding:5px 14px;border:2px solid var(--ink);text-decoration:none;box-shadow:2px 2px 0 var(--ink)}
+.the-end .end-links a:hover{transform:translate(-1px,-1px);box-shadow:3px 3px 0 var(--ink)}
 .share-link{flex:1;min-width:220px;font:inherit;font-weight:400;padding:4px 8px;border:2px solid var(--border);background:var(--surface);color:var(--text)}
 
 /* Transition motion: a little comic bounce. CC.animateIn adds these classes and takes them off when

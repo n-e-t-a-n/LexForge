@@ -13,6 +13,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const LEAD = 400;   // ms: the caption fades in first, then the stage plays
   const FADE = 300;   // ms: the caption's fade, and the court quote's and note's after the stage
   const SPEED = 1.35;  // pages play quicker than their written times (1.35x)
+  // a wide panel on an upright phone: its frame glides to each bubble, card, stamp or burst, starting AHEAD ms
+  // before it appears and taking GLIDE ms
+  const AHEAD = 300, GLIDE = 500;
   const SVGNS = "http://www.w3.org/2000/svg";
 
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -92,6 +95,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const page = P.pages[i], box = P.el.querySelector(".pl-page");
     const scrolled = same ? box.scrollTop : 0;
     const oldText = same && box.querySelector(".pl-side-text"), textScrolled = oldText ? oldText.scrollTop : 0;
+    const oldFrame = same && box.querySelector(".stage-scroll"), frameScrolled = oldFrame ? oldFrame.scrollLeft : null;
     const dir = same ? 0 : Math.sign(i - P.page);  // a page turn: +1 Next, -1 Back
     P.page = i;
     P.cur = null;
@@ -117,13 +121,6 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         text.appendChild(bottom);
       }
       box.appendChild(fig);
-      // a wide panel is too small to read on an upright phone (CSS shows this only there)
-      if (fig.classList.contains("full")) {
-        const turn = document.createElement("div");
-        turn.className = "pl-turn";
-        turn.textContent = "Turn your phone sideways to read this panel.";
-        box.appendChild(turn);
-      }
     } else {
       const sec = document.createElement("section");
       sec.className = "pl-remember";
@@ -132,10 +129,17 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       box.appendChild(sec);
     }
     const n = P.pages.length;
-    P.el.querySelector(".pl-count").textContent = `Page ${i + 1} of ${n}`;
+    // panels are counted as pages; the last page is named (it is not a panel)
+    const panels = P.pages.filter((p) => p.kind === "panel").length;
+    P.el.querySelector(".pl-count").textContent = page.kind === "panel" ? `Page ${i + 1} of ${panels}` : "Remember this";
     P.el.querySelector(".pl-back").disabled = i === 0;
     P.el.querySelector(".pl-next").disabled = i === n - 1;
     layout();
+    // a wide panel's frame (upright phone): a finished page stays where its play ended; a fresh one opens on
+    // its stamp or burst, as in the reading view
+    const frameEl = box.querySelector(".stage-scroll");
+    if (frameEl && frameScrolled !== null) { frameEl._placed = true; frameEl.scrollLeft = frameScrolled; }
+    if (CC.edgeFades) CC.edgeFades(box);
     box.scrollTop = scrolled;
     const newText = box.querySelector(".pl-side-text");
     if (newText && textScrolled) newText.scrollTop = textScrolled;
@@ -356,6 +360,24 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     });
     // the tails svg is kept; its contents are redrawn on every resize, so each tail is looked up as it is drawn
     P.cur = { tl, steps, total, stageEnd, items, els, scene, vb, stage: fig.querySelector(".stage"), tails: fig.querySelector("svg.tails"), cap: fig.querySelector(".cap"), extras };
+    // a wide panel in a frame (upright phone): the frame follows the words and the answer as they appear
+    const frameEl = fig.querySelector(".stage-scroll");
+    if (frameEl && frameEl.scrollWidth > frameEl.clientWidth + 1) {
+      const looks = [];
+      for (const s of steps) {
+        if (s.target === null) continue;
+        const item = items[s.target], e = els[s.target];
+        if (!item || !e) continue;
+        const said = s.move === "appear" && ["bubble", "card", "stamp", "burst"].includes(item.kind);
+        if (!said && s.move !== "focus") continue;
+        const x = item.kind === "bubble" || item.kind === "card" ? (Number(item.x) || 0) + (Number(item.w) || 120) / 2
+          : e.box ? e.box[0] + e.box[2] / 2 : NaN;
+        if (Number.isFinite(x)) looks.push({ at: s.start - AHEAD, x });
+      }
+      looks.sort((a, b) => a.at - b.at);
+      if (looks.length) { P.cur.frame = frameEl; P.cur.looks = looks; frameEl.scrollLeft = 0; }
+    }
+    P.el.classList.add("pl-auto");
     P.playing = true;
     P.paused = false;
     P.t0 = performance.now();
@@ -378,6 +400,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     P.raf = 0;
     P.playing = false;
     P.paused = false;
+    P.el.classList.remove("pl-auto");
   }
 
   // the finished page: a fresh copy of the panel
@@ -548,6 +571,16 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       const z = c.cam.z, lerp = (a, b2) => r2(a + (b2 - a) * z);
       c.scene.setAttribute("viewBox", `${lerp(X, tx)} ${lerp(Y, ty)} ${lerp(W, zw)} ${lerp(H, zh)}`);
     } else c.scene.setAttribute("viewBox", c.vb.join(" "));
+    // the frame: from the left edge, gliding to each look in turn
+    if (c.frame) {
+      const f = c.frame, W = +c.stage.dataset.w || c.vb[2], scale = c.stage.offsetWidth / W;
+      let x = f.clientWidth / 2 / scale;
+      for (const k of c.looks) {
+        if (t < k.at) break;
+        x += (k.x - x) * ease(clamp01((t - k.at) / GLIDE));
+      }
+      f.scrollLeft = Math.min(Math.max(x * scale - f.clientWidth / 2, 0), f.scrollWidth - f.clientWidth);
+    }
     // the caption first; the court's words and the note once the stage has played
     if (c.cap) c.cap.style.opacity = t < FADE ? String(r2(ease(t / FADE))) : "";
     const after = t < c.stageEnd ? 0 : clamp01((t - c.stageEnd) / FADE);

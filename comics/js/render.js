@@ -264,11 +264,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const wide = panel.width === "full";
     // the widest bubble or card (plus a margin), so a narrow screen never draws one wider than itself
     const fit = wide ? Math.max(0, ...items.filter((it) => isObj(it) && (it.kind === "bubble" || it.kind === "card")).map((it) => cn(it.w, 120, 1, 800))) : 0;
+    // the punchline (stamps and bursts): a narrow screen opens the frame on it
+    const focus = wide ? items.filter((it) => it.kind === "stamp" || it.kind === "burst").map((it) => r2(at(it.x))) : [];
     // a wide panel's stage sits in a frame: on a narrow screen it is drawn at a square panel's scale and
     // swiped sideways (CSS), and the frame fades the side that has more (edgeFades)
     return `<figure class="panel ${wide ? "full" : "half"}" id="p${pn}" data-role="${["cast", "story", "issue", "ending"].includes(panel.role) ? panel.role : "story"}">` +
       `<span class="pnum">${pn}</span>${cap}${errBox}` +
-      (wide ? `<div class="stage-scroll"${fit ? ` style="--fit:${fit + 20}"` : ""}>` : "") +
+      (wide ? `<div class="stage-scroll"${fit ? ` style="--fit:${fit + 20}"` : ""}${focus.length ? ` data-focus="${focus.join(",")}"` : ""}>` : "") +
       `<div class="stage" style="--W:${W}" data-w="${W}" data-h="${H}">` +
       `<svg class="scene" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svgParts.join("")}</svg>` +
       overlays.join("") +
@@ -312,7 +314,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const src = CC.sourceUrl(data);
     const source = src ? `<div class="source"><a href="${esc(src)}" target="_blank" rel="noopener noreferrer">Full text on ${esc(CC.siteName(src))}</a></div>` : "";
     const html = `<header class="cover" id="top"><h1>${esc(c.short_title || "")}</h1>` +
-      `<div class="cite">${esc([c.full_title, c.cite].filter(Boolean).join(" · "))}</div>${source}` +
+      `<div class="cite">${esc([c.full_title, c.cite].filter(Boolean).join(" · ")).replace(/[^\s&;]+-[^\s&;]+/g, '<span class="nw">$&</span>').replace(/ · /g, "&nbsp;· ")}</div>${source}` +
       (c.short_version ? `<div class="short"><b>The short version:</b> ${md(c.short_version)}</div>` : "") +
       `${play}<nav class="tabs">${tab("comic", "Comic")}${remember ? tab("remember", "Remember this") : ""}${digest ? tab("digest", "Full digest") : ""}</nav>${turnTip}</header>` +
       `<main class="grid" data-section="comic">${panels}</main>${remember}${digest}`;
@@ -396,6 +398,18 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         f.classList.toggle("more-right", max > 1 && f.scrollLeft < max - 1);
       };
       if (!f._fades) { f._fades = true; f.addEventListener("scroll", update, { passive: true }); }
+      // the first time it can scroll, a frame opens on its stamps and bursts (both, when they fit; else the first)
+      if (!f._placed && f.scrollWidth > f.clientWidth + 1) {
+        f._placed = true;
+        const stage = f.querySelector(".stage"), W = +(stage && stage.dataset.w) || 800;
+        const xs = String(f.dataset.focus || "").split(",").filter(Boolean).map(Number).filter(Number.isFinite);
+        if (stage && xs.length) {
+          const scale = stage.getBoundingClientRect().width / W, seen = f.clientWidth / scale;
+          const lo = Math.min(...xs), hi = Math.max(...xs);
+          const x = hi - lo <= seen - 80 ? (lo + hi) / 2 : xs[0];
+          f.scrollLeft = Math.max(0, x * scale - f.clientWidth / 2);
+        }
+      }
       update();
     });
   }
@@ -468,7 +482,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
     });
-    if (key === "comic") { fixPills(root); drawTails(root); }
+    if (key === "comic") { fixPills(root); drawTails(root); edgeFades(root); }
     return key;
   };
 

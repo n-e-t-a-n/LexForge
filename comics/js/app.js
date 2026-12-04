@@ -182,7 +182,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   function wireCopy(scope) {
     scope.querySelectorAll(".copy-btn").forEach((b) => b.addEventListener("click", () => {
       const text = b.dataset.copy;
-      const done = () => { b.textContent = "Copied"; setTimeout(() => { b.textContent = "Copy"; }, 1500); };
+      const label = b.dataset.label || (b.dataset.label = b.textContent);
+      const done = () => { b.textContent = "Copied"; setTimeout(() => { b.textContent = label; }, 1500); };
       if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, () => {});
     }));
   }
@@ -258,7 +259,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       body.innerHTML = `<div class="report">No comics yet.${uploadLinks() ? ' <a href="?upload=1">Upload the first one</a>.' : ""}</div>`;
       return;
     }
-    body.innerHTML = '<div class="lib-tools"><input id="lib-search" type="search" placeholder="Search a case by name or number">' +
+    body.innerHTML = '<div class="lib-tools"><input id="lib-search" type="search" placeholder="Search by name or G.R. no.">' +
       '<button id="manage-btn" type="button" class="btn">Manage</button></div><div id="admin-bar"></div>' +
       `<div class="cards">${app.groupRows(rows).flatMap((g) => g.items).map(cardHTML).join("")}</div>` +
       '<div id="lib-none" class="report" style="display:none">No case matches that search.</div>';
@@ -358,15 +359,32 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     let failure = null;
     try {
       const link = app.shareLink(id);
-      body.insertAdjacentHTML("beforeend", `<div id="comic-ready" class="cc-drawing"><div class="share-bar">Share link: <input readonly class="share-link" value="${esc(link)}"> <button type="button" class="btn copy-btn" data-copy="${esc(link)}">Copy</button></div><div id="comic-root"></div></div>`);
+      body.insertAdjacentHTML("beforeend", `<div id="comic-ready" class="cc-drawing"><div class="share-bar">Share link: <input readonly class="share-link" value="${esc(link)}"> <button type="button" class="btn copy-btn" data-copy="${esc(link)}">Copy link</button></div><div id="comic-root"></div></div>`);
       wireCopy(body);
       await CC.renderComic(row.data, $("#comic-root"));
+      const c = row.data && row.data.case;
+      document.title = (c && typeof c.short_title === "string" && c.short_title.trim() ? c.short_title.trim() : String(row.name || "Comic")) + " · Case Comics";
+      addEndCard($("#comic-root"));
     } catch (e) { failure = e; }
     const shapes = body.querySelector(".sk-wrap");
     if (shapes) shapes.remove();
     const ready = $("#comic-ready");
     if (ready) ready.classList.remove("cc-drawing");
     if (failure) body.insertAdjacentHTML("beforeend", errorBox(failure.message, "This comic could not be drawn"));
+  }
+
+  // the comic's last item: where to go next, so it doesn't just stop
+  function addEndCard(root) {
+    const grid = root && root.querySelector("main.grid");
+    if (!grid) return;
+    const remember = root.querySelector('nav.tabs [data-tab="remember"]');
+    grid.insertAdjacentHTML("beforeend", '<div class="the-end"><div class="end-title">The end</div><div class="end-links">' +
+      (remember ? '<a href="#remember" data-end="remember">Remember this</a>' : "") +
+      '<a href="#top" data-end="top">Back to top</a><a href="./">Library</a></div></div>');
+    const end = grid.lastElementChild;
+    const toRemember = end.querySelector('[data-end="remember"]');
+    if (toRemember) toRemember.addEventListener("click", (e) => { e.preventDefault(); remember.click(); window.scrollTo(0, 0); });
+    end.querySelector('[data-end="top"]').addEventListener("click", (e) => { e.preventDefault(); window.scrollTo(0, 0); });
   }
 
   // ------------------------------------------------------------ upload
