@@ -309,7 +309,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     // Play gets a big button of its own, between the short version and the tabs
     const play = panelList.length ? '<button type="button" class="play-btn" data-play hidden>▶ Play the comic</button>' : "";
     // wide panels swipe sideways on an upright phone (CSS shows the tip only there)
-    const turnTip = panelList.some((p) => isObj(p) && p.width === "full") ? '<div class="turn-tip">Tip: swipe the wide panels sideways to read them.</div>' : "";
+    const turnTip = panelList.some((p) => isObj(p) && p.width === "full") ? '<div class="turn-tip">Tip: swipe the wide panels sideways, or tap the arrows under them.</div>' : "";
     const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
     const remember = rememberLines.length
       ? `<section class="remember cc-off" id="remember" data-section="remember"><h2>Remember this</h2><ol>${rememberLines.map((r) => `<li>${md(r)}</li>`).join("")}</ol></section>` : "";
@@ -396,8 +396,21 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     });
   }
 
-  // a wide panel's frame shows a small arrow on the side that has more to see (a tap scrolls that way);
-  // on a computer it never scrolls, so no arrows. The arrows sit on the figure, level with the frame's middle.
+  // where a tap on a frame's arrow goes: one screenful along (dir 1 right, -1 left), and all the way to
+  // the end when less than a quarter of a screenful would be left over. A panel about two screens wide
+  // so goes from one half to the other in one tap.
+  CC.arrowStop = function (at, seen, max, dir) {
+    max = Math.max(0, +max || 0);
+    seen = Math.max(1, +seen || 1);
+    at = Math.min(max, Math.max(0, +at || 0));
+    const to = at + (dir < 0 ? -1 : 1) * seen;
+    if (to > max - seen / 4) return max;
+    if (to < seen / 4) return 0;
+    return to;
+  };
+
+  // a wide panel's frame has a row under it with an arrow at each end that has more to see (a tap shows
+  // the next screenful that way) and a bar for how far along it is; on a computer it never scrolls, so no row.
   function edgeFades(root) {
     root.querySelectorAll(".stage-scroll").forEach((f) => {
       const fig = f.parentNode;
@@ -419,7 +432,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         [row.querySelector(".go-left"), row.querySelector(".go-right")].forEach((a, k) => {
           if (!a._wired) {
             a._wired = true;
-            a.addEventListener("click", () => f.scrollBy({ left: (k ? 1 : -1) * f.clientWidth * 0.6, behavior: "smooth" }));
+            a.addEventListener("click", () => f.scrollTo({ left: CC.arrowStop(f.scrollLeft, f.clientWidth, f.scrollWidth - f.clientWidth, k ? 1 : -1), behavior: "smooth" }));
           }
           a.hidden = !(k ? right : left);
         });

@@ -74,7 +74,7 @@ html.cc-playing{overflow:hidden}
 .cc-player .pl-side-text .pl-bottom button{height:32px}
 .cc-player .pl-page{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;padding:14px 16px;touch-action:pan-y pinch-zoom}
 .cc-player .pl-page>figure.panel,.cc-player .pl-page>.pl-remember{margin:auto}
-/* an upright phone: the cover tip says to swipe the wide panels, and Play frames them the same way */
+/* an upright phone: the cover tip says to swipe the wide panels or tap their arrows, and Play frames them the same way */
 .turn-tip{display:none}
 @media (orientation:portrait) and (max-width:600px){
  header.cover .turn-tip{display:block;margin-top:10px;font-size:15px;font-weight:700;color:var(--muted)}
