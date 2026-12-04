@@ -276,6 +276,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     // turned between upright and sideways: rebuild the page in the other layout (it shows finished)
     if (sideways() !== P.side) { show(P.page, false, true); return; }
     layout();
+    if (CC.edgeFades) CC.edgeFades(P.el);
     if (P.cur && P.playing) frame(P.t);
   }
 

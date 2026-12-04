@@ -102,14 +102,17 @@ html.cc-playing{overflow:hidden}
 .cap .date{display:inline-block;font-family:'Bangers','Impact',sans-serif;font-weight:400;letter-spacing:.05em;color:#fff;background:var(--red);padding:1px 8px;margin-right:8px;transform:rotate(-2deg);font-size:16px}
 .stage{position:relative;container-type:inline-size;overflow:hidden}
 /* a wide panel on a narrow screen: drawn at a square panel's scale (0.9 of its own size, so words come out
-   as big as in square panels) in a frame you swipe sideways; the side with more fades into the panel's
-   white (render.js edgeFades). Only on the comic page: Play keeps its own layout and its swipes turn pages. */
+   as big as in square panels) in a frame you swipe sideways; an arrow marks the side with more
+   (render.js edgeFades). Only on the comic page here; Play frames wide panels in its own phone rule. */
 main.grid .stage-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;container-type:inline-size}
 /* ...but never so big that the widest bubble or card (--fit, in panel units) is wider than the screen */
 main.grid .stage-scroll>.stage{min-width:min(calc(var(--W) * .9px),calc(100cqw * var(--W) / var(--fit,1)))}
-.stage-scroll.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
-.stage-scroll.more-left{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent)}
-.stage-scroll.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
+/* the arrow on the side with more to see (render.js edgeFades sets its height and shows it) */
+.swipe-arrow{position:absolute;z-index:4;transform:translateY(-50%);width:30px;height:40px;padding:0;display:flex;align-items:center;justify-content:center;
+ font:700 26px/1 'Comic Neue','Comic Sans MS',sans-serif;color:#fff;background:var(--navy);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);cursor:pointer;opacity:.92}
+.swipe-arrow.go-left{left:4px}
+.swipe-arrow.go-right{right:6px}
+.swipe-arrow[hidden],.cc-player.pl-auto .swipe-arrow{display:none}
 .stage svg.scene,.stage svg.tails{display:block;width:100%;height:auto}
 .stage svg.tails{position:absolute;left:0;top:0;height:100%;z-index:3;pointer-events:none}
 .panel-error{margin:8px;padding:8px 10px;background:#ffe3e3;border:2px solid var(--red);color:#7a0d0d;font-weight:700;font-size:14px}

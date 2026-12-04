@@ -389,13 +389,31 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     });
   }
 
-  // a wide panel's frame fades the side that has more to see; on a computer it never scrolls, so no fade
+  // a wide panel's frame shows a small arrow on the side that has more to see (a tap scrolls that way);
+  // on a computer it never scrolls, so no arrows. The arrows sit on the figure, level with the frame's middle.
   function edgeFades(root) {
     root.querySelectorAll(".stage-scroll").forEach((f) => {
+      const fig = f.parentNode;
       const update = () => {
         const max = f.scrollWidth - f.clientWidth;
-        f.classList.toggle("more-left", max > 1 && f.scrollLeft > 1);
-        f.classList.toggle("more-right", max > 1 && f.scrollLeft < max - 1);
+        const left = max > 1 && f.scrollLeft > 1, right = max > 1 && f.scrollLeft < max - 1;
+        f.classList.toggle("more-left", left);
+        f.classList.toggle("more-right", right);
+        let go = [fig.querySelector(":scope > .swipe-arrow.go-left"), fig.querySelector(":scope > .swipe-arrow.go-right")];
+        if (!go[0] && (left || right)) {
+          fig.insertAdjacentHTML("beforeend", '<button type="button" class="swipe-arrow go-left" aria-label="Show more of the panel to the left" hidden>‹</button>' +
+            '<button type="button" class="swipe-arrow go-right" aria-label="Show more of the panel to the right" hidden>›</button>');
+          go = [fig.querySelector(":scope > .swipe-arrow.go-left"), fig.querySelector(":scope > .swipe-arrow.go-right")];
+        }
+        if (!go[0]) return;
+        go.forEach((a, k) => {
+          if (!a._wired) {
+            a._wired = true;
+            a.addEventListener("click", () => f.scrollBy({ left: (k ? 1 : -1) * f.clientWidth * 0.6, behavior: "smooth" }));
+          }
+          a.hidden = !(k ? right : left);
+          a.style.top = r2(f.offsetTop + f.offsetHeight / 2) + "px";
+        });
       };
       if (!f._fades) { f._fades = true; f.addEventListener("scroll", update, { passive: true }); }
       // the first time it can scroll, a frame opens on its stamps and bursts (both, when they fit; else the first)
