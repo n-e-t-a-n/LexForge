@@ -1039,21 +1039,6 @@
             align-items: stretch;
         }
         .library-toolbar #librarySearch { flex: 1 1 auto; min-width: 0; }
-        /* Manage is for the admin only, so it sits quietly under the list */
-        .library-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
-        .lib-manage {
-            font-family: inherit;
-            font-size: 0.8rem;
-            font-weight: 600;
-            padding: 6px 12px;
-            border-radius: 8px;
-            border: 1px solid transparent;
-            background: transparent;
-            color: var(--text-muted);
-            cursor: pointer;
-        }
-        .lib-manage:hover { color: var(--primary); text-decoration: underline; }
-        .lib-manage.on { border-color: var(--accent); color: var(--accent-text); }
         .library-card .lib-bottom {
             display: flex;
             align-items: center;
@@ -1061,20 +1046,6 @@
             gap: 12px;
             flex-wrap: wrap;
         }
-        .library-card .lib-admin { display: flex; gap: 8px; }
-        .lib-action {
-            font-family: inherit;
-            font-size: 0.8rem;
-            font-weight: 700;
-            padding: 6px 12px;
-            border-radius: 8px;
-            border: 1px solid var(--scenario-border);
-            background: transparent;
-            color: var(--text-muted);
-            cursor: pointer;
-        }
-        .lib-action:hover { color: var(--primary); border-color: var(--accent); }
-        .lib-action.danger:hover { color: #c0392b; border-color: #c0392b; }
         .btn-primary.danger { background: #c0392b; }
 
         .library-toolbar #librarySearch {
@@ -1136,7 +1107,7 @@
         .library-card .lib-link::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
         .library-card .lib-link:focus-visible { outline: none; }
         .library-card .lib-link:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 2px; }
-        .library-card .lib-copy, .library-card .lib-admin { position: relative; z-index: 1; }
+        .library-card .lib-copy { position: relative; z-index: 1; }
 
         .library-card .lib-copy {
             flex: none;
@@ -1343,9 +1314,6 @@
         </div>
         <div id="typeChips" class="type-chips"></div>
         <div id="libraryList"></div>
-        <div class="library-foot">
-            <button type="button" class="lib-manage" id="manageBtn" title="Rename or delete sets (needs the admin passphrase)">Manage</button>
-        </div>
     </div>
 
     <div id="mainUI" class="hidden">
@@ -1655,86 +1623,9 @@
         });
     }
 
-    // Library management (rename / delete). Needs the admin passphrase stored in the
-    // admin_config table; see the library management section of supabase_setup.sql.
-    // The passphrase is kept in memory only, so it is gone when the page is closed or loaded again.
-    // Earlier versions saved it in this browser; that copy is removed.
-    const ADMIN_KEY = 'lexforge-admin';
-    const manageBtn = document.getElementById('manageBtn');
-    let adminSecret = null;
-    try { localStorage.removeItem(ADMIN_KEY); } catch (e) {}
-
-    function setAdmin(secret) {
-        adminSecret = secret;
-        manageBtn.textContent = secret ? 'Done managing' : 'Manage';
-        manageBtn.classList.toggle('on', !!secret);
-        refreshLibraryList();
-    }
-
-    function refreshLibraryList(how) {
-        renderLibrary(how);
-    }
-
-    function adminError(error) {
-        const msg = error && error.message ? error.message : String(error);
-        if (/passphrase/i.test(msg)) {
-            setAdmin(null);
-            showToast('Wrong admin passphrase. Click Manage to try again.', true);
-        } else if (/could not find the function|does not exist/i.test(msg)) {
-            showToast('Library management is not set up yet. Run the library management section of supabase_setup.sql in Supabase.', true);
-        } else {
-            showToast(msg, true);
-        }
-    }
-
-    manageBtn.addEventListener('click', async () => {
-        if (adminSecret) { setAdmin(null); return; }
-        if (!sb) { showToast("Supabase isn't configured in this build.", true); return; }
-        const secret = await openDialog({
-            title: 'Manage the library',
-            text: 'Enter the admin passphrase to rename or delete study sets. It is kept only until you close or reload this page, or click Done managing.',
-            input: { type: 'password', placeholder: 'Admin passphrase' },
-            confirmText: 'Unlock'
-        });
-        if (!secret) return;
-        const { data, error } = await sb.rpc('admin_check', { p_secret: secret });
-        if (error) return adminError(error);
-        if (!data) return showToast('Wrong admin passphrase.', true);
-        setAdmin(secret);
-        showToast('Manage mode on');
-    });
-
-    async function renameSet(row) {
-        const name = await openDialog({
-            title: 'Rename study set',
-            input: { value: row.name, placeholder: 'Study set name' },
-            confirmText: 'Save name'
-        });
-        if (name === null) return;
-        const trimmed = name.trim();
-        if (!trimmed || trimmed.length > 100) return showToast('Names must be 1 to 100 characters.', true);
-        if (trimmed === row.name) return;
-        const { error } = await sb.rpc('admin_rename_study_set', { p_secret: adminSecret, p_id: row.id, p_name: trimmed });
-        if (error) return adminError(error);
-        row.name = trimmed;
-        refreshLibraryList();
-        showToast('Renamed');
-    }
-
-    async function deleteSet(row) {
-        const ok = await openDialog({
-            title: 'Delete this study set?',
-            text: '"' + row.name + '" will be removed from the library and its share link will stop working. This cannot be undone.',
-            confirmText: 'Delete set',
-            danger: true
-        });
-        if (!ok) return;
-        const { error } = await sb.rpc('admin_delete_study_set', { p_secret: adminSecret, p_id: row.id });
-        if (error) return adminError(error);
-        libraryRows = libraryRows.filter(r => r.id !== row.id);
-        refreshLibraryList();
-        showToast('Deleted');
-    }
+    // The site only reads the library: sets are added, renamed and deleted from the owner's computer.
+    // An earlier version kept the owner's sign-in in this browser's storage; that copy is removed.
+    try { localStorage.removeItem('lexforge-admin'); } catch (e) {}
 
     function showToast(msg, isError) {
         toastEl.textContent = msg;
@@ -1935,17 +1826,8 @@
                         ${row.kind ? `<span class="lib-kind">${escapeHtml(row.kind)}</span>` : ''}<span class="lib-count">${escapeHtml(countLabel)}</span>
                         &nbsp;&middot;&nbsp; added ${escapeHtml(relativeTime(row.created_at))}${where ? ` &nbsp;&middot;&nbsp; ${escapeHtml(where)}` : ''}
                     </div>
-                    ${adminSecret ? `<div class="lib-admin">
-                        <button class="lib-action" type="button" data-act="rename">Rename</button>
-                        <button class="lib-action danger" type="button" data-act="delete">Delete</button>
-                    </div>` : ''}
                 </div>
             `;
-            card.querySelectorAll('.lib-action').forEach(btn => btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (btn.dataset.act === 'rename') renameSet(row);
-                else deleteSet(row);
-            }));
             const copyBtn = card.querySelector('.lib-copy');
             copyBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -1986,9 +1868,7 @@
             currentKind = '';
             window.history.replaceState({}, '', window.location.pathname);
         }
-        manageBtn.textContent = adminSecret ? 'Done managing' : 'Manage';
-        manageBtn.classList.toggle('on', !!adminSecret);
-        refreshLibraryList('ripple');
+        renderLibrary('ripple');
     }
 
     // The open set's subjects (each a link to its list) and its type, above its name.

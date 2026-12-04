@@ -149,9 +149,6 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       list: async () => rows(await rpc("list_comics")),
       subjects: async () => rows(await rpc("list_subjects")),
       get: async (id) => rows(await rpc("get_comic", { p_id: id }))[0] || null,
-      adminCheck: (secret) => rpc("admin_check", { p_secret: secret }),
-      adminRename: (secret, id, name) => rpc("admin_rename_comic", { p_secret: secret, p_id: id, p_name: name }),
-      adminDelete: (secret, id) => rpc("admin_delete_comic", { p_secret: secret, p_id: id }),
     };
   };
 
@@ -159,7 +156,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   // ------------------------------------------------------------ page
   const esc = (s) => CC.svg.esc(s ?? "");
-  let root = null, adminSecret = null, rowsById = new Map();
+  let root = null;
   const $ = (sel) => root.querySelector(sel);
   const api = () => window.CC_API || (app._api = app._api || CC.makeApi(CC.config.url, CC.config.key));
 
@@ -250,7 +247,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   // withSubjects: the card also names the comic's subjects (search across the whole library)
   const cardHTML = (r, withSubjects) => `<div class="lib-card" data-id="${esc(r.id)}" data-text="${esc(app.searchIndex(r) + (withSubjects ? " " + subjectNames(r).join(" ") : ""))}">` +
     `<a href="?id=${encodeURIComponent(r.id)}"><div class="t" data-name="${esc(r.name)}" title="${esc(cardTitle(r))}">${esc(cardTitle(r))}</div>` +
-    `<div class="gr">${esc(app.caseNumber(r.cite))}</div>${withSubjects && subjectIds(r).length ? `<div class="sub">${esc(subjectNames(r).join(", "))}</div>` : ""}</a><div class="card-admin"></div></div>`;
+    `<div class="gr">${esc(app.caseNumber(r.cite))}</div>${withSubjects && subjectIds(r).length ? `<div class="sub">${esc(subjectNames(r).join(", "))}</div>` : ""}</a></div>`;
 
   // a card is the subject's name and description; its Q&A sets are linked from its own page
   const subjectCardHTML = (s) => `<div class="subj-card"><h2 class="subj-name"><a class="subj-link" href="?subject=${encodeURIComponent(s.id)}">${esc(s.name)}</a></h2>` +
@@ -258,7 +255,6 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   function renderLibrary(rows, subjects, subjectId) {
     const body = $("#lib-body");
-    rowsById = new Map(rows.map((r) => [String(r.id), r]));
     if (!rows.length) {
       body.innerHTML = '<div class="report">No comics yet.</div>';
       return;
@@ -269,7 +265,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     // a subject that is unknown or holds nothing goes to the front page
     if (subjectId && !openSubject && window.history && history.replaceState) history.replaceState(null, "", location.pathname);
     const tools = `<div class="lib-tools"><input id="lib-search" type="search" placeholder="${openSubject ? "Search this subject" : "Search by name or G.R. no."}">` +
-      '<button id="manage-btn" type="button" class="btn">Manage</button></div><div id="admin-bar"></div>';
+"</div>";
     const none = '<div id="lib-none" class="report" style="display:none">No case matches that search.</div>';
     if (openSubject) {
       const s = openSubject;
@@ -289,7 +285,6 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       body.innerHTML = tools + `<div class="cards">${app.groupRows(rows).flatMap((g) => g.items).map((r) => cardHTML(r)).join("")}</div>` + none;
     }
     $("#lib-search").addEventListener("input", (e) => filterLibrary(e.target.value));
-    $("#manage-btn").addEventListener("click", showAdminLogin);
     // the cards pop in, in a quick ripple (25ms apart, the 12th and later together)
     root.querySelectorAll(".subjects .subj-card, .cards:not([hidden]) .lib-card").forEach((c, i) => CC.animateIn(c, "cc-pop", Math.min(i, 11) * 25));
     // opening a comic: its card takes the name the comic page's cover shapes carry, so the browser
@@ -327,51 +322,6 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     });
     const none = $("#lib-none");
     if (none) none.style.display = shown || (subjects && !searching) ? "none" : "";
-  }
-
-  // ------------------------------------------------------------ admin (rename, delete)
-  function showAdminLogin() {
-    const bar = $("#admin-bar");
-    bar.innerHTML = '<div class="admin-login"><input id="admin-secret" type="password" placeholder="Admin passphrase">' +
-      '<button id="admin-go" type="button" class="btn">Unlock</button><span class="admin-msg"></span></div>';
-    $("#admin-go").addEventListener("click", async () => {
-      const secret = $("#admin-secret").value;
-      const msg = bar.querySelector(".admin-msg");
-      try {
-        if (!(await api().adminCheck(secret))) { msg.textContent = "Wrong passphrase."; return; }
-      } catch (e) { msg.textContent = e.message; return; }
-      adminSecret = secret;
-      bar.innerHTML = `<div class="admin-on">Manage mode: ${$(".subjects") ? "open a subject, or search, to rename or delete a comic" : "rename or delete comics below"}. Deleting can't be undone.</div>`;
-      root.querySelectorAll(".lib-card").forEach(addAdminButtons);
-    });
-  }
-
-  function addAdminButtons(card) {
-    const box = card.querySelector(".card-admin"), id = card.dataset.id;
-    box.innerHTML = '<button type="button" class="btn card-rename">Rename</button><button type="button" class="btn card-delete">Delete</button><span class="card-msg"></span>';
-    const del = box.querySelector(".card-delete"), msg = box.querySelector(".card-msg");
-    del.addEventListener("click", async () => {
-      if (!del.dataset.armed) { del.dataset.armed = "1"; del.textContent = "Really delete?"; return; }
-      try {
-        await api().adminDelete(adminSecret, id);
-        card.remove();
-      } catch (e) { msg.textContent = e.message; }
-    });
-    box.querySelector(".card-rename").addEventListener("click", () => {
-      const t = card.querySelector(".t");
-      box.innerHTML = `<input class="rename-input" maxlength="100" value="${esc(t.dataset.name || t.textContent)}"><button type="button" class="btn rename-save">Save</button><span class="card-msg"></span>`;
-      box.querySelector(".rename-save").addEventListener("click", async () => {
-        const name = box.querySelector(".rename-input").value.trim();
-        try {
-          await api().adminRename(adminSecret, id, name);
-          const row = Object.assign({}, rowsById.get(id) || {}, { name });
-          rowsById.set(id, row);
-          t.dataset.name = name; t.textContent = t.title = cardTitle(row); card.dataset.text = app.searchIndex(row);
-          addAdminButtons(card);
-        }
-        catch (e) { box.querySelector(".card-msg").textContent = e.message; }
-      });
-    });
   }
 
   // ------------------------------------------------------------ one comic
