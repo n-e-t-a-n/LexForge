@@ -95,10 +95,10 @@ html.cc-playing{overflow:hidden}
 .cc-player.pl-side .pl-page>figure.panel>.stage,.cc-player.pl-side .pl-page>figure.panel>.stage-scroll{flex:none}
 .cc-player .pl-side-text{flex:none;overflow-y:auto;border-right:3px solid var(--ink);background:var(--cap);display:flex;flex-direction:column}
 /* sideways, the controls sit at the top and bottom of the words column and stay there while the words scroll */
-.cc-player .pl-side-text>.pl-top,.cc-player .pl-side-text>.pl-bottom{position:sticky;z-index:4;background:#0c1422;gap:6px;padding:6px 8px}
+.cc-player .pl-side-text>.pl-top,.cc-player .pl-side-text>.pl-bottom{position:sticky;z-index:4;background:var(--cap);gap:6px;padding:6px 8px}
 .cc-player .pl-side-text>.pl-top{top:0}
 .cc-player .pl-side-text>.pl-bottom{bottom:0;margin-top:auto}
-.cc-player .pl-side-text .pl-count{color:#e6edf6}
+.cc-player .pl-side-text .pl-count{color:var(--ink)}
 .cc-player .pl-side-text .cap{border-bottom:0;font-size:15px}
 .cc-player .pl-side-text blockquote.court{font-size:14px}
 .cc-player button{font-family:'Bangers','Impact',sans-serif;letter-spacing:.05em;font-size:19px;color:#fff;background:var(--navy);padding:5px 16px;border:2px solid var(--ink);box-shadow:2px 2px 0 #000;cursor:pointer}
