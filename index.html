@@ -44,6 +44,14 @@
         })();
     </script>
     <title>LexForge</title>
+    <meta name="description" content="The Bar Readiness Engine. Practice bar questions with suggested answers, flashcards and timed mock exams.">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="LexForge">
+    <meta property="og:title" content="LexForge">
+    <meta property="og:description" content="The Bar Readiness Engine. Practice bar questions with suggested answers, flashcards and timed mock exams.">
+    <meta property="og:url" content="https://lex-forge.vercel.app/">
+    <meta property="og:image" content="https://lex-forge.vercel.app/apple-touch-icon.png">
+    <meta name="twitter:card" content="summary">
     <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=2">
     <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=2">
     <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
@@ -67,6 +75,11 @@
             --answer-color: #27ae60;
             --basis-color: #e67e22;
             --app-color: #8e44ad;
+            /* the same colors, dark enough for small text (WCAG AA, 4.5:1) */
+            --accent-text: #1f6fa8;
+            --answer-text: #1b7e45;
+            --basis-text: #b0540d;
+            --app-text: #8e44ad;
             --panel-bg: #f8f9fa;
             --panel-border: #dfe6e9;
             --hover-bg: #f7fbfe;
@@ -91,6 +104,10 @@
             --answer-color: #2ecc71;
             --basis-color: #f39c12;
             --app-color: #a569bd;
+            --accent-text: #4ea8e0;
+            --answer-text: #2ecc71;
+            --basis-text: #f39c12;
+            --app-text: #bb8fce;
             --panel-bg: #10192a;
             --panel-border: #26354a;
             --hover-bg: rgba(78, 168, 224, 0.10);
@@ -458,7 +475,7 @@
             font-weight: 900;
             text-transform: uppercase;
             letter-spacing: 1.5px;
-            color: var(--accent);
+            color: var(--accent-text);
             margin-bottom: 20px;
             display: block;
         }
@@ -555,14 +572,26 @@
             margin-bottom: 8px;
         }
 
-        .title-a { color: var(--answer-color); }
-        .title-l { color: var(--basis-color); }
-        .title-app { color: var(--app-color); }
+        .title-a { color: var(--answer-text); }
+        .title-l { color: var(--basis-text); }
+        .title-app { color: var(--app-text); }
 
         .ala-body {
             font-size: 1.1rem;
             color: var(--text-main);
         }
+
+        /* The open set's name above the list (Flashcard and Answering Mode are focus views
+           without it; Answering Mode's start screen shows the name itself) */
+        .set-title {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: var(--primary);
+            margin: 0 0 16px;
+            line-height: 1.3;
+            overflow-wrap: anywhere;
+        }
+        body.flash .set-title, body.answering .set-title { display: none; }
 
         /* Flashcard Mode button in the list toolbar; Back button in flashcard mode */
         .btn-flash { border-color: var(--accent); color: var(--accent); }
@@ -1035,8 +1064,21 @@
             align-items: stretch;
         }
         .library-toolbar #librarySearch { flex: 1 1 auto; min-width: 0; }
-        .library-toolbar .lib-manage { flex: none; border-radius: 12px; }
-        .library-toolbar .lib-manage.on { border-color: var(--accent); color: var(--accent); }
+        /* Manage is for the admin only, so it sits quietly under the list */
+        .library-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
+        .lib-manage {
+            font-family: inherit;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 8px;
+            border: 1px solid transparent;
+            background: transparent;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+        .lib-manage:hover { color: var(--primary); text-decoration: underline; }
+        .lib-manage.on { border-color: var(--accent); color: var(--accent-text); }
         .library-card .lib-bottom {
             display: flex;
             align-items: center;
@@ -1112,6 +1154,15 @@
             flex: 1;
         }
 
+        /* The set's name is a real link, stretched over the whole card, so the card takes Tab
+           and opens in a new tab; the buttons sit above the stretched part. */
+        .library-card { position: relative; }
+        .library-card .lib-link { color: inherit; text-decoration: none; }
+        .library-card .lib-link::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
+        .library-card .lib-link:focus-visible { outline: none; }
+        .library-card .lib-link:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 2px; }
+        .library-card .lib-copy, .library-card .lib-admin { position: relative; z-index: 1; }
+
         .library-card .lib-copy {
             flex: none;
             padding: 8px 16px;
@@ -1126,7 +1177,7 @@
         }
 
         .library-card .lib-count {
-            color: var(--accent);
+            color: var(--accent-text);
             font-weight: 700;
         }
 
@@ -1271,12 +1322,15 @@
     <div id="libraryUI" class="hidden">
         <div class="library-toolbar">
             <input type="text" id="librarySearch" placeholder="Search library by name...">
-            <button type="button" class="btn-secondary lib-manage" id="manageBtn" title="Rename or delete sets (needs the admin passphrase)">Manage</button>
         </div>
         <div id="libraryList"></div>
+        <div class="library-foot">
+            <button type="button" class="lib-manage" id="manageBtn" title="Rename or delete sets (needs the admin passphrase)">Manage</button>
+        </div>
     </div>
 
     <div id="mainUI" class="hidden">
+        <h2 id="setTitle" class="set-title"></h2>
         <div class="toolbar">
             <button type="button" class="btn-secondary btn-fc-back" id="fcExit">&larr; Back</button>
             <input type="text" id="searchBar" placeholder="Search facts or keywords...">
@@ -1349,6 +1403,12 @@
     // The open set's name (library name, or file name for a private file) and the key
     // its Answering Mode sitting is saved under on this device.
     let currentSetName = '';
+    // shows the open set's name above the list and in the browser tab
+    function setSetName(name) {
+        currentSetName = name;
+        document.getElementById('setTitle').textContent = name;
+        document.title = name + ' · LexForge';
+    }
     let currentSetKeyP = Promise.resolve('none');
 
     const fileInput = document.getElementById('fileInput');
@@ -1517,12 +1577,45 @@
         if (!motion.typing(searchBar)) motion.fade(contentDiv);
     });
 
+    // Library search, forgiving like the Case Comics search: accents (ñ = n), punctuation,
+    // word order, and a small typo in a longer word. Every word typed has to match the start
+    // of some word of the set's name ("civil replevin", "wages labor", "replevn").
+    function searchKey(s) {
+        return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+            .replace(/[.'\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\b(vs|versus)\b/g, 'v').trim();
+    }
+    function editDistance(a, b, max) {  // stops early once the distance passes max
+        if (Math.abs(a.length - b.length) > max) return max + 1;
+        let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+        for (let i = 1; i <= a.length; i++) {
+            const cur = [i];
+            let best = i;
+            for (let j = 1; j <= b.length; j++) {
+                cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                best = Math.min(best, cur[j]);
+            }
+            if (best > max) return max + 1;
+            prev = cur;
+        }
+        return prev[b.length];
+    }
+    function searchWordMatches(q, t) {
+        if (t.startsWith(q)) return true;
+        if (/^\d+$/.test(q)) return false;  // a number is never a typo for another number
+        const max = q.length >= 8 ? 2 : q.length >= 4 ? 1 : 0;
+        return max > 0 && (editDistance(q, t, max) <= max || (t.length > q.length && editDistance(q, t.slice(0, q.length), max) <= max));
+    }
+    function libraryMatches(query) {
+        const words = searchKey(query).split(' ').filter(Boolean);
+        if (!words.length) return libraryRows;
+        return libraryRows.filter(r => {
+            const tokens = searchKey(r.name).split(' ');
+            return words.every(q => tokens.some(t => searchWordMatches(q, t)));
+        });
+    }
+
     librarySearch.addEventListener('input', () => {
-        const term = librarySearch.value.trim().toLowerCase();
-        const filtered = term
-            ? libraryRows.filter(r => (r.name || '').toLowerCase().includes(term))
-            : libraryRows;
-        renderLibraryList(filtered, motion.typing(librarySearch) ? undefined : 'fade');
+        renderLibraryList(libraryMatches(librarySearch.value), motion.typing(librarySearch) ? undefined : 'fade');
     });
 
     async function sha256Hex(text) {
@@ -1634,10 +1727,7 @@
     }
 
     function refreshLibraryList(how) {
-        const term = librarySearch.value.trim().toLowerCase();
-        renderLibraryList(term
-            ? libraryRows.filter(r => (r.name || '').toLowerCase().includes(term))
-            : libraryRows, how);
+        renderLibraryList(libraryMatches(librarySearch.value), how);
     }
 
     function adminError(error) {
@@ -1799,7 +1889,7 @@
             const countLabel = count === 1 ? '1 challenge' : count + ' challenges';
             card.innerHTML = `
                 <div class="lib-top">
-                    <h3 class="lib-name">${escapeHtml(row.name)}</h3>
+                    <h3 class="lib-name"><a class="lib-link" href="?id=${encodeURIComponent(row.id)}">${escapeHtml(row.name)}</a></h3>
                     <button class="btn-secondary lib-copy" type="button">Copy share link</button>
                 </div>
                 <div class="lib-bottom">
@@ -1818,9 +1908,6 @@
                 if (btn.dataset.act === 'rename') renameSet(row);
                 else deleteSet(row);
             }));
-            card.addEventListener('click', () => {
-                window.location.href = window.location.pathname + '?id=' + encodeURIComponent(row.id);
-            });
             const copyBtn = card.querySelector('.lib-copy');
             copyBtn.addEventListener('click', (e) => {
                 e.stopPropagation();
@@ -1892,7 +1979,7 @@
         }
         const row = data[0];
         currentData = row.data;
-        currentSetName = row.name || 'Shared set';
+        setSetName(row.name || 'Shared set');
         currentSetKeyP = Promise.resolve('id:' + row.id);
         setShareId(row.id);
         renderQuestions(currentData);
@@ -1921,7 +2008,7 @@
         }
 
         currentData = parsed;
-        currentSetName = file.name.replace(/\.json$/i, '');
+        setSetName(file.name.replace(/\.json$/i, ''));
         currentSetKeyP = sha256Hex(text).then(h => 'file:' + h, () => 'name:' + currentSetName);
         dropZone.classList.add('hidden');
         mainUI.classList.remove('hidden');
@@ -2559,6 +2646,7 @@
         if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); fcStep(1); }
         else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); fcStep(-1); }
         else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); fcFlip(); }
+        else if (e.key === 'Escape') { e.preventDefault(); document.getElementById('fcExit').click(); }
     });
 
     function renderList(data) {
@@ -2574,7 +2662,7 @@
                 <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>
                 
                 <div class="question-highlight-box">
-                    <span class="label-heading" style="color: var(--accent)">Legal Question</span>
+                    <span class="label-heading" style="color: var(--accent-text)">Legal Question</span>
                     <p class="question-text">${formatQuestion(q.question)}</p>
                 </div>
 
@@ -2682,7 +2770,7 @@
     // library lookup or upload finishes, and a refresh then opens it by that id. So its
     // sitting moves from the file key to the library key, even if Start came first.
     function adoptLibraryKey(id, name) {
-        if (name) currentSetName = name;
+        if (name) setSetName(name);
         const newKey = 'id:' + id;
         const oldKeyP = currentSetKeyP;
         currentSetKeyP = Promise.resolve(newKey);
@@ -2975,7 +3063,7 @@
                     ${hasScenario ? `<span class="label-heading">Facts &amp; Scenario</span>
                     <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
                     <div class="question-highlight-box">
-                        <span class="label-heading" style="color: var(--accent)">Legal Question</span>
+                        <span class="label-heading" style="color: var(--accent-text)">Legal Question</span>
                         <p class="question-text">${formatQuestion(q.question)}</p>
                     </div>
                     ${input}
@@ -3052,8 +3140,20 @@
         window.scrollTo(0, 0);
     }
 
-    function submitCurrent() {
-        ans.sitting.entries[ans.sitting.current].submitted = true;
+    async function submitCurrent() {
+        const s = ans.sitting, k = s.current;
+        // A blank answer can still be submitted (to give up and see the suggested one), but
+        // Submit locks the box, so ask first.
+        if (isBlank(s.entries[k], s.questions[k])) {
+            const ok = await openDialog({
+                title: 'Submit a blank answer?',
+                text: "You'll see the suggested answer, and this question stays blank. You can't add an answer after.",
+                confirmText: 'Submit blank'
+            });
+            // nothing to do if the clock ended the sitting, or the student left, meanwhile
+            if (!ok || ans.sitting !== s || s.current !== k || s.finishedAt || viewMode !== 'answer') return;
+        }
+        s.entries[k].submitted = true;
         flushSave();
         renderQuestionScreen();
         const box = document.querySelector('.ans-suggested');
@@ -3114,7 +3214,7 @@
                     ${hasScenario ? `<span class="label-heading">Facts &amp; Scenario</span>
                     <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
                     <div class="question-highlight-box">
-                        <span class="label-heading" style="color: var(--accent)">Legal Question</span>
+                        <span class="label-heading" style="color: var(--accent-text)">Legal Question</span>
                         <p class="question-text">${formatQuestion(q.question)}</p>
                     </div>
                     <span class="label-heading">Your answer</span>
