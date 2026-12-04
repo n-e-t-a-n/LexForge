@@ -13,9 +13,11 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const LEAD = 400;   // ms: the caption fades in first, then the stage plays
   const FADE = 300;   // ms: the caption's fade, and the court quote's and note's after the stage
   const SPEED = 1.35;  // pages play quicker than their written times (1.35x)
-  // a wide panel on an upright phone: its frame glides to each bubble, card, stamp or burst, starting AHEAD ms
+  // a wide panel on a phone: its frame glides to each bubble, card, stamp or burst, starting AHEAD ms
   // before it appears and taking GLIDE ms
   const AHEAD = 300, GLIDE = 500;
+  // the height of the row of arrows under a wide panel's frame (comic.css .swipe-row)
+  const SIDE_ROW = 34;
   const SVGNS = "http://www.w3.org/2000/svg";
 
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
@@ -181,11 +183,20 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       if (text) {
         // sideways: the panel takes the full height; its words take a column beside it and scroll there
         const textW = Math.max(170, Math.min(300, Math.round(roomW * 0.3)));
-        const w = Math.max(80, Math.min(roomW - textW - 3, (roomH * W) / H));
+        const avail = roomW - textW - 3;
+        // a wide panel shown whole would be a thin strip, so it is drawn as tall as the screen allows (less the
+        // row of arrows under it, SIDE_ROW) and pans sideways in its frame, as on an upright phone
+        const frame = fig.querySelector(":scope > .stage-scroll");
+        const tall = ((roomH - SIDE_ROW) * W) / H;
+        const pan = !!frame && tall > avail * 1.05;
+        fig.classList.toggle("pl-pan", pan);
+        const w = pan ? tall : Math.max(80, Math.min(avail, (roomH * W) / H));
+        const shown = pan ? avail : w;
         stage.style.width = Math.floor(w) + "px";
+        if (frame) frame.style.width = pan ? Math.floor(shown) + "px" : "";
         text.style.width = textW + "px";
         text.style.height = Math.floor(roomH) + "px";  // the column (with the controls) runs the whole height
-        fig.style.width = Math.floor(w) + textW + 3 + "px";
+        fig.style.width = Math.floor(shown) + textW + 6 + "px";  // and the figure's own two 3px lines
         CC.drawTails(P.el);
         return;
       }
