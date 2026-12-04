@@ -46,7 +46,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     el.setAttribute("role", "dialog");
     el.setAttribute("aria-modal", "true");
     el.setAttribute("aria-label", "Playing " + title);
-    el.innerHTML = '<div class="pl-top"><button type="button" class="pl-close">✕ Close</button><span class="pl-count"></span></div>' +
+    el.innerHTML = '<div class="pl-top"><button type="button" class="pl-close">✕ Close</button><span class="pl-count"></span>' +
+      '<button type="button" class="pl-full" hidden>⛶ Full screen</button></div>' +
       '<div class="pl-page"></div>' +
       '<div class="pl-bottom"><button type="button" class="pl-back">‹ Back</button><button type="button" class="pl-next">Next ›</button></div>' +
       '<div class="sr-only pl-say" aria-live="polite"></div>';
@@ -57,6 +58,14 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     q(".pl-close").addEventListener("click", close);
     q(".pl-back").addEventListener("click", back);
     q(".pl-next").addEventListener("click", next);
+    // full screen hides the browser's own bars; iPhones don't allow it for web pages, so no button there
+    if (document.fullscreenEnabled || document.webkitFullscreenEnabled) {
+      q(".pl-full").hidden = false;
+      q(".pl-full").addEventListener("click", toggleFull);
+    }
+    P.onFull = syncFull;
+    document.addEventListener("fullscreenchange", syncFull);
+    document.addEventListener("webkitfullscreenchange", syncFull);
     P.onKey = onKey; P.onPop = onPop; P.onResize = onResize;
     document.addEventListener("keydown", onKey);
     window.addEventListener("popstate", onPop);
@@ -87,6 +96,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     P.page = i;
     P.cur = null;
     P.t = 0;
+    const top = P.el.querySelector(".pl-top"), bottom = P.el.querySelector(".pl-bottom");
+    if (top.parentNode !== P.el) P.el.insertBefore(top, P.el.firstChild);
+    if (bottom.parentNode !== P.el) P.el.insertBefore(bottom, box.nextSibling);
     box.innerHTML = "";
     P.side = sideways();
     P.el.classList.toggle("pl-side", P.side);
@@ -100,6 +112,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         fig.querySelectorAll(":scope > .cap, :scope > .panel-error, :scope > blockquote.court, :scope > .note").forEach((n) => text.appendChild(n));
         // before the stage, or before the frame a wide panel's stage sits in
         fig.insertBefore(text, fig.querySelector(":scope > .stage-scroll, :scope > .stage"));
+        // the controls join the words, so the panel gets the whole height of the screen
+        text.insertBefore(top, text.firstChild);
+        text.appendChild(bottom);
       }
       box.appendChild(fig);
       // a wide panel is too small to read on an upright phone (CSS shows this only there)
@@ -154,7 +169,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         const w = Math.max(80, Math.min(roomW - textW - 3, (roomH * W) / H));
         stage.style.width = Math.floor(w) + "px";
         text.style.width = textW + "px";
-        text.style.height = Math.floor((w * H) / W) + "px";
+        text.style.height = Math.floor(roomH) + "px";  // the column (with the controls) runs the whole height
         fig.style.width = Math.floor(w) + textW + 3 + "px";
         CC.drawTails(P.el);
         return;
@@ -205,6 +220,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     stop();
     const { el, opener } = P;
     const origin = zoomOrigin(opener);
+    exitFull();
+    document.removeEventListener("fullscreenchange", P.onFull);
+    document.removeEventListener("webkitfullscreenchange", P.onFull);
     document.removeEventListener("keydown", P.onKey);
     window.removeEventListener("popstate", P.onPop);
     window.removeEventListener("resize", P.onResize);
@@ -227,6 +245,26 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (opener && typeof opener.focus === "function") opener.focus();
   }
 
+  // ------------------------------------------------------------ full screen (the player fills the screen)
+  const fsEl = () => (typeof document !== "undefined" && (document.fullscreenElement || document.webkitFullscreenElement)) || null;
+  function toggleFull() {
+    if (!P) return;
+    if (fsEl()) { exitFull(); return; }
+    const el = P.el, req = el.requestFullscreen || el.webkitRequestFullscreen;
+    const got = req ? req.call(el) : null;
+    if (got && typeof got.catch === "function") got.catch(() => {});
+  }
+  function exitFull() {
+    const leave = document.exitFullscreen || document.webkitExitFullscreen;
+    if (!fsEl() || !leave) return;
+    const got = leave.call(document);
+    if (got && typeof got.catch === "function") got.catch(() => {});
+  }
+  function syncFull() {
+    const b = P && P.el.querySelector(".pl-full");
+    if (b) b.textContent = fsEl() ? "✕ Exit full screen" : "⛶ Full screen";
+  }
+
   function onPop() { if (P && location.hash !== "#play") teardown(); }
   // a resize redraws the tails, so a page mid-play draws its moment again
   function onResize() {
@@ -241,7 +279,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (!P) return;
     if (e.key === "ArrowRight") { e.preventDefault(); next(); }
     else if (e.key === "ArrowLeft") { e.preventDefault(); back(); }
-    else if (e.key === "Escape") { e.preventDefault(); close(); }
+    else if (e.key === "Escape") { e.preventDefault(); if (fsEl()) exitFull(); else close(); }
     else if (e.key === "Tab") {
       // focus stays inside the player
       const stops = [...P.el.querySelectorAll("button:not([disabled])")];

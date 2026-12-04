@@ -33,7 +33,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const panel = (cls) => `<div class="${cls}"><div class="sk sk-cap"></div><div class="sk sk-art"></div></div>`;
     return wrap("comic", "Loading the comic",
       `<div class="sk sk-share"></div>` +
-      `<div class="sk-cover"><div class="sk sk-line sk-title"></div><div class="sk sk-line sk-cite"></div><div class="sk sk-line sk-src"></div><div class="sk sk-short"></div>` +
+      `<div class="sk-cover"><div class="sk sk-line sk-title"></div><div class="sk sk-line sk-cite"></div><div class="sk sk-line sk-src"></div><div class="sk sk-short"></div><div class="sk sk-play"></div>` +
       `<div class="sk-nav"><div class="sk sk-tab"></div><div class="sk sk-tab"></div><div class="sk sk-tab"></div></div></div>` +
       `<div class="sk-grid">${panel("sk-panel sk-full")}${panel("sk-panel")}${panel("sk-panel")}</div>`);
   }

@@ -1,0 +1,14 @@
+{
+  "name": "Case Comics",
+  "short_name": "Case Comics",
+  "description": "Case digests drawn as comics, each with the full digest and an animated Play mode.",
+  "start_url": "/comics/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#d9e6f5",
+  "theme_color": "#1a2a3a",
+  "icons": [
+    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}

@@ -297,7 +297,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const panelList = Array.isArray(data.panels) ? data.panels.slice(0, CC.LIMITS.panels) : [];
     const panels = panelList.map((p, i) => panelHTML(ctx, p, i + 1, errors)).join("");
     // Play mode's button stays hidden until play.js is there to answer it (CC.renderComic shows it)
-    const play = panelList.length ? '<button type="button" class="play-btn" data-play hidden>▶ Play</button>' : "";
+    // Play gets a big button of its own, between the short version and the tabs
+    const play = panelList.length ? '<button type="button" class="play-btn" data-play hidden>▶ Play the comic</button>' : "";
     // wide panels swipe sideways on an upright phone (CSS shows the tip only there)
     const turnTip = panelList.some((p) => isObj(p) && p.width === "full") ? '<div class="turn-tip">Tip: swipe the wide panels sideways to read them.</div>' : "";
     const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
@@ -313,7 +314,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const html = `<header class="cover" id="top"><h1>${esc(c.short_title || "")}</h1>` +
       `<div class="cite">${esc([c.full_title, c.cite].filter(Boolean).join(" · "))}</div>${source}` +
       (c.short_version ? `<div class="short"><b>The short version:</b> ${md(c.short_version)}</div>` : "") +
-      `<nav class="tabs">${tab("comic", "Comic")}${remember ? tab("remember", "Remember this") : ""}${digest ? tab("digest", "Full digest") : ""}${play}</nav>${turnTip}</header>` +
+      `${play}<nav class="tabs">${tab("comic", "Comic")}${remember ? tab("remember", "Remember this") : ""}${digest ? tab("digest", "Full digest") : ""}</nav>${turnTip}</header>` +
       `<main class="grid" data-section="comic">${panels}</main>${remember}${digest}`;
     return { html, errors };
   };

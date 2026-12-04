@@ -1,0 +1,14 @@
+{
+  "name": "LexForge",
+  "short_name": "LexForge",
+  "description": "The Bar Readiness Engine. Practice bar questions with suggested answers, flashcards and timed mock exams.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f0f2f5",
+  "theme_color": "#1a2a3a",
+  "icons": [
+    { "src": "/favicon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+  ]
+}
