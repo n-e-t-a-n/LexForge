@@ -1,6 +1,6 @@
 -- Case Comics library (lex-forge.vercel.app/comics/)
--- Run this once in the Supabase SQL editor, after supabase_setup.sql (it uses admin_check
--- from that file's library management section). Safe to run again.
+-- Run this in the Supabase SQL editor, after supabase_setup.sql (it uses admin_check from that file)
+-- and before subjects_setup.sql. Safe to run again.
 
 create extension if not exists pgcrypto;
 
@@ -28,21 +28,9 @@ drop table if exists comic_upload_log;
 alter table comics enable row level security;
 revoke all on comics from anon, authenticated;
 
--- The library list (no comic data, so it stays small; the citation gives each card its G.R. number,
--- and the full title lets the search find every party's name).
--- Its columns changed on 2026-11-28 and 2026-11-30, so the old one is dropped first.
-drop function if exists list_comics();
-create or replace function list_comics()
-returns table (id text, name text, subject text, topic text, case_no text, cite text, full_title text, created_at timestamptz)
-language sql
-security definer
-set search_path = public
-as $$
-    select c.id, c.name, c.subject, c.topic, c.case_no, left(c.data->'case'->>'cite', 200),
-           left(c.data->'case'->>'full_title', 300), c.created_at
-    from comics c
-    order by c.subject nulls last, c.created_at;
-$$;
+-- The library list, list_comics(), is in subjects_setup.sql, because it also returns each comic's subjects.
+-- (Run that file after this one. This file no longer drops or creates the list, so running it again
+-- leaves the library page working.)
 
 -- One comic by share code. Returns 0 or 1 row.
 create or replace function get_comic(p_id text)
@@ -214,7 +202,6 @@ begin
 end;
 $$;
 
-grant execute on function list_comics()                              to anon;
 grant execute on function get_comic(text)                            to anon;
 grant execute on function admin_upload_comic(text, text, jsonb)     to anon;
 grant execute on function admin_rename_comic(text, text, text)       to anon;

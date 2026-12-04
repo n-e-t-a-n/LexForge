@@ -12,12 +12,18 @@ Built on the **ALA Framework** (Answer, Legal Basis, Application), this tool bri
     - **L**egal Basis: Specific statutory or case law citations.
     - **A**pplication: Detailed mapping of legal elements to factual "clues."
 - **AI-Content Pipeline:** Includes a specialized instruction manual for generating high-fidelity study data using LLMs.
-- **Privacy-First:** Serverless architecture. Your data stays on your machine; just upload a JSON file and start studying.
+- **A library by subject:** Every set is filed under its course, with a filter for Bar Q&A, Recitation, True or False and Drill sets.
+- **Case Comics:** The same subjects hold comic versions of the assigned cases, at [`/comics/`](https://lex-forge.vercel.app/comics/).
 
 ## 🛠️ Usage
-1. Open `Bar_Study_Tool.html` in any modern web browser.
-2. Select a compatible JSON study file (e.g., `title7_study_data.json`).
-3. Tackle the scenarios, reveal the ALA answers, and master the law.
+1. Open [lex-forge.vercel.app](https://lex-forge.vercel.app).
+2. Pick a subject, then a set. Or search every set by name.
+3. Tackle the scenarios, reveal the ALA answers, and master the law. Flashcard Mode and Answering Mode are a button away.
+
+The site only reads its library. Sets and comics are added by the site's owner.
+
+## 🗄️ Database
+The library lives in a Supabase database. To build one from nothing, run these three files in the Supabase SQL editor, in this order: `supabase_setup.sql`, `comics_setup.sql`, `subjects_setup.sql`. Set your own admin passphrase in the first file before you run it.
 
 ## 🤖 Generating New Data
 LexForge is designed to be content-agnostic. Use the provided `LLM_Generation_Instructions.md` as a prompt for any LLM (like Gemini, GPT-4, or Claude) to generate new question sets from your own lecture notes or textbooks.
