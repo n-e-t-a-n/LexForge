@@ -1716,17 +1716,15 @@
 
     // Library management (rename / delete). Needs the admin passphrase stored in the
     // admin_config table; see the library management section of supabase_setup.sql.
+    // The passphrase is kept in memory only, so it is gone when the page is closed or loaded again.
+    // Earlier versions saved it in this browser; that copy is removed.
     const ADMIN_KEY = 'lexforge-admin';
     const manageBtn = document.getElementById('manageBtn');
     let adminSecret = null;
-    try { adminSecret = localStorage.getItem(ADMIN_KEY); } catch (e) {}
+    try { localStorage.removeItem(ADMIN_KEY); } catch (e) {}
 
     function setAdmin(secret) {
         adminSecret = secret;
-        try {
-            if (secret) localStorage.setItem(ADMIN_KEY, secret);
-            else localStorage.removeItem(ADMIN_KEY);
-        } catch (e) {}
         manageBtn.textContent = secret ? 'Done managing' : 'Manage';
         manageBtn.classList.toggle('on', !!secret);
         refreshLibraryList();
@@ -1753,7 +1751,7 @@
         if (!sb) { showToast("Supabase isn't configured in this build.", true); return; }
         const secret = await openDialog({
             title: 'Manage the library',
-            text: 'Enter the admin passphrase to rename or delete study sets. It stays saved in this browser until you click Done managing.',
+            text: 'Enter the admin passphrase to rename or delete study sets. It is kept only until you close or reload this page, or click Done managing.',
             input: { type: 'password', placeholder: 'Admin passphrase' },
             confirmText: 'Unlock'
         });
@@ -2377,8 +2375,10 @@
 
     /* === Answering core: end === */
 
+    // Everything below that writes a set's text into the page escapes it first (escapeHtml): anyone
+    // can upload a set, so its text is shown as text and never read as markup.
     function formatParagraphs(text, autoSplit) {
-        return splitParagraphs(text, autoSplit).map(p => `<p>${p}</p>`).join('');
+        return splitParagraphs(text, autoSplit).map(p => `<p>${escapeHtml(p)}</p>`).join('');
     }
 
     // Scenario paragraphs as displayed, then the legal question as its own
@@ -2500,7 +2500,7 @@
         const str = String(text ?? '').trim();
         if (!str) return '';
         if (!str.includes('\n') && str.split(/\s+/).length <= 90) {
-            return splitSentences(str).map(s => `<p>${s}</p>`).join('');
+            return splitSentences(str).map(s => `<p>${escapeHtml(s)}</p>`).join('');
         }
         return formatParagraphs(str, true);
     }
@@ -2519,7 +2519,7 @@
     }
 
     function formatQuestion(text) {
-        return questionParts(text).join('<span class="q-break"></span>');
+        return questionParts(text).map(escapeHtml).join('<span class="q-break"></span>');
     }
 
     // The first sentence is the verdict; the rest are the reasons. A bare "Yes." or
@@ -2556,18 +2556,18 @@
                 // block, its verdict in bold.
                 answerHtml = answerLines.map(line => {
                     const [verdict, ...rest] = verdictAndReasons(line);
-                    return `<div class="fc-part"><p class="fc-part-verdict">${verdict}</p>${rest.map(s => `<p>${s}</p>`).join('')}</div>`;
+                    return `<div class="fc-part"><p class="fc-part-verdict">${escapeHtml(verdict)}</p>${rest.map(s => `<p>${escapeHtml(s)}</p>`).join('')}</div>`;
                 }).join('');
             } else {
                 const sentences = verdictAndReasons(answer);
                 const verdict = sentences.shift() || '';
-                answerHtml = `<p class="fc-verdict">${verdict}</p>
+                answerHtml = `<p class="fc-verdict">${escapeHtml(verdict)}</p>
                 ${sentences.length ? `<div class="fc-reasons">${linesOrParagraphs(sentences.join(' '))}</div>` : ''}`;
             }
             face = `<div class="fc-face fc-back${isLong(answer + ' ' + app) ? ' fc-long' : ''}">
                 ${answerHtml}
-                ${app ? app.split(/\s*\n\s*/).filter(Boolean).map(l => `<p class="fc-app">${l}</p>`).join('') : ''}
-                ${basis ? `<div class="fc-basis">${basis}</div>` : ''}
+                ${app ? app.split(/\s*\n\s*/).filter(Boolean).map(l => `<p class="fc-app">${escapeHtml(l)}</p>`).join('') : ''}
+                ${basis ? `<div class="fc-basis">${escapeHtml(basis)}</div>` : ''}
             </div>`;
         }
         contentDiv.innerHTML = `
@@ -3059,7 +3059,7 @@
             <div id="ansScreen">
                 <div class="ans-bar">
                     <span class="ans-pos" id="ansPos">Question ${i + 1} of ${n}</span>
-                    <button type="button" class="ans-flag" id="ansFlag" aria-pressed="${e.flagged}">${e.flagged ? 'Flagged' : 'Flag'}</button>
+                    <button type="button" class="ans-flag" id="ansFlag" aria-pressed="${!!e.flagged}">${e.flagged ? 'Flagged' : 'Flag'}</button>
                     <span class="ans-clock" id="ansClock"></span>
                 </div>
                 <div class="ans-strip" id="ansStrip">${s.questions.map((_, k) =>
