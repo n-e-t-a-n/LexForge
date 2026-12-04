@@ -252,10 +252,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     `<a href="?id=${encodeURIComponent(r.id)}"><div class="t" data-name="${esc(r.name)}" title="${esc(cardTitle(r))}">${esc(cardTitle(r))}</div>` +
     `<div class="gr">${esc(app.caseNumber(r.cite))}</div>${withSubjects && subjectIds(r).length ? `<div class="sub">${esc(subjectNames(r).join(", "))}</div>` : ""}</a><div class="card-admin"></div></div>`;
 
-  const subjectCardHTML = (s, n) => `<div class="subj-card"><h2 class="subj-name"><a class="subj-link" href="?subject=${encodeURIComponent(s.id)}">${esc(s.name)}</a></h2>` +
-    (s.description ? `<p class="subj-desc">${esc(s.description)}</p>` : "") +
-    `<div class="subj-meta"><span class="subj-count">${plural(n, "comic", "comics")}</span>` +
-    (s.set_count ? ` &middot; <a class="subj-sets" href="../?subject=${encodeURIComponent(s.id)}">${plural(s.set_count, "Q&amp;A set", "Q&amp;A sets")}</a>` : "") + "</div></div>";
+  // a card is the subject's name and description; its Q&A sets are linked from its own page
+  const subjectCardHTML = (s) => `<div class="subj-card"><h2 class="subj-name"><a class="subj-link" href="?subject=${encodeURIComponent(s.id)}">${esc(s.name)}</a></h2>` +
+    (s.description ? `<p class="subj-desc">${esc(s.description)}</p>` : "") + "</div>";
 
   function renderLibrary(rows, subjects, subjectId) {
     const body = $("#lib-body");
@@ -284,7 +283,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       const shown = libSubjects.map((s) => [s, comicsOf(rows, s.id).length]).filter(([, n]) => n > 0);
       const loose = comicsOf(rows, "none").length;
       if (loose) shown.push([NOT_FILED, loose]);
-      body.innerHTML = tools + `<div class="subjects">${shown.map(([s, n]) => subjectCardHTML(s, n)).join("")}</div>` +
+      body.innerHTML = tools + `<div class="subjects">${shown.map(([s]) => subjectCardHTML(s)).join("")}</div>` +
         `<div class="cards" hidden>${app.groupRows(rows).flatMap((g) => g.items).map((r) => cardHTML(r, true)).join("")}</div>` + none;
     } else {
       body.innerHTML = tools + `<div class="cards">${app.groupRows(rows).flatMap((g) => g.items).map((r) => cardHTML(r)).join("")}</div>` + none;

@@ -1190,8 +1190,7 @@
         .subject-card .subject-link:focus-visible { outline: none; }
         .subject-card .subject-link:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 2px; }
         .subject-desc { margin: 0 0 8px; color: var(--text-muted); font-size: 0.92rem; line-height: 1.5; }
-        .subject-meta { font-size: 0.85rem; color: var(--text-muted); }
-        .subject-meta .lib-count { color: var(--accent-text); font-weight: 700; }
+        .subject-card .subject-desc { margin-bottom: 0; }
         .subject-comics { position: relative; z-index: 1; color: var(--accent-text); font-weight: 700; text-decoration: none; }
         .subject-comics:hover { text-decoration: underline; }
         #libraryHead { margin-bottom: 18px; }
@@ -1833,7 +1832,6 @@
         if (subjectId === 'none') return libraryRows.filter(r => subjectIdsOf(r).length === 0);
         return libraryRows.filter(r => subjectId in (r.subjects || {})).sort((a, b) => a.subjects[subjectId] - b.subjects[subjectId]);
     }
-    const countSets = (n) => n === 1 ? '1 set' : n + ' sets';
     const countComics = (n) => n === 1 ? '1 comic' : n + ' comics';
 
     // The whole library view for where the reader is: the subjects, one subject's list, or search results.
@@ -1898,15 +1896,13 @@
         const shown = librarySubjects.map(s => ({ s, n: setsOf(s.id).length })).filter(x => x.n > 0);
         const loose = setsOf('none').length;
         if (loose) shown.push({ s: NOT_FILED, n: loose });
-        shown.forEach(({ s, n }) => {
+        shown.forEach(({ s }) => {
             const card = document.createElement('div');
             card.className = 'subject-card';
-            const comics = s.comic_count || 0;
+            // a card is the subject's name and description; its comics are linked from its own page
             card.innerHTML = `
                 <h3 class="subject-name"><a class="subject-link" href="?subject=${encodeURIComponent(s.id)}">${escapeHtml(s.name)}</a></h3>
                 ${s.description ? `<p class="subject-desc">${escapeHtml(s.description)}</p>` : ''}
-                <div class="subject-meta"><span class="lib-count">${countSets(n)}</span>${comics
-                    ? ` &nbsp;&middot;&nbsp; <a class="subject-comics" href="comics/?subject=${encodeURIComponent(s.id)}">${countComics(comics)}</a>` : ''}</div>
             `;
             libraryList.appendChild(card);
         });
