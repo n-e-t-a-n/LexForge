@@ -261,12 +261,19 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const errBox = panelErrors.length ? `<div class="panel-error">${panelErrors.map((e) => `item ${e.item + 1}: ${esc(e.msg)}`).join("<br>")}</div>` : "";
     const quote = panel.quote ? `<blockquote class="court"><span class="lbl">${esc(panel.quote_label || "In the Court's words")}</span>“${esc(panel.quote)}”</blockquote>` : "";
     const note = panel.note ? `<div class="note">${md(panel.note)}</div>` : "";
-    return `<figure class="panel ${panel.width === "full" ? "full" : "half"}" id="p${pn}" data-role="${["cast", "story", "issue", "ending"].includes(panel.role) ? panel.role : "story"}">` +
+    const wide = panel.width === "full";
+    // the widest bubble or card (plus a margin), so a narrow screen never draws one wider than itself
+    const fit = wide ? Math.max(0, ...items.filter((it) => isObj(it) && (it.kind === "bubble" || it.kind === "card")).map((it) => cn(it.w, 120, 1, 800))) : 0;
+    // a wide panel's stage sits in a frame: on a narrow screen it is drawn at a square panel's scale and
+    // swiped sideways (CSS), and the frame fades the side that has more (edgeFades)
+    return `<figure class="panel ${wide ? "full" : "half"}" id="p${pn}" data-role="${["cast", "story", "issue", "ending"].includes(panel.role) ? panel.role : "story"}">` +
       `<span class="pnum">${pn}</span>${cap}${errBox}` +
+      (wide ? `<div class="stage-scroll"${fit ? ` style="--fit:${fit + 20}"` : ""}>` : "") +
       `<div class="stage" style="--W:${W}" data-w="${W}" data-h="${H}">` +
       `<svg class="scene" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg">${svgParts.join("")}</svg>` +
       overlays.join("") +
-      `<svg class="tails" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg></div>${quote}${note}</figure>`;
+      `<svg class="tails" viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg"></svg></div>` +
+      (wide ? `</div>` : "") + `${quote}${note}</figure>`;
   }
 
   // where the full text was read: case.source_url, or the digest's "**Source:** <link>" line.
@@ -291,8 +298,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const panels = panelList.map((p, i) => panelHTML(ctx, p, i + 1, errors)).join("");
     // Play mode's button stays hidden until play.js is there to answer it (CC.renderComic shows it)
     const play = panelList.length ? '<button type="button" class="play-btn" data-play hidden>▶ Play</button>' : "";
-    // wide panels are too small to read on an upright phone (CSS shows the tip only there)
-    const turnTip = panelList.some((p) => isObj(p) && p.width === "full") ? '<div class="turn-tip">Tip: turn your phone sideways to read the wide panels.</div>' : "";
+    // wide panels swipe sideways on an upright phone (CSS shows the tip only there)
+    const turnTip = panelList.some((p) => isObj(p) && p.width === "full") ? '<div class="turn-tip">Tip: swipe the wide panels sideways to read them.</div>' : "";
     const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
     const remember = rememberLines.length
       ? `<section class="remember cc-off" id="remember" data-section="remember"><h2>Remember this</h2><ol>${rememberLines.map((r) => `<li>${md(r)}</li>`).join("")}</ol></section>` : "";
@@ -378,6 +385,20 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       rs[1].setAttribute("x", r2(cx - w / 2 + 5)); rs[1].setAttribute("width", r2(w - 10));
     });
   }
+
+  // a wide panel's frame fades the side that has more to see; on a computer it never scrolls, so no fade
+  function edgeFades(root) {
+    root.querySelectorAll(".stage-scroll").forEach((f) => {
+      const update = () => {
+        const max = f.scrollWidth - f.clientWidth;
+        f.classList.toggle("more-left", max > 1 && f.scrollLeft > 1);
+        f.classList.toggle("more-right", max > 1 && f.scrollLeft < max - 1);
+      };
+      if (!f._fades) { f._fades = true; f.addEventListener("scroll", update, { passive: true }); }
+      update();
+    });
+  }
+  CC.edgeFades = edgeFades;
 
   function drawTails(root) {
     root.querySelectorAll(".stage").forEach((stage) => {
@@ -472,11 +493,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return ready.then(() => {
       fixPills(root);
       drawTails(root);
+      edgeFades(root);
       const start = typeof location !== "undefined" ? location.hash.slice(1) : "";
       if (start === "remember" || start === "digest") CC.showSection(root, start);
       if (!CC._resizeHooked && typeof window !== "undefined") {
         CC._resizeHooked = true;
-        window.addEventListener("resize", () => drawTails(document));
+        window.addEventListener("resize", () => { drawTails(document); edgeFades(document); });
       }
       return out;
     });

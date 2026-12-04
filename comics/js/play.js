@@ -98,7 +98,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         const text = document.createElement("div");
         text.className = "pl-side-text";
         fig.querySelectorAll(":scope > .cap, :scope > .panel-error, :scope > blockquote.court, :scope > .note").forEach((n) => text.appendChild(n));
-        fig.insertBefore(text, fig.querySelector(".stage"));
+        // before the stage, or before the frame a wide panel's stage sits in
+        fig.insertBefore(text, fig.querySelector(":scope > .stage-scroll, :scope > .stage"));
       }
       box.appendChild(fig);
       // a wide panel is too small to read on an upright phone (CSS shows this only there)

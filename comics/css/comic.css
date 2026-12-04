@@ -72,7 +72,7 @@ html.cc-playing{overflow:hidden}
 .cc-player.pl-side .pl-count{font-size:14px}
 .cc-player.pl-side .pl-page{padding:6px 12px}
 .cc-player.pl-side .pl-page>figure.panel{flex-direction:row;align-items:flex-start}
-.cc-player.pl-side .pl-page>figure.panel>.stage{flex:none}
+.cc-player.pl-side .pl-page>figure.panel>.stage,.cc-player.pl-side .pl-page>figure.panel>.stage-scroll{flex:none}
 .cc-player .pl-side-text{flex:none;overflow-y:auto;border-right:3px solid var(--ink);background:var(--cap)}
 .cc-player .pl-side-text .cap{border-bottom:0;font-size:15px}
 .cc-player .pl-side-text blockquote.court{font-size:14px}
@@ -86,12 +86,21 @@ html.cc-playing{overflow:hidden}
 
 /* panels */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
-.panel{margin:0;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);position:relative;display:flex;flex-direction:column;break-inside:avoid}
+.panel{margin:0;background:#fff;color:var(--ink);border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);position:relative;display:flex;flex-direction:column;break-inside:avoid;min-width:0}
 .panel.full{grid-column:span 2}
 .pnum{position:absolute;top:-13px;left:-13px;z-index:5;width:28px;height:28px;border-radius:50%;background:var(--ink);color:#fff;font-weight:700;font-size:14px;display:flex;align-items:center;justify-content:center;border:2px solid #fff}
 .cap{background:var(--cap);border-bottom:3px solid var(--ink);padding:8px 12px 8px 20px;font-size:16.5px;line-height:1.35;font-weight:700}
 .cap .date{display:inline-block;font-family:'Bangers','Impact',sans-serif;font-weight:400;letter-spacing:.05em;color:#fff;background:var(--red);padding:1px 8px;margin-right:8px;transform:rotate(-2deg);font-size:16px}
 .stage{position:relative;container-type:inline-size;overflow:hidden}
+/* a wide panel on a narrow screen: drawn at a square panel's scale (0.9 of its own size, so words come out
+   as big as in square panels) in a frame you swipe sideways; the side with more fades into the panel's
+   white (render.js edgeFades). Only on the comic page: Play keeps its own layout and its swipes turn pages. */
+main.grid .stage-scroll{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;container-type:inline-size}
+/* ...but never so big that the widest bubble or card (--fit, in panel units) is wider than the screen */
+main.grid .stage-scroll>.stage{min-width:min(calc(var(--W) * .9px),calc(100cqw * var(--W) / var(--fit,1)))}
+main.grid .stage-scroll.more-right{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 40px),transparent)}
+main.grid .stage-scroll.more-left{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 40px),transparent)}
+main.grid .stage-scroll.more-left.more-right{-webkit-mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent);mask-image:linear-gradient(to right,transparent,#000 40px,#000 calc(100% - 40px),transparent)}
 .stage svg.scene,.stage svg.tails{display:block;width:100%;height:auto}
 .stage svg.tails{position:absolute;left:0;top:0;height:100%;z-index:3;pointer-events:none}
 .panel-error{margin:8px;padding:8px 10px;background:#ffe3e3;border:2px solid var(--red);color:#7a0d0d;font-weight:700;font-size:14px}
@@ -140,6 +149,8 @@ section.digest th,section.digest td{border:1px solid #c9c2b0;padding:4px 8px;ver
 .has-errors .panel{outline:4px dashed var(--red);outline-offset:3px}
 
 @media (max-width:820px){.grid{grid-template-columns:1fr}.panel.full{grid-column:auto}section.digest{padding:16px}}
+/* a phone: thinner side margins so the panels run nearly edge to edge; the panel number moves in to stay on screen */
+@media (max-width:600px){.wrap{padding-left:8px;padding-right:8px}.pnum{left:-6px}}
 @media print{main.cc-off{display:grid!important}section.cc-off{display:block!important}body{background:#fff}.panel,header.cover,section.remember{box-shadow:none}.panel{page-break-inside:avoid}header.cover nav,.report{display:none}}
 
 /* online app: header, library, upload page, admin (LexForge colours, day and night) */
