@@ -243,40 +243,9 @@
             font-weight: 400;
         }
 
-        /* Upload Section */
-        .upload-zone {
-            background: var(--card-bg);
-            padding: 60px 40px;
-            border-radius: 20px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-            text-align: center;
-            border: 2px dashed var(--panel-border);
-            margin-bottom: 40px;
-            transition: all 0.3s ease;
-        }
 
-        .upload-zone.dragover {
-            border-color: var(--accent);
-            background-color: var(--hover-bg);
-            transform: scale(1.02);
-        }
 
-        .btn-upload {
-            background: var(--accent);
-            color: white;
-            padding: 14px 35px;
-            border-radius: 10px;
-            cursor: pointer;
-            display: inline-block;
-            font-weight: 700;
-            transition: all 0.2s;
-            margin-top: 15px;
-        }
 
-        .btn-upload:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(52, 152, 219, 0.4);
-        }
 
         /* Toolbar */
         .toolbar {
@@ -1202,21 +1171,70 @@
             text-decoration: none;
         }
 
-        .browse-library-link {
-            margin-top: 18px;
+        /* Subjects: the library's front page lists them, and a subject opens to one list of its sets */
+        .subject-card {
+            background: var(--card-bg);
+            border-radius: 16px;
+            padding: 20px 26px;
+            margin-bottom: 14px;
+            box-shadow: 0 4px 14px rgba(0,0,0,0.04);
+            border: 1px solid rgba(0,0,0,0.03);
+            position: relative;
+            transition: all 0.15s ease;
+        }
+        .subject-card:hover { transform: translateY(-2px); box-shadow: 0 10px 24px rgba(0,0,0,0.08); border-color: rgba(52, 152, 219, 0.25); }
+        .subject-card .subject-name { font-size: 1.15rem; font-weight: 800; color: var(--primary); margin: 0 0 4px; }
+        /* the name is a real link stretched over the card, like a set's card */
+        .subject-card .subject-link { color: inherit; text-decoration: none; }
+        .subject-card .subject-link::after { content: ''; position: absolute; inset: 0; border-radius: 16px; }
+        .subject-card .subject-link:focus-visible { outline: none; }
+        .subject-card .subject-link:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 2px; }
+        .subject-desc { margin: 0 0 8px; color: var(--text-muted); font-size: 0.92rem; line-height: 1.5; }
+        .subject-meta { font-size: 0.85rem; color: var(--text-muted); }
+        .subject-meta .lib-count { color: var(--accent-text); font-weight: 700; }
+        .subject-comics { position: relative; z-index: 1; color: var(--accent-text); font-weight: 700; text-decoration: none; }
+        .subject-comics:hover { text-decoration: underline; }
+        #libraryHead { margin-bottom: 18px; }
+        #libraryHead:empty { display: none; }
+        .subject-back { display: inline-block; margin-bottom: 10px; color: var(--text-muted); font-weight: 700; font-size: 0.9rem; text-decoration: none; }
+        .subject-back:hover { color: var(--primary); text-decoration: underline; }
+        .subject-title { margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; color: var(--primary); line-height: 1.25; }
+        #libraryHead .subject-desc { margin-bottom: 6px; }
+        .type-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 18px; }
+        .type-chips:empty { display: none; }
+        .type-chip {
+            font-family: inherit;
             font-size: 0.85rem;
-            color: var(--text-muted);
-        }
-
-        .browse-library-link a {
-            color: var(--accent);
             font-weight: 700;
-            text-decoration: none;
+            padding: 7px 14px;
+            border-radius: 999px;
+            border: 1px solid var(--scenario-border);
+            background: var(--card-bg);
+            color: var(--text-muted);
+            cursor: pointer;
         }
+        .type-chip:hover { border-color: var(--accent); color: var(--primary); }
+        .type-chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--card-bg); }
+        /* a set's type: Bar Q&A, Recitation, True or False, Drill */
+        .lib-kind {
+            display: inline-block;
+            padding: 0 9px;
+            margin-right: 6px;
+            border-radius: 999px;
+            border: 1px solid var(--scenario-border);
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+        /* the open set's subject and type, above its name */
+        .set-meta { margin: 0 0 4px; font-size: 0.9rem; font-weight: 700; color: var(--text-muted); min-height: 1.4em; }
+        .set-meta a { color: var(--accent-text); text-decoration: none; }
+        .set-meta a:hover { text-decoration: underline; }
+        .set-meta .lib-kind { margin: 0; }
+        body.flash .set-meta, body.answering .set-meta { display: none; }
 
-        .browse-library-link a:hover {
-            text-decoration: underline;
-        }
+
+
 
         @media (max-width: 600px) {
             .container { padding: 20px 15px; }
@@ -1227,6 +1245,8 @@
             .question-text { font-size: 1.15rem; }
 
             .library-card { padding: 18px 20px; }
+            .subject-card { padding: 16px 20px; }
+            .subject-title { font-size: 1.3rem; }
             .library-card .lib-top { flex-direction: column; align-items: stretch; }
             .library-card .lib-copy { width: 100%; }
             .library-card .lib-name { white-space: normal; }
@@ -1317,18 +1337,12 @@
         </nav>
     </header>
 
-    <div class="upload-zone" id="dropZone">
-        <p style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 5px;">Ready to test your knowledge?</p>
-        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 25px;">Drop your JSON file here or use the button below</p>
-        <input type="file" id="fileInput" accept=".json" style="display: none;">
-        <label for="fileInput" class="btn-upload">Select JSON File</label>
-        <p class="browse-library-link">or <a href="?">browse the public library</a></p>
-    </div>
-
     <div id="libraryUI" class="hidden">
+        <div id="libraryHead"></div>
         <div class="library-toolbar">
-            <input type="text" id="librarySearch" placeholder="Search library by name...">
+            <input type="text" id="librarySearch" placeholder="Search every set by name...">
         </div>
+        <div id="typeChips" class="type-chips"></div>
         <div id="libraryList"></div>
         <div class="library-foot">
             <button type="button" class="lib-manage" id="manageBtn" title="Rename or delete sets (needs the admin passphrase)">Manage</button>
@@ -1336,6 +1350,7 @@
     </div>
 
     <div id="mainUI" class="hidden">
+        <div id="setMeta" class="set-meta"></div>
         <h2 id="setTitle" class="set-title"></h2>
         <div class="toolbar">
             <button type="button" class="btn-secondary btn-fc-back" id="fcExit">&larr; Back</button>
@@ -1362,18 +1377,6 @@
     </div>
 
     <div id="toast" class="toast"></div>
-
-    <div id="modalOverlay" class="modal-overlay hidden">
-        <div class="modal">
-            <h2 class="modal-title">Name this study set</h2>
-            <p class="modal-subtitle">Saved sets appear in the public Library and via the share link. Cancel to keep this session local-only.</p>
-            <input type="text" id="modalInput" class="modal-input" placeholder="e.g. Title 7 Reviewer" autocomplete="off">
-            <div class="modal-actions">
-                <button class="btn-secondary" id="modalCancel" type="button">Keep Private</button>
-                <button class="btn-primary" id="modalConfirm" type="button">Save &amp; Share</button>
-            </div>
-        </div>
-    </div>
 
     <div id="dialogOverlay" class="modal-overlay hidden">
         <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dialogTitle">
@@ -1406,8 +1409,7 @@
     }
 
     let currentData = [];
-    // The open set's name (library name, or file name for a private file) and the key
-    // its Answering Mode sitting is saved under on this device.
+    // The open set's name, and the key its Answering Mode sitting is saved under on this device.
     let currentSetName = '';
     // shows the open set's name above the list and in the browser tab
     function setSetName(name) {
@@ -1417,9 +1419,7 @@
     }
     let currentSetKeyP = Promise.resolve('none');
 
-    const fileInput = document.getElementById('fileInput');
     const contentDiv = document.getElementById('content');
-    const dropZone = document.getElementById('dropZone');
     const mainUI = document.getElementById('mainUI');
     const libraryUI = document.getElementById('libraryUI');
     const libraryList = document.getElementById('libraryList');
@@ -1429,7 +1429,15 @@
     const searchBar = document.getElementById('searchBar');
     const toastEl = document.getElementById('toast');
 
+    // The library: every set (newest first) and every subject (A to Z). A set's `subjects` maps each
+    // subject it sits under to its place in that subject's list, and `kind` is its type.
     let libraryRows = [];
+    let librarySubjects = [];
+    let libraryGrouped = false;  // false while the database has no subjects: every set in one list
+    let currentSubject = null;   // the open subject's code, 'none' for sets not filed yet, null on the front page
+    let currentKind = '';        // the type the open subject's list is filtered to ('' = all)
+    const NOT_FILED = { id: 'none', name: 'Not yet filed', description: 'Sets that have not been placed under a subject yet.' };
+    const KIND_ORDER = ['Bar Q&A', 'Recitation', 'True or False', 'Drill'];
 
     // Transition motion. Each helper adds a class that takes itself off when its animation
     // ends, so nothing is left behind, and does nothing when the reader prefers reduced motion.
@@ -1553,31 +1561,6 @@
         if (!stored) applyTheme(e.matches ? 'dark' : 'light');
     });
 
-    // Drag and Drop Listeners
-    dropZone.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        dropZone.classList.add('dragover');
-    });
-
-    dropZone.addEventListener('dragleave', () => {
-        dropZone.classList.remove('dragover');
-    });
-
-    dropZone.addEventListener('drop', (e) => {
-        e.preventDefault();
-        dropZone.classList.remove('dragover');
-        const file = e.dataTransfer.files[0];
-        if (file && file.name.endsWith('.json')) {
-            processFile(file);
-        } else {
-            alert("Please drop a valid .json file.");
-        }
-    });
-
-    fileInput.addEventListener('change', (e) => {
-        if (e.target.files[0]) processFile(e.target.files[0]);
-    });
-
     searchBar.addEventListener('input', () => {
         renderQuestions(filterData(searchBar.value));
         if (!motion.typing(searchBar)) motion.fade(contentDiv);
@@ -1585,7 +1568,8 @@
 
     // Library search, forgiving like the Case Comics search: accents (ñ = n), punctuation,
     // word order, and a small typo in a longer word. Every word typed has to match the start
-    // of some word of the set's name ("civil replevin", "wages labor", "replevn").
+    // of some word of the set's name ("civil replevin", "wages labor", "replevn"). On the front
+    // page the names of the set's subjects count too, so "agency" finds everything filed there.
     function searchKey(s) {
         return String(s == null ? '' : s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
             .replace(/[.'\u2019]/g, '').replace(/[^a-z0-9]+/g, ' ').replace(/\b(vs|versus)\b/g, 'v').trim();
@@ -1611,60 +1595,18 @@
         const max = q.length >= 8 ? 2 : q.length >= 4 ? 1 : 0;
         return max > 0 && (editDistance(q, t, max) <= max || (t.length > q.length && editDistance(q, t.slice(0, q.length), max) <= max));
     }
-    function libraryMatches(query) {
+    function libraryMatches(query, rows, withSubjects) {
         const words = searchKey(query).split(' ').filter(Boolean);
-        if (!words.length) return libraryRows;
-        return libraryRows.filter(r => {
-            const tokens = searchKey(r.name).split(' ');
+        if (!words.length) return rows;
+        return rows.filter(r => {
+            const tokens = searchKey(r.name + (withSubjects ? ' ' + subjectNames(r).join(' ') : '')).split(' ');
             return words.every(q => tokens.some(t => searchWordMatches(q, t)));
         });
     }
 
     librarySearch.addEventListener('input', () => {
-        renderLibraryList(libraryMatches(librarySearch.value), motion.typing(librarySearch) ? undefined : 'fade');
+        renderLibrary(motion.typing(librarySearch) ? undefined : 'fade');
     });
-
-    async function sha256Hex(text) {
-        const buf = new TextEncoder().encode(text);
-        const hashBuf = await crypto.subtle.digest('SHA-256', buf);
-        return Array.from(new Uint8Array(hashBuf))
-            .map(b => b.toString(16).padStart(2, '0'))
-            .join('');
-    }
-
-    function promptForName(defaultName) {
-        return new Promise((resolve) => {
-            const overlay = document.getElementById('modalOverlay');
-            const input = document.getElementById('modalInput');
-            const confirmBtn = document.getElementById('modalConfirm');
-            const cancelBtn = document.getElementById('modalCancel');
-
-            input.value = defaultName || '';
-            overlay.classList.remove('hidden');
-            setTimeout(() => { input.focus(); input.select(); }, 50);
-
-            const cleanup = () => {
-                motion.ghostOut(overlay);
-                overlay.classList.add('hidden');
-                confirmBtn.removeEventListener('click', onConfirm);
-                cancelBtn.removeEventListener('click', onCancel);
-                input.removeEventListener('keydown', onKey);
-                overlay.removeEventListener('click', onOverlay);
-            };
-            const onConfirm = () => { const v = input.value; cleanup(); resolve(v); };
-            const onCancel = () => { cleanup(); resolve(null); };
-            const onKey = (e) => {
-                if (e.key === 'Enter') onConfirm();
-                else if (e.key === 'Escape') onCancel();
-            };
-            const onOverlay = (e) => { if (e.target === overlay) onCancel(); };
-
-            confirmBtn.addEventListener('click', onConfirm);
-            cancelBtn.addEventListener('click', onCancel);
-            input.addEventListener('keydown', onKey);
-            overlay.addEventListener('click', onOverlay);
-        });
-    }
 
     // Generic in-page dialog. Resolves with the input text (when an input is shown),
     // true (confirm without input), or null (cancelled).
@@ -1731,7 +1673,7 @@
     }
 
     function refreshLibraryList(how) {
-        renderLibraryList(libraryMatches(librarySearch.value), how);
+        renderLibrary(how);
     }
 
     function adminError(error) {
@@ -1829,7 +1771,6 @@
 
     function showLibraryView() {
         contentDiv.innerHTML = '';
-        dropZone.classList.add('hidden');
         mainUI.classList.add('hidden');
         libraryUI.classList.remove('hidden');
         navLibrary.classList.add('active');
@@ -1879,8 +1820,104 @@
         `;
     }
 
-    // how: 'ripple' when the list first arrives, 'fade' for search results, else no motion
-    function renderLibraryList(rows, how) {
+    const byName = (a, b) => a.name.localeCompare(b.name);
+    const subjectIdsOf = (row) => Object.keys(row.subjects || {});
+    function subjectById(id) {
+        return id === 'none' ? NOT_FILED : (librarySubjects.find(s => s.id === id) || null);
+    }
+    function subjectNames(row) {
+        return subjectIdsOf(row).map(id => subjectById(id)).filter(Boolean).map(s => s.name).sort((a, b) => a.localeCompare(b));
+    }
+    // a subject's sets, in the order the subject keeps them; 'none' gives the sets not filed yet
+    function setsOf(subjectId) {
+        if (subjectId === 'none') return libraryRows.filter(r => subjectIdsOf(r).length === 0);
+        return libraryRows.filter(r => subjectId in (r.subjects || {})).sort((a, b) => a.subjects[subjectId] - b.subjects[subjectId]);
+    }
+    const countSets = (n) => n === 1 ? '1 set' : n + ' sets';
+    const countComics = (n) => n === 1 ? '1 comic' : n + ' comics';
+
+    // The whole library view for where the reader is: the subjects, one subject's list, or search results.
+    function renderLibrary(how) {
+        const query = librarySearch.value;
+        const subject = libraryGrouped && currentSubject ? subjectById(currentSubject) : null;
+        renderLibraryHead(subject);
+        librarySearch.placeholder = subject ? 'Search this subject...' : 'Search every set by name...';
+        document.title = subject ? subject.name + ' · LexForge' : 'LexForge';
+        if (!libraryGrouped) {
+            renderTypeChips([]);
+            renderLibraryList(libraryMatches(query, libraryRows, false), how);
+            return;
+        }
+        if (subject) {
+            const all = setsOf(subject.id);
+            renderTypeChips(all);
+            renderLibraryList(libraryMatches(query, all.filter(r => !currentKind || r.kind === currentKind), false), how);
+            return;
+        }
+        renderTypeChips([]);
+        if (searchKey(query)) renderLibraryList(libraryMatches(query, libraryRows, true), how, true);
+        else renderSubjectList(how);
+    }
+
+    // above a subject's list: the way back, its name and description, and its comics if it has any
+    function renderLibraryHead(subject) {
+        const head = document.getElementById('libraryHead');
+        if (!subject) { head.innerHTML = ''; return; }
+        const comics = subject.comic_count || 0;
+        head.innerHTML = `
+            <a class="subject-back" href="?">&larr; All subjects</a>
+            <h2 class="subject-title">${escapeHtml(subject.name)}</h2>
+            ${subject.description ? `<p class="subject-desc">${escapeHtml(subject.description)}</p>` : ''}
+            ${comics ? `<a class="subject-comics" href="comics/?subject=${encodeURIComponent(subject.id)}">${countComics(comics)} for this subject &rarr;</a>` : ''}
+        `;
+    }
+
+    // one button per type the subject holds, and none when they are all the same type
+    function renderTypeChips(rows) {
+        const box = document.getElementById('typeChips');
+        const have = [...new Set(rows.map(r => r.kind).filter(Boolean))];
+        const kinds = [...KIND_ORDER.filter(k => have.includes(k)), ...have.filter(k => !KIND_ORDER.includes(k)).sort()];
+        if (kinds.length < 2) { box.innerHTML = ''; currentKind = ''; return; }
+        if (!kinds.includes(currentKind)) currentKind = '';
+        box.innerHTML = ['', ...kinds].map(k =>
+            `<button type="button" class="type-chip" data-kind="${escapeHtml(k)}" aria-pressed="${k === currentKind}">${escapeHtml(k || 'All')}</button>`).join('');
+    }
+    document.getElementById('typeChips').addEventListener('click', (e) => {
+        const chip = e.target.closest('.type-chip');
+        if (!chip) return;
+        currentKind = chip.dataset.kind;
+        const url = new URL(window.location.href);
+        if (currentKind) url.searchParams.set('kind', currentKind); else url.searchParams.delete('kind');
+        window.history.replaceState({}, '', url);
+        renderLibrary('fade');
+    });
+
+    // the front page: every subject that holds a set, then the sets nobody has filed yet
+    function renderSubjectList(how) {
+        libraryList.innerHTML = '';
+        const shown = librarySubjects.map(s => ({ s, n: setsOf(s.id).length })).filter(x => x.n > 0);
+        const loose = setsOf('none').length;
+        if (loose) shown.push({ s: NOT_FILED, n: loose });
+        shown.forEach(({ s, n }) => {
+            const card = document.createElement('div');
+            card.className = 'subject-card';
+            const comics = s.comic_count || 0;
+            card.innerHTML = `
+                <h3 class="subject-name"><a class="subject-link" href="?subject=${encodeURIComponent(s.id)}">${escapeHtml(s.name)}</a></h3>
+                ${s.description ? `<p class="subject-desc">${escapeHtml(s.description)}</p>` : ''}
+                <div class="subject-meta"><span class="lib-count">${countSets(n)}</span>${comics
+                    ? ` &nbsp;&middot;&nbsp; <a class="subject-comics" href="comics/?subject=${encodeURIComponent(s.id)}">${countComics(comics)}</a>` : ''}</div>
+            `;
+            libraryList.appendChild(card);
+        });
+        const cards = libraryList.querySelectorAll('.subject-card');
+        if (how === 'ripple') motion.ripple(cards);
+        else if (how === 'fade') cards.forEach(card => motion.fade(card));
+    }
+
+    // how: 'ripple' when the list first arrives, 'fade' for search results, else no motion.
+    // withSubjects adds each set's subjects to its card (search across the whole library).
+    function renderLibraryList(rows, how, withSubjects) {
         libraryList.innerHTML = '';
         if (!rows || rows.length === 0) {
             renderLibraryEmpty('No matches.', '', '');
@@ -1891,6 +1928,7 @@
             card.className = 'library-card';
             const count = row.question_count ?? 0;
             const countLabel = count === 1 ? '1 challenge' : count + ' challenges';
+            const where = withSubjects ? subjectNames(row).join(', ') : '';
             card.innerHTML = `
                 <div class="lib-top">
                     <h3 class="lib-name"><a class="lib-link" href="?id=${encodeURIComponent(row.id)}">${escapeHtml(row.name)}</a></h3>
@@ -1898,8 +1936,8 @@
                 </div>
                 <div class="lib-bottom">
                     <div class="lib-meta">
-                        <span class="lib-count">${escapeHtml(countLabel)}</span>
-                        &nbsp;&middot;&nbsp; uploaded ${escapeHtml(relativeTime(row.created_at))}
+                        ${row.kind ? `<span class="lib-kind">${escapeHtml(row.kind)}</span>` : ''}<span class="lib-count">${escapeHtml(countLabel)}</span>
+                        &nbsp;&middot;&nbsp; added ${escapeHtml(relativeTime(row.created_at))}${where ? ` &nbsp;&middot;&nbsp; ${escapeHtml(where)}` : ''}
                     </div>
                     ${adminSecret ? `<div class="lib-admin">
                         <button class="lib-action" type="button" data-act="rename">Rename</button>
@@ -1930,35 +1968,46 @@
 
     async function loadLibrary() {
         if (!sb) {
-            renderLibraryEmpty(
-                "Library unavailable — Supabase isn't configured in this build.",
-                'Upload a file instead',
-                '?upload=1'
-            );
+            renderLibraryEmpty("The library can't be reached right now. Check your connection, then try again.", 'Try again', '?');
             return;
         }
         showLibrarySkeletons(6);
-        const { data, error } = await sb.rpc('list_study_sets');
-        if (error) {
-            renderLibraryEmpty(
-                'Could not load library: ' + error.message,
-                'Retry',
-                '?'
-            );
+        const [sets, subjects] = await Promise.all([sb.rpc('list_study_sets'), sb.rpc('list_subjects')]);
+        if (sets.error) {
+            renderLibraryEmpty('Could not load library: ' + sets.error.message, 'Retry', '?');
             return;
         }
-        if (!data || data.length === 0) {
-            renderLibraryEmpty(
-                'No study sets uploaded yet.',
-                'Upload one',
-                '?upload=1'
-            );
+        if (!sets.data || sets.data.length === 0) {
+            renderLibraryEmpty('The library has no study sets yet.', '', '');
             return;
         }
-        libraryRows = data;
+        libraryRows = sets.data;
+        librarySubjects = subjects.error || !Array.isArray(subjects.data) ? [] : subjects.data.slice().sort(byName);
+        libraryGrouped = librarySubjects.length > 0;
+        // a subject that is unknown or holds nothing goes to the front page
+        if (currentSubject && !(libraryGrouped && subjectById(currentSubject) && setsOf(currentSubject).length)) {
+            currentSubject = null;
+            currentKind = '';
+            window.history.replaceState({}, '', window.location.pathname);
+        }
         manageBtn.textContent = adminSecret ? 'Done managing' : 'Manage';
         manageBtn.classList.toggle('on', !!adminSecret);
         refreshLibraryList('ripple');
+    }
+
+    // The open set's subjects (each a link to its list) and its type, above its name.
+    async function showSetMeta(id) {
+        const box = document.getElementById('setMeta');
+        box.textContent = '';
+        if (!sb) return;
+        const [sets, subjects] = await Promise.all([sb.rpc('list_study_sets'), sb.rpc('list_subjects')]);
+        if (sets.error || subjects.error || !Array.isArray(sets.data) || !Array.isArray(subjects.data)) return;
+        const row = sets.data.find(r => r.id === id);
+        if (!row) return;
+        const mine = subjects.data.filter(s => s.id in (row.subjects || {})).sort(byName);
+        const links = mine.map(s => `<a href="?subject=${encodeURIComponent(s.id)}">${escapeHtml(s.name)}</a>`).join(', ');
+        const kind = row.kind ? `<span class="lib-kind">${escapeHtml(row.kind)}</span>` : '';
+        box.innerHTML = links + (links && kind ? ' &middot; ' : '') + kind;
     }
 
     async function loadSharedSet(id) {
@@ -1987,105 +2036,22 @@
         currentSetKeyP = Promise.resolve('id:' + row.id);
         setShareId(row.id);
         renderQuestions(currentData);
+        showSetMeta(row.id);
     }
 
-    async function processFile(file) {
-        let text;
-        try {
-            text = await file.text();
-        } catch (err) {
-            alert('Could not read file.');
-            return;
-        }
-
-        let parsed;
-        try {
-            parsed = JSON.parse(text);
-        } catch (err) {
-            alert('Error: File must be valid JSON.');
-            console.error(err);
-            return;
-        }
-        if (!Array.isArray(parsed)) {
-            alert('Error: JSON root must be an array.');
-            return;
-        }
-
-        currentData = parsed;
-        setSetName(file.name.replace(/\.json$/i, ''));
-        currentSetKeyP = sha256Hex(text).then(h => 'file:' + h, () => 'name:' + currentSetName);
-        dropZone.classList.add('hidden');
-        mainUI.classList.remove('hidden');
-        renderQuestions(currentData);
-
-        if (!sb) return;  // upload/share disabled; local-only session
-
-        // Hash the contents and check if this file is already in the library.
-        let hash;
-        try {
-            hash = await sha256Hex(text);
-        } catch (err) {
-            console.error(err);
-            showToast('Could not hash file', true);
-            return;
-        }
-
-        const { data: existing, error: lookupErr } = await sb.rpc('lookup_by_hash', { p_hash: hash });
-        if (lookupErr) {
-            showToast('Lookup failed: ' + lookupErr.message, true);
-            return;
-        }
-        if (existing && existing.length > 0) {
-            // Already in the DB — skip the prompt and the upload, just surface the link.
-            setShareId(existing[0].id);
-            adoptLibraryKey(existing[0].id, existing[0].name);
-            showToast('Already in library');
-            return;
-        }
-
-        // New file — ask for a name, then upload.
-        const defaultName = file.name.replace(/\.json$/i, '');
-        const name = await promptForName(defaultName);
-        if (name === null) return;  // user cancelled — keep local-only
-        const trimmed = name.trim();
-        if (!trimmed) {
-            showToast('Name was empty — kept private', true);
-            return;
-        }
-
-        try {
-            const { data: id, error } = await sb.rpc('upload_study_set', {
-                p_hash: hash,
-                p_name: trimmed,
-                p_data: parsed,
-            });
-            if (error) {
-                showToast(error.message, true);
-                return;
-            }
-            setShareId(id);
-            adoptLibraryKey(id, trimmed);
-            showToast('Saved to library');
-        } catch (err) {
-            console.error(err);
-            showToast('Upload failed: ' + err.message, true);
-        }
-    }
-
-    // Route on URL params: ?id=X → shared set, ?upload=1 → upload page, else → library.
-    // The library is the front page; old ?library=1 links land there too.
+    // Route on URL params: ?id=X opens a set, ?subject=X a subject's list, anything else the library's
+    // front page. Uploading is not part of the site, so the old ?upload=1 address lands on the library.
     {
         const params = new URLSearchParams(window.location.search);
         const shareId = params.get('id');
-        const showUpload = params.get('upload') === '1';
         if (shareId) {
-            dropZone.classList.add('hidden');
             mainUI.classList.remove('hidden');
             showSkeletons(3);
             loadSharedSet(shareId);
-        } else if (showUpload) {
-            // the upload page has no nav link of its own; it opens by its address (?upload=1)
         } else {
+            if (params.has('upload')) window.history.replaceState({}, '', window.location.pathname);
+            currentSubject = params.get('subject') || null;
+            currentKind = params.get('kind') || '';
             showLibraryView();
         }
     }
@@ -2375,8 +2341,8 @@
 
     /* === Answering core: end === */
 
-    // Everything below that writes a set's text into the page escapes it first (escapeHtml): anyone
-    // can upload a set, so its text is shown as text and never read as markup.
+    // Everything below that writes a set's text into the page escapes it first (escapeHtml), so a
+    // set's text is shown as text and never read as markup.
     function formatParagraphs(text, autoSplit) {
         return splitParagraphs(text, autoSplit).map(p => `<p>${escapeHtml(p)}</p>`).join('');
     }
@@ -2648,7 +2614,6 @@
         // Space and Enter already press a focused button; leave them to it.
         if ((e.key === ' ' || e.key === 'Enter') && t.closest('button')) return;
         if (!document.getElementById('dialogOverlay').classList.contains('hidden')) return;
-        if (!document.getElementById('modalOverlay').classList.contains('hidden')) return;
         if (e.key === 'ArrowRight' || e.key === 'PageDown') { e.preventDefault(); fcStep(1); }
         else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); fcStep(-1); }
         else if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); fcFlip(); }
@@ -2772,28 +2737,6 @@
         try { return window.localStorage; } catch (e) { return null; }
     }
 
-    // On the live site an uploaded file switches to its library link (?id=...) once the
-    // library lookup or upload finishes, and a refresh then opens it by that id. So its
-    // sitting moves from the file key to the library key, even if Start came first.
-    function adoptLibraryKey(id, name) {
-        if (name) setSetName(name);
-        const newKey = 'id:' + id;
-        const oldKeyP = currentSetKeyP;
-        currentSetKeyP = Promise.resolve(newKey);
-        oldKeyP.then((oldKey) => {
-            if (oldKey === newKey) return;
-            const store = getStorage();
-            const live = ans.sitting && ans.sitting.setKey === oldKey ? ans.sitting : null;
-            const s = live || loadSitting(store, oldKey);
-            if (s) {
-                s.setKey = newKey;
-                if (name) s.setName = name;
-                if (saveSitting(store, s)) clearSitting(store, oldKey);
-            }
-            if (ans.key === oldKey) ans.key = newKey;
-        });
-    }
-
     const PDFMAKE_URL = 'https://cdn.jsdelivr.net/npm/pdfmake@0.3.13/build/pdfmake.min.js';
     const PDFMAKE_FONTS_URL = 'https://cdn.jsdelivr.net/npm/pdfmake@0.3.13/build/vfs_fonts.js';
 
@@ -2803,8 +2746,7 @@
     ];
 
     async function renderAnswering() {
-        // The key can change while we wait (an uploaded file found in the library), so
-        // keep waiting until it settles.
+        // The key is a promise; keep waiting until it settles.
         let keyP;
         do {
             keyP = currentSetKeyP;
