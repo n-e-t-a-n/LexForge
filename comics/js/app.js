@@ -81,8 +81,26 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     .replace(/[.'’]/g, "").replace(/[^a-z0-9]+/g, " ").replace(/\b(vs|versus)\b/g, "v").trim();
   const ALIASES = [["ca", "court of appeals"], ["sec", "securities and exchange commission"],
     ["cir", "commissioner of internal revenue"], ["rtc", "regional trial court"]];
+  // The initials of each party's name in a case title, the way people shorten them: "sec" and "urphi" for
+  // Securities and Exchange Commission v. Universal Rightfield Property Holdings, Inc. Small words are
+  // skipped (Metropolitan Bank and Trust Company is "mbtc"), and each name also gives its initials without
+  // Inc., Corp. and the like ("urph", "cnmeg"). A one-word party has none.
+  const SMALL = new Set(["and", "of", "the", "for", "in", "on", "at", "to", "by", "a", "an", "de", "del", "dela", "la", "las", "los", "ng", "mga", "y", "et", "al"]);
+  const COMPANY = new Set(["inc", "incorporated", "corp", "corporation", "co", "company", "ltd", "limited", "llc", "group"]);
+  app.initials = function (title) {
+    const out = [];
+    for (const party of ` ${app.searchKey(title)} `.split(" v ")) {
+      const words = party.split(" ").filter((w) => w && !SMALL.has(w) && !/^\d/.test(w));
+      for (const list of [words, words.filter((w) => !COMPANY.has(w))]) {
+        const short = list.map((w) => w[0]).join("").slice(0, 12);
+        if (list.length >= 2 && !out.includes(short)) out.push(short);
+      }
+    }
+    return out;
+  };
   // what a card can be found by: its name (with its case number), full title (every party's name),
-  // subject, topic and G.R. number
+  // subject, topic and G.R. number, then the parties' initials, each marked with "=" (they are matched
+  // by their start only, never by a near miss)
   app.searchIndex = function (r) {
     let key = app.searchKey([r.name, r.full_title, r.subject, r.topic, r.cite].join(" "));
     const padded = ` ${key} `;
@@ -90,7 +108,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       if (padded.includes(` ${short} `)) key += " " + long;
       else if (padded.includes(` ${long} `)) key += " " + short;
     }
-    return key;
+    return key + app.initials(r.full_title).map((s) => " =" + s).join("");
   };
   function editDistance(a, b, max) {  // stops early once the distance passes max
     if (Math.abs(a.length - b.length) > max) return max + 1;
@@ -117,7 +135,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   app.searchMatch = function (query, index) {
     const words = app.searchKey(query).split(" ").filter(Boolean);
     const tokens = String(index || "").split(" ");
-    return words.every((q) => tokens.some((t) => wordMatches(q, t)));
+    // a party's initials match from their start, and need at least two letters typed
+    return words.every((q) => tokens.some((t) => (t[0] === "=" ? q.length >= 2 && t.startsWith(q, 1) : wordMatches(q, t))));
   };
 
   // ------------------------------------------------------------ the library API (Supabase functions over fetch)
