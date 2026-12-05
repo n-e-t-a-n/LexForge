@@ -396,6 +396,48 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     });
   }
 
+  // A name tag (a pill) keeps a little room from the top and bottom edges of its panel. Many tags sit on the
+  // floor strip under a person, written so the tag's bottom lands exactly on the panel's bottom edge.
+  // pillShift says how far a tag moves (+ up, - down) to get PILL_ROOM units from the edge. It stops short,
+  // or stays put, rather than come within PILL_GAP of other writing or a face, so no tag is pushed into its
+  // neighbour. Boxes are {x, y, w, h} in panel units.
+  const PILL_ROOM = 4, PILL_GAP = 1;
+  CC.pillShift = function (box, H, others) {
+    if (!(H > 0) || H < box.h + 2 * PILL_ROOM) return 0;   // a tag as tall as its panel has nowhere to go
+    const want = box.y + box.h > H - PILL_ROOM ? box.y + box.h - (H - PILL_ROOM) : box.y < PILL_ROOM ? box.y - PILL_ROOM : 0;
+    if (!want) return 0;
+    const beside = (o) => box.x < o.x + o.w + PILL_GAP && o.x < box.x + box.w + PILL_GAP;        // close enough sideways to meet
+    const apart = (y, o) => Math.max(o.y - (y + box.h), y - (o.y + o.h));                        // the gap up and down; negative when they overlap
+    const clear = (dy) => (others || []).every((o) => !beside(o) || apart(box.y - dy, o) >= PILL_GAP || apart(box.y - dy, o) >= apart(box.y, o));
+    for (let d = Math.abs(want); d > 0.01; d -= 0.5) {
+      const dy = Math.sign(want) * d;
+      if (clear(dy)) return r2(dy);
+    }
+    return 0;
+  };
+
+  function roomForPills(root) {
+    root.querySelectorAll(".stage").forEach((stage) => {
+      const sr = stage.getBoundingClientRect(), W = +stage.dataset.w, H = +stage.dataset.h;
+      if (!sr.width || !W || !H) return;   // not on screen (another tab is showing): measured the next time it is
+      const k = sr.width / W;
+      const unit = (el) => { const r = el.getBoundingClientRect(); return { x: (r.left - sr.left) / k, y: (r.top - sr.top) / k, w: r.width / k, h: r.height / k }; };
+      const heads = [...stage.querySelectorAll("g.cc-item[data-head]")].map((g) => { const [x, y, w, h] = g.dataset.head.split(",").map(Number); return { x, y, w, h }; });
+      const writing = [...stage.querySelectorAll(".bub, g.cc-text, g.cc-pill, g.cc-stamp, g.cc-burst")];
+      stage.querySelectorAll("svg.scene > g.cc-pill[data-i]").forEach((g) => {
+        const r = g.querySelector("rect"), tx = g.querySelector("text");
+        if (!r || !tx) return;
+        const box = { x: +r.getAttribute("x"), y: +r.getAttribute("y"), w: +r.getAttribute("width"), h: +r.getAttribute("height") };
+        if (box.y >= PILL_ROOM && box.y + box.h <= H - PILL_ROOM) return;
+        // the others are measured now, so a tag moved a moment ago counts where it is
+        const dy = CC.pillShift(box, H, writing.filter((el) => el !== g).map(unit).concat(heads));
+        if (!dy) return;
+        r.setAttribute("y", r2(box.y - dy));
+        tx.setAttribute("y", r2(+tx.getAttribute("y") - dy));
+      });
+    });
+  }
+
   // where a tap on a frame's arrow goes: one screenful along (dir 1 right, -1 left), and all the way to
   // the end when less than a quarter of a screenful would be left over. A panel about two screens wide
   // so goes from one half to the other in one tap.
@@ -528,7 +570,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       a.classList.toggle("on", on);
       if (on) a.setAttribute("aria-current", "true"); else a.removeAttribute("aria-current");
     });
-    if (key === "comic") { fixPills(root); drawTails(root); edgeFades(root); }
+    if (key === "comic") { fixPills(root); roomForPills(root); drawTails(root); edgeFades(root); }
     return key;
   };
 
@@ -553,6 +595,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     }
     return ready.then(() => {
       fixPills(root);
+      roomForPills(root);
       drawTails(root);
       edgeFades(root);
       const start = typeof location !== "undefined" ? location.hash.slice(1) : "";

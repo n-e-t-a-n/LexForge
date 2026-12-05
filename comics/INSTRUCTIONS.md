@@ -126,7 +126,7 @@ Any item can have `"computed": true` with `"working": "..."`. Ids are only neede
 ## Layout recipe (this is what worked for Cemco)
 
 - **Floor:** add an `asset` `ground` with `x` 0, `y` = the floor line, `opts.width` = the panel width and `opts.height` = panel height minus the floor line. Put it first. In a 280-tall panel the floor line is around y 250.
-- **People** stand with their feet on the floor line (`y` = floor). Put a name tag under each one as a `pill` at (x, floor + 19), with `opts.size` 12 and `colors.main` = the character's color.
+- **People** stand with their feet on the floor line (`y` = floor). Put a name tag under each one as a `pill` at (x, floor + 15), with `opts.size` 12 and `colors.main` = the character's color. That centers the tag in a 30-tall floor, clear of the floor line and of the panel's bottom edge.
 - **Speech:** put the bubble above the speaker, with its top-left corner high in the panel and `w` between 150 and 240. Aim the tail at the speaker's head: give the person an `id` and use `"tail": {"item": "<id>", "point": "top"}`. Keep bubbles off faces.
 - **Papers:** to make text on a held paper readable, set `holds_scale` to about 1.6.
 - **Verdicts:** use a `stamp` (AFFIRMED, REVERSED, VOID, ESTOPPED) placed over the thing it judges. Use a `burst` for YES or NO on an issue panel.
