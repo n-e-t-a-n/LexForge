@@ -289,9 +289,11 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (openSubject) {
       const s = openSubject;
       document.title = `${s.name} \u00b7 Case Comics`;
-      body.innerHTML = `<div class="subj-head"><a class="subj-back" href="./">&larr; All subjects</a><h2 class="subj-title">${esc(s.name)}</h2>` +
-        (s.description ? `<p class="subj-desc">${esc(s.description)}</p>` : "") +
-        (s.set_count ? `<a class="subj-sets" href="../?subject=${encodeURIComponent(s.id)}">${plural(s.set_count, "Q&amp;A set", "Q&amp;A sets")} for this subject &rarr;</a>` : "") + "</div>" +
+      // the head: a button back, the subject's name, a button across to its Q&A sets (the description
+      // stays on the front page's card). The arrows are drawn: the buttons' lettering has none of its own.
+      const arrow = (dir) => `<svg class="subj-arrow ${dir}" viewBox="0 0 20 14" aria-hidden="true"><path d="M0 4h11V0l9 7-9 7v-4H0z"/></svg>`;
+      body.innerHTML = `<div class="subj-head"><a class="subj-back" href="./">${arrow("left")}All subjects</a><h2 class="subj-title">${esc(s.name)}</h2>` +
+        (s.set_count ? `<a class="subj-sets" href="../?subject=${encodeURIComponent(s.id)}">${plural(s.set_count, "Q&amp;A set", "Q&amp;A sets")} for this subject${arrow("right")}</a>` : "") + "</div>" +
         tools + `<div class="cards">${comicsOf(rows, s.id).map((r) => cardHTML(r)).join("")}</div>` + none;
     } else if (grouped) {
       // the front page: the subjects; every comic's card waits out of sight for a search
