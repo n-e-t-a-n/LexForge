@@ -394,6 +394,16 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         const [x, y, w, h] = g.dataset.box.split(",").map(Number);
         outside(+g.dataset.i, { left: sr.left + x * scale, top: sr.top + y * scale, right: sr.left + (x + w) * scale, bottom: sr.top + (y + h) * scale });
       });
+      // a name tag still on the panel's top or bottom edge: the page moves a tag 4 units inside (render.js,
+      // roomForPills), so one that is left there has other writing or a face right beside it
+      const panelH = +stage.dataset.h;
+      if (panelH) stage.querySelectorAll("svg.scene > g.cc-pill[data-i]").forEach((g) => {
+        const r = g.querySelector("rect");
+        if (!r) return;
+        const top = +r.getAttribute("y"), bottom = top + +r.getAttribute("height");
+        if (bottom > panelH - 4 + 0.05 || top < 4 - 0.05) warnings.push({ panel: pn, item: +g.dataset.i, code: "tag-at-edge",
+          msg: "this name tag sits on the panel's edge and something right beside it keeps it there; leave 4 units to the edge and 2 between a tag and other writing (move the tag or what is next to it, or make the floor taller)" });
+      });
       // text written on a drawing (a sign, a paper's title) that is too wide for its space
       stage.querySelectorAll("svg.scene text[data-maxw]").forEach((t) => {
         const maxw = +t.dataset.maxw, w = t.getBBox().width;

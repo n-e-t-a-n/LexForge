@@ -127,6 +127,12 @@ Any item can have `"computed": true` with `"working": "..."`. Ids are only neede
 
 - **Floor:** add an `asset` `ground` with `x` 0, `y` = the floor line, `opts.width` = the panel width and `opts.height` = panel height minus the floor line. Put it first. In a 280-tall panel the floor line is around y 250.
 - **People** stand with their feet on the floor line (`y` = floor). Put a name tag under each one as a `pill` at (x, floor + 15), with `opts.size` 12 and `colors.main` = the character's color. That centers the tag in a 30-tall floor, clear of the floor line and of the panel's bottom edge.
+- **Room for name tags.** A size-12 tag is 22 tall. Keep every tag at least 4 units from the panel's top and bottom edges, and at least 2 units from other writing (another tag, a stamp, a burst, a bubble).
+  - One row of tags needs a 30-tall floor, with the tags at floor + 15.
+  - Two rows need a 54-tall floor, with the rows at floor + 15 and floor + 39.
+  - Three rows need a 78-tall floor, with the rows at floor + 15, floor + 39 and floor + 63.
+  - A stamp goes on the thing it marks (the paper, the building), never on the tag under it.
+  - The page moves a tag off the edge by itself only when nothing is in its way. A tag it cannot move gets a `tag-at-edge` warning.
 - **Speech:** put the bubble above the speaker, with its top-left corner high in the panel and `w` between 150 and 240. Aim the tail at the speaker's head: give the person an `id` and use `"tail": {"item": "<id>", "point": "top"}`. Keep bubbles off faces.
 - **Papers:** to make text on a held paper readable, set `holds_scale` to about 1.6.
 - **Verdicts:** use a `stamp` (AFFIRMED, REVERSED, VOID, ESTOPPED) placed over the thing it judges. Use a `burst` for YES or NO on an issue panel.
@@ -152,6 +158,7 @@ Any item can have `"computed": true` with `"working": "..."`. Ids are only neede
 | `text-overlap` | two labels or bubbles overlap, or one covers a face | move one of them |
 | `text-covered` | a drawing listed later covers a label | move one, or list the label after the drawing |
 | `outside` | an item sticks out of the panel | move it in, shrink it, or make the panel taller |
+| `tag-at-edge` | a name tag sits on the panel's top or bottom edge, and other writing or a face beside it keeps the page from moving it | leave 4 units to the edge and 2 between a tag and other writing: move the tag or its neighbour, or make the floor taller (see Room for name tags) |
 | `number-not-in-digest` (warning) | a number or date isn't in the digest | check it; if you worked it out, mark the item computed with working |
 | `text-too-small` (warning) | text is too small to read | make it bigger, or raise `holds_scale` for text on a held object |
 | `text-hidden` (warning) | writing on a drawing (a paper's title, a sign) is under a later item, often a stamp | move the stamp lower on the paper so the title stays readable |
