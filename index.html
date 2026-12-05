@@ -1162,14 +1162,31 @@
         .subject-card .subject-link:focus-visible::after { outline: 3px solid var(--accent); outline-offset: 2px; }
         .subject-desc { margin: 0 0 8px; color: var(--text-muted); font-size: 0.92rem; line-height: 1.5; }
         .subject-card .subject-desc { margin-bottom: 0; }
-        .subject-comics { position: relative; z-index: 1; color: var(--accent-text); font-weight: 700; text-decoration: none; }
-        .subject-comics:hover { text-decoration: underline; }
-        #libraryHead { margin-bottom: 18px; }
+        /* a subject's page: a button back, its name, a button across to its comics */
+        #libraryHead { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
         #libraryHead:empty { display: none; }
-        .subject-back { display: inline-block; margin-bottom: 10px; color: var(--text-muted); font-weight: 700; font-size: 0.9rem; text-decoration: none; }
-        .subject-back:hover { color: var(--primary); text-decoration: underline; }
-        .subject-title { margin: 0 0 6px; font-size: 1.5rem; font-weight: 800; color: var(--primary); line-height: 1.25; }
-        #libraryHead .subject-desc { margin-bottom: 6px; }
+        .subject-back, .subject-comics {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            max-width: 100%;
+            box-sizing: border-box;
+            padding: 9px 16px;
+            border-radius: 10px;
+            border: 1px solid var(--scenario-border);
+            font-weight: 700;
+            font-size: 0.92rem;
+            line-height: 1.3;
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .subject-back { background: var(--card-bg); color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
+        .subject-back:hover { border-color: var(--accent); transform: translateY(-1px); }
+        .subject-comics { background: var(--accent-text); border-color: var(--accent-text); color: var(--card-bg); }
+        .subject-comics:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(52, 152, 219, 0.35); }
+        .subject-arrow { flex: none; width: 16px; height: 16px; }
+        .subject-arrow.left { transform: scaleX(-1); }
+        .subject-title { margin: 0; font-size: 1.5rem; font-weight: 800; color: var(--primary); line-height: 1.25; }
         .type-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: -8px 0 18px; }
         .type-chips:empty { display: none; }
         .type-chip {
@@ -1748,16 +1765,17 @@
         else renderSubjectList(how);
     }
 
-    // above a subject's list: the way back, its name and description, and its comics if it has any
+    // above a subject's list: a button back, its name, and a button across to its comics if it has any
+    // (the description stays on the front page's card)
     function renderLibraryHead(subject) {
         const head = document.getElementById('libraryHead');
         if (!subject) { head.innerHTML = ''; return; }
         const comics = subject.comic_count || 0;
+        const arrow = (dir) => `<svg class="subject-arrow ${dir}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg>`;
         head.innerHTML = `
-            <a class="subject-back" href="?">&larr; All subjects</a>
+            <a class="subject-back" href="?">${arrow('left')}All subjects</a>
             <h2 class="subject-title">${escapeHtml(subject.name)}</h2>
-            ${subject.description ? `<p class="subject-desc">${escapeHtml(subject.description)}</p>` : ''}
-            ${comics ? `<a class="subject-comics" href="comics/?subject=${encodeURIComponent(subject.id)}">${countComics(comics)} for this subject &rarr;</a>` : ''}
+            ${comics ? `<a class="subject-comics" href="comics/?subject=${encodeURIComponent(subject.id)}">${countComics(comics)} for this subject${arrow('right')}</a>` : ''}
         `;
     }
 
