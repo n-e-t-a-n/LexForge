@@ -193,9 +193,12 @@ section.digest .dg-in{min-height:0;overflow:hidden}
 section.digest .dg-in>:first-child{margin-top:0}
 section.digest .dg-in>:last-child{margin-bottom:0}
 section.digest h4.shut+.dg-body .dg-in{visibility:hidden;transition:visibility 0s .22s}
-section.digest .dg-all{display:block;margin:1.1em 0 -.6em auto;font-family:'Comic Neue','Comic Sans MS',sans-serif;font-weight:700;font-size:14.5px;color:var(--ink);background:#fff;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:3px 11px;cursor:pointer}
-section.digest .dg-all:hover{background:var(--cap)}
-@media (prefers-reduced-motion:reduce){section.digest h4,section.digest .dg-body,section.digest .dg-head svg,section.digest h4.shut+.dg-body .dg-in{transition:none}}
+section.digest .dg-all{display:flex;align-items:center;gap:8px;margin:1.2em 0 -.4em auto;font-family:'Bangers','Impact',sans-serif;font-weight:400;letter-spacing:.05em;font-size:19px;line-height:1.2;color:#fff;background:var(--navy);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);padding:6px 15px;cursor:pointer;transition:transform .12s ease,box-shadow .12s ease,background-color .12s ease}
+section.digest .dg-all svg{flex:none;width:17px;height:17px;transition:transform .2s ease}
+section.digest .dg-all.shut svg{transform:rotate(180deg)}
+section.digest .dg-all:hover{background:var(--red);transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+section.digest .dg-all:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--ink)}
+@media (prefers-reduced-motion:reduce){section.digest h4,section.digest .dg-body,section.digest .dg-head svg,section.digest h4.shut+.dg-body .dg-in,section.digest .dg-all,section.digest .dg-all svg{transition:none}}
 @media print{section.digest h4.shut{margin-bottom:1.33em}section.digest h4.shut+.dg-body{grid-template-rows:1fr}section.digest h4.shut+.dg-body .dg-in{visibility:visible}section.digest .dg-all,section.digest .dg-head svg{display:none}}
 section.digest h6{font-size:16px;margin-top:1.1em}
 section.digest blockquote{margin:.7em 0;padding:.4em 1em;border-left:4px solid #9aa9c4;background:#f5f7fb}

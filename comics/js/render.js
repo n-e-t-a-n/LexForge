@@ -594,7 +594,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const all = document.createElement("button");
     all.type = "button";
     all.className = "dg-all";
-    all.textContent = "Collapse all";
+    // a double arrow (up: the sections will close; turned over: they will open), then the words
+    all.innerHTML = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8l5-5 5 5M3 14l5-5 5 5"/></svg><span>Collapse all</span>';
     heads[0].before(all);
     const shut = (h) => h.classList.contains("shut");
     const fold = (h, on) => { h.classList.toggle("shut", on); h.firstElementChild.setAttribute("aria-expanded", String(!on)); };
@@ -603,7 +604,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       if (!btn) return;
       if (btn === all) { const on = !heads.every(shut); heads.forEach((h) => fold(h, on)); }
       else fold(btn.parentNode, !shut(btn.parentNode));
-      all.textContent = heads.every(shut) ? "Open all" : "Collapse all";
+      all.classList.toggle("shut", heads.every(shut));
+      all.lastElementChild.textContent = heads.every(shut) ? "Open all" : "Collapse all";
     });
   };
 
