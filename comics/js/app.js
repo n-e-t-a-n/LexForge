@@ -384,7 +384,44 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const end = grid.lastElementChild;
     const toRemember = end.querySelector('[data-end="remember"]');
     if (toRemember) toRemember.addEventListener("click", (e) => { e.preventDefault(); remember.click(); window.scrollTo(0, 0); });
-    end.querySelector('[data-end="top"]').addEventListener("click", (e) => { e.preventDefault(); window.scrollTo(0, 0); });
+    end.querySelector('[data-end="top"]').addEventListener("click", (e) => { e.preventDefault(); quickTop(); });
+  }
+
+  // Back to top: a quick scroll you can watch, about half a second however long the comic is. The page is
+  // moved frame by frame here (the browser's own smooth scroll takes a second and a half on a long comic,
+  // and some phones skip it). It starts and ends gently, stops the moment the reader touches the page, and
+  // a reader who asked for reduced motion is taken to the top at once.
+  const TOP_MS = 450;
+  function quickTop() {
+    const doc = document.documentElement, from = window.scrollY || doc.scrollTop || 0;
+    if (from <= 0) return;
+    // each step lands where it is put, with none of the browser's own easing on top: the scroll is asked
+    // for as "instant", and for a browser that does not know that word, the page's smooth scrolling is
+    // switched off for the moment (reading the style back makes the browser take the change in)
+    const was = doc.style.scrollBehavior;
+    doc.style.scrollBehavior = "auto";
+    void getComputedStyle(doc).scrollBehavior;
+    const put = (y) => { try { window.scrollTo({ left: 0, top: y, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); } };
+    if (!CC.motionOk() || typeof requestAnimationFrame !== "function") {
+      put(0);
+      doc.style.scrollBehavior = was;
+      return;
+    }
+    const HANDS = ["wheel", "touchstart", "mousedown", "keydown"];
+    let start = null, stopped = false;
+    const stop = () => { stopped = true; };
+    const done = () => { doc.style.scrollBehavior = was; HANDS.forEach((ev) => window.removeEventListener(ev, stop)); };
+    HANDS.forEach((ev) => window.addEventListener(ev, stop, { passive: true }));
+    const step = (now) => {
+      if (stopped) return done();
+      if (start === null) start = now;
+      const k = Math.min(1, (now - start) / TOP_MS);
+      const eased = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+      put(Math.round(from * (1 - eased)));
+      if (k < 1) requestAnimationFrame(step);
+      else done();
+    };
+    requestAnimationFrame(step);
   }
 
 })(CC);
