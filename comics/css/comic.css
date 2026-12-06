@@ -180,6 +180,23 @@ section.digest{margin:38px 0 0;background:#fff;color:var(--ink);border:3px solid
 section.digest h3{font-size:24px;line-height:1.25}
 section.digest h4{font-size:20px;margin-top:1.4em;border-bottom:2px solid #ddd;padding-bottom:3px}
 section.digest h5{font-size:17.5px;margin-top:1.2em}
+/* the main headings fold (render.js): the heading's line is a button, and what is under it closes like a blind */
+section.digest .dg-head{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent}
+section.digest .dg-head svg{flex:none;width:18px;height:18px;color:var(--navy);transition:transform .2s ease}
+section.digest .dg-head:hover{color:var(--navy)}
+section.digest h4.shut .dg-head svg{transform:rotate(-90deg)}
+section.digest h4{transition:margin-bottom .22s ease}
+section.digest h4.shut{margin-bottom:0}
+section.digest .dg-body{display:grid;grid-template-rows:1fr;transition:grid-template-rows .22s ease}
+section.digest h4.shut+.dg-body{grid-template-rows:0fr}
+section.digest .dg-in{min-height:0;overflow:hidden}
+section.digest .dg-in>:first-child{margin-top:0}
+section.digest .dg-in>:last-child{margin-bottom:0}
+section.digest h4.shut+.dg-body .dg-in{visibility:hidden;transition:visibility 0s .22s}
+section.digest .dg-all{display:block;margin:1.1em 0 -.6em auto;font-family:'Comic Neue','Comic Sans MS',sans-serif;font-weight:700;font-size:14.5px;color:var(--ink);background:#fff;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);padding:3px 11px;cursor:pointer}
+section.digest .dg-all:hover{background:var(--cap)}
+@media (prefers-reduced-motion:reduce){section.digest h4,section.digest .dg-body,section.digest .dg-head svg,section.digest h4.shut+.dg-body .dg-in{transition:none}}
+@media print{section.digest h4.shut{margin-bottom:1.33em}section.digest h4.shut+.dg-body{grid-template-rows:1fr}section.digest h4.shut+.dg-body .dg-in{visibility:visible}section.digest .dg-all,section.digest .dg-head svg{display:none}}
 section.digest h6{font-size:16px;margin-top:1.1em}
 section.digest blockquote{margin:.7em 0;padding:.4em 1em;border-left:4px solid #9aa9c4;background:#f5f7fb}
 section.digest a{color:var(--navy);word-break:break-all}

@@ -383,18 +383,21 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       '<a href="#top" data-end="top">Back to top</a><a href="./">Library</a></div></div>');
     const end = grid.lastElementChild;
     const toRemember = end.querySelector('[data-end="remember"]');
-    if (toRemember) toRemember.addEventListener("click", (e) => { e.preventDefault(); remember.click(); window.scrollTo(0, 0); });
+    // Remember this rides the same quick scroll up, and the page changes over once it is at the top
+    if (toRemember) toRemember.addEventListener("click", (e) => { e.preventDefault(); quickTop(() => remember.click()); });
     end.querySelector('[data-end="top"]').addEventListener("click", (e) => { e.preventDefault(); quickTop(); });
   }
 
   // Back to top: a quick scroll you can watch, about half a second however long the comic is. The page is
   // moved frame by frame here (the browser's own smooth scroll takes a second and a half on a long comic,
   // and some phones skip it). It starts and ends gently, stops the moment the reader touches the page, and
-  // a reader who asked for reduced motion is taken to the top at once.
+  // a reader who asked for reduced motion is taken to the top at once. "then" runs when the page has
+  // arrived (or the reader has stopped it): the end card's Remember this button changes the page there.
   const TOP_MS = 450;
-  function quickTop() {
+  function quickTop(then) {
     const doc = document.documentElement, from = window.scrollY || doc.scrollTop || 0;
-    if (from <= 0) return;
+    const after = () => { if (typeof then === "function") then(); };
+    if (from <= 0) return after();
     // each step lands where it is put, with none of the browser's own easing on top: the scroll is asked
     // for as "instant", and for a browser that does not know that word, the page's smooth scrolling is
     // switched off for the moment (reading the style back makes the browser take the change in)
@@ -403,6 +406,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     void getComputedStyle(doc).scrollBehavior;
     const put = (y) => { try { window.scrollTo({ left: 0, top: y, behavior: "instant" }); } catch (e) { window.scrollTo(0, y); } };
     if (!CC.motionOk() || typeof requestAnimationFrame !== "function") {
+      after();   // the page changes first, as it always has, then sits at the top
       put(0);
       doc.style.scrollBehavior = was;
       return;
@@ -410,7 +414,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const HANDS = ["wheel", "touchstart", "mousedown", "keydown"];
     let start = null, stopped = false;
     const stop = () => { stopped = true; };
-    const done = () => { doc.style.scrollBehavior = was; HANDS.forEach((ev) => window.removeEventListener(ev, stop)); };
+    const done = () => { doc.style.scrollBehavior = was; HANDS.forEach((ev) => window.removeEventListener(ev, stop)); after(); };
     HANDS.forEach((ev) => window.addEventListener(ev, stop, { passive: true }));
     const step = (now) => {
       if (stopped) return done();

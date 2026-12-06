@@ -561,6 +561,52 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     el._ccDone = done;
   };
 
+  // The Full digest's main headings (Parties, Facts, Case Background, Issues, Ruling, Doctrine) fold. Each
+  // becomes a button that hides or shows what is under it, down to the next main heading, and one button
+  // above them folds or opens them all. Everything starts open, so the digest reads as it always has. The
+  // case's own title and the headings under Ruling are left as they are. A digest with one main heading,
+  // or none, has nothing to fold.
+  const FOLD_MARK = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l5 5 5-5"/></svg>';
+  CC.foldDigest = function (root) {
+    const digest = root && root.querySelector("section.digest");
+    if (!digest || digest.querySelector(".dg-head")) return;
+    const heads = [...digest.children].filter((el) => el.tagName === "H4");
+    if (heads.length < 2) return;
+    heads.forEach((h, i) => {
+      const body = document.createElement("div"), inner = document.createElement("div");
+      body.className = "dg-body";
+      body.id = `dg-${i + 1}`;
+      inner.className = "dg-in";
+      for (let n = h.nextElementSibling; n && n.tagName !== "H4" && n.tagName !== "H3"; n = h.nextElementSibling) inner.appendChild(n);
+      body.appendChild(inner);
+      h.after(body);
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "dg-head";
+      btn.setAttribute("aria-expanded", "true");
+      btn.setAttribute("aria-controls", body.id);
+      const words = document.createElement("span");
+      while (h.firstChild) words.appendChild(h.firstChild);
+      btn.appendChild(words);
+      btn.insertAdjacentHTML("beforeend", FOLD_MARK);
+      h.appendChild(btn);
+    });
+    const all = document.createElement("button");
+    all.type = "button";
+    all.className = "dg-all";
+    all.textContent = "Collapse all";
+    heads[0].before(all);
+    const shut = (h) => h.classList.contains("shut");
+    const fold = (h, on) => { h.classList.toggle("shut", on); h.firstElementChild.setAttribute("aria-expanded", String(!on)); };
+    digest.addEventListener("click", (e) => {
+      const btn = e.target.closest && e.target.closest(".dg-head, .dg-all");
+      if (!btn) return;
+      if (btn === all) { const on = !heads.every(shut); heads.forEach((h) => fold(h, on)); }
+      else fold(btn.parentNode, !shut(btn.parentNode));
+      all.textContent = heads.every(shut) ? "Open all" : "Collapse all";
+    });
+  };
+
   const SECTIONS = ["comic", "remember", "digest"];
   CC.showSection = function (root, key) {
     if (!SECTIONS.includes(key) || !root.querySelector(`[data-section="${key}"]`)) key = "comic";
@@ -587,6 +633,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       if (!was || was.dataset.tab !== key) CC.animateIn(root.querySelector(`[data-section="${key}"]`), "cc-rise");
       try { history.replaceState(null, "", key === "comic" ? location.pathname + location.search : `#${key}`); } catch (err) { /* file pages may refuse */ }
     }));
+    CC.foldDigest(root);
     // Play mode (play.js), where the page has it
     const play = root.querySelector("[data-play]");
     if (play && CC.play) {
