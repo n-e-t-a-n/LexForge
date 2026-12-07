@@ -127,6 +127,17 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     doorway(-24, 24, 42, c.door) + rect(10, -58, 34, 26, c.window, { sw: 2 }) + path("M27,-58 V-32 M10,-45 H44", { sw: 1.6 }) +
     (o.sign ? signBoard(0, -88, 52, 16, o.sign) : ""));
 
+  // Same size and anchor as house, so it can replace a house in a panel without moving anything.
+  bldg("family-home", "Family home (a house under the law's protection)", [134, 120],
+    { main: "#f3d9a4", roof: "#b5473a", trim: "#8d5a3b", window: GLASS, door: "#7a4b2a", shield: "#2e6db4", heart: "#d1495b" }, (o, c) =>
+    CC.get("house").draw({ sign: o.sign }, c) +
+    `<g data-heart="1"><path d="M0,-98.5 C-11,-106 -5,-113 0,-107.5 C5,-113 11,-106 0,-98.5 Z" fill="${c.heart}" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></g>` +
+    (o.shield ? `<g data-shield="1"><path d="M-34,-67 H-14 V-56 Q-14,-47 -24,-44 Q-34,-47 -34,-56 Z" fill="${c.shield}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+      `<path d="M-29,-58 l4,4 l7,-8" fill="none" stroke="#ffffff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></g>` : ""),
+    { options: { sign: "text", shield: [true, false] }, defaults: { sign: "", shield: true },
+      points: { top: [0, -120], door: [0, 0], left: [-67, -60], right: [67, -60], shield: [-24, -56] },
+      notes: "The dwelling house where a family lives: the family home that the Family Code keeps safe from execution, forced sale or attachment (Arts. 152 to 162). Same size as house. The heart marks it as the family's home and the shield over the door as protected. shield false draws it unprotected: a home whose exemption was lost, never proved, or does not reach the debt. sign names the family or the place." });
+
   bldg("nipa-hut", "Nipa hut (bamboo house on stilts)", [126, 124], { main: "#d9b77a", roof: "#a8874f", trim: "#8a6a3d" }, (o, c) =>
     [-40, -14, 14, 40].map((x) => rect(x - 2.5, -32, 5, 32, c.trim, { sw: 1.5 })).join("") + rect(-48, -36, 96, 6, c.trim, { sw: 2 }) +
     rect(-44, -80, 88, 44, c.main) + path("M-30,-80 V-36 M-16,-80 V-36 M2,-80 V-36 M18,-80 V-36 M34,-80 V-36", { stroke: "#b08f55", sw: 1.4 }) +

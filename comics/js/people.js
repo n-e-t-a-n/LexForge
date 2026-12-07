@@ -18,6 +18,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     police:       { main: "#1f3f77", accent: "#f2c230", legs: "#18305c" },
     military:     { main: "#5b6b3a", accent: "#3f4a28", legs: "#4d5a30" },
     guard:        { main: "#dfe9f5", accent: "#22395c", legs: "#1f1f24" },
+    sheriff:      { main: "#b89b6a", accent: "#d4a017", legs: "#5a4a2e" },
     doctor:       { main: "#ffffff", accent: "#6aa3d8", legs: "#4b5563" },
     nurse:        { main: "#5fb3a8", accent: "#ffffff", legs: "#5fb3a8" },
     chef:         { main: "#ffffff", accent: "#c62828", legs: "#55575e" },
@@ -196,6 +197,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       case "military": return base + [[-9, -60], [6, -54], [-4, -44], [9, -38], [-12, -36]].map(([x, y]) => ellipse(x, y, 4.5, 3, a, { sw: 0 })).join("") +
         rect(-17, -36, 34, 5, "#3a3122", { sw: 1 });
       case "guard": return base + tie(INK) + circle(-10, -60, 3, a, { sw: 1.2 }) + rect(4, -62, 9, 6, "#d4a017", { rx: 1, sw: 1.2 });
+      // court sheriff or process server: khaki shirt, a star badge, a dark belt
+      case "sheriff": return base + path("M-6,-70 L0,-63 L6,-70", { sw: 1.6 }) + rect(4, -61, 9, 7, m, { rx: 1, sw: 1.3 }) + rect(-17, -36, 34, 5, "#3a3122", { sw: 1 }) +
+        `<g data-badge="1">${poly([[-9, -64.5], [-7.6, -60.4], [-3.3, -60.4], [-6.8, -57.8], [-5.5, -53.7], [-9, -56.2], [-12.5, -53.7], [-11.2, -57.8], [-14.7, -60.4], [-10.4, -60.4]], a, { sw: 1.1 })}</g>`;
       case "doctor": return rect(-17, -70, 34, 42, a, { rx: 11 }) + tie("#22395c") +
         poly([[-19, -70], [-4, -70], [-4, -14], [-21, -14]], m, { sw: 2.2 }) + poly([[19, -70], [4, -70], [4, -14], [21, -14]], m, { sw: 2.2 }) +
         rect(8, -50, 9, 8, m, { rx: 1, sw: 1.4 }) + path("M11,-52 V-46", { stroke: "#2b5797", sw: 1.8 });
@@ -398,7 +402,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     },
     defaults: { body: "adult", skin: "t2", hair: "short", outfit: "casual", headwear: "none", accessories: [], pose: "stand", face: "smile", holds: "none" },
     colors: { main: null, accent: null, legs: null, hair: "#2b2118", skin: null, hat: null },
-    notes: "Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Point speech tails at 'top'. Poses: 'sign' writes at a desk or table (holds 'pen'); 'shake' reaches out at waist height, so two people facing each other (flip one) whose x are about 80 apart meet hand to hand; 'oath' raises the right hand (holds goes to the left hand, e.g. 'law-book'); 'carry' cradles 'baby' in both arms; 'cuffed' has the hands behind the back (add police beside); 'run' and 'punch' are mid-action; 'lie' lays the person on the ground with the head to the left of x (flip to put the head right), for the injured, the ill, the sleeping or the dead (faces 'hurt', 'ko', 'sleep'). Walking out with one's things: pose 'walk' holding 'box'. A bride: outfit 'bride' with headwear 'veil'.",
+    notes: "Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Pose 'hold' carries the object in front of the face, so above holds_scale 1.1 it covers the face: for a paper, book or bag that must be read, use pose 'give', which holds it out to the side. Point speech tails at 'top'. Poses: 'sign' writes at a desk or table (holds 'pen'); 'shake' reaches out at waist height, so two people facing each other (flip one) whose x are about 80 apart meet hand to hand; 'oath' raises the right hand (holds goes to the left hand, e.g. 'law-book'); 'carry' cradles 'baby' in both arms; 'cuffed' has the hands behind the back (add police beside); 'run' and 'punch' are mid-action; 'lie' lays the person on the ground with the head to the left of x (flip to put the head right), for the injured, the ill, the sleeping or the dead (faces 'hurt', 'ko', 'sleep'). Walking out with one's things: pose 'walk' holding 'box'. A bride: outfit 'bride' with headwear 'veil'.",
     draw(o, c) {
       const s = k(o);
       const inner = drawAdult(o, c);

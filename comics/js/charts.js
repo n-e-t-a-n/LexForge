@@ -376,7 +376,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const bars = rows(o.bars).slice(0, 20).map((b, i) => ({ label: str(b.label, 40), v: Math.max(0, CC.num(b.value, 0)), note: str(b.note, 30),
       color: CC.safeColor(b.color, PALETTE[i % PALETTE.length]) }));
     const W = Math.max(200, Math.min(1200, CC.num(o.width, 380))), thr = Math.max(0, CC.num(o.threshold, 0));
-    const top = (o.title ? 30 : 6) + (o.threshold_label ? 20 : 4);
+    // Room for the threshold's label. A chart with no threshold keeps the same room, so charts drawn
+    // before the default line was dropped (2026-12-07) sit exactly where they did.
+    const top = (o.title ? 30 : 6) + (o.threshold_label || !(thr > 0) ? 20 : 4);
     const labelW = Math.min(W * 0.4, Math.max(40, ...bars.map((b) => tw(b.label, 13) + 12)));
     const max = Math.max(CC.num(o.max, 0), thr, ...bars.map((b) => b.v), 1e-9);
     return { bars, W, thr, top, labelW, max, areaW: W - labelW - 60, H: top + bars.length * 32 + 8 };
@@ -386,10 +388,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     sizeFor: (o) => { const L = barsLayout(o); return [L.W, L.H]; }, anchorFor: () => [0, 0],
     pointsFor: (o) => { const L = barsLayout(o); return { top: [CC.r2(L.W / 2), 0], bars_left: [CC.r2(L.labelW), CC.r2(L.top)] }; },
     options: { bars: "list", max: "number", threshold: "number", threshold_label: "text", title: "text", width: "number" },
-    defaults: { title: "", width: 380, max: 100, threshold: 66.67, threshold_label: "2/3 vote needed",
+    defaults: { title: "", width: 380, max: 100, threshold: 0, threshold_label: "",
       bars: [{ label: "For", value: 72, note: "72%" }, { label: "Against", value: 28, note: "28%" }] },
     colors: { threshold: "#c62828" },
-    notes: "bars: [{label, value, note, color}] drawn left to right from the same start (up to 20). The scale runs to max (default: the biggest value). note is printed after the bar (else the value). threshold draws a dashed line at that value with threshold_label above it (a quorum, a 2/3 vote, a legal cap). For votes, quorum counts, amounts claimed versus awarded, holdings compared. value, max and threshold go up to 2000, so give big amounts in a unit that fits (e.g. millions: 51.78 and 1) and print the real amounts in note.",
+    notes: "bars: [{label, value, note, color}] drawn left to right from the same start (up to 20). The scale runs to max (default: the biggest value). note is printed after the bar (else the value). No threshold line is drawn unless you set threshold: then a dashed line is drawn at that value, with threshold_label above it if you give one (a quorum, a 2/3 vote, a legal cap). For votes, quorum counts, amounts claimed versus awarded, holdings compared. value, max and threshold go up to 2000, so give big amounts in a unit that fits (e.g. millions: 51.78 and 1) and print the real amounts in note.",
     draw(o, c) {
       const L = barsLayout(o);
       let g = o.title ? txt(L.W / 2, 18, str(o.title, 80), { size: 15 }) : "";

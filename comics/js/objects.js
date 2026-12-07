@@ -193,6 +193,69 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     [0, 1, 2].map((i) => path(`M-22,${-56 + i * 9} H22`, { stroke: "#c9c2a8", sw: 2.5 })).join("") + circle(16, -18, 8, c.seal, { sw: 1.6 }) + path("M12,-10 l-3,9 M20,-10 l3,9", { stroke: c.seal, sw: 2 }),
     { options: { title: "text" }, defaults: { title: "LAND TITLE" } });
 
+  // batch 5 (family-law papers). certificate, writ and dna-test share the document's size and anchor,
+  // so any of them can replace a document in a panel, or in a hand, without moving anything.
+  const paperTitleAt = (title, w, top, max = 10) => {
+    if (!title) return { svg: "", next: top + 16 };
+    const t = String(title), rows = t.split("\n"), size = fit(rows.reduce((a, b) => (a.length > b.length ? a : b)), w, max, 0.56);
+    return { svg: txt(0, top + size * 0.8, t, { size, maxw: w + 4 }), next: top + size * 0.8 + size * 1.2 * (rows.length - 1) + 9 };
+  };
+  const seal = (x, y, r, fill) => `<g data-seal="1">` + poly([[x - r * 0.6, y + r * 0.5], [x - r, y + r * 2], [x - r * 0.15, y + r * 1.35]], fill, { sw: 1.2 }) +
+    poly([[x + r * 0.6, y + r * 0.5], [x + r, y + r * 2], [x + r * 0.15, y + r * 1.35]], fill, { sw: 1.2 }) +
+    circle(x, y, r, fill, { sw: 1.6 }) + circle(x, y, r * 0.55, "none", { stroke: "#ffffff", sw: 1.2 }) + "</g>";
+
+  obj("certificate", "Certificate (bordered paper with a ribbon seal)", [70, 90], { main: "#fbf6e6", frame: "#2e5c9a", seal: "#c0392b" }, (o, c) => {
+    const t = paperTitleAt(o.title, 48, -80);
+    const n = Math.max(0, Math.min(3, Math.floor((-36 - t.next) / 8) + 1));
+    return rect(-35, -90, 70, 90, c.main, { sw: 2.4 }) + rect(-30, -85, 60, 80, "none", { stroke: c.frame, sw: 1.8 }) +
+      [[-30, -85], [30, -85], [-30, -5], [30, -5]].map(([x, y]) => circle(x, y, 2.6, c.frame, { sw: 0, stroke: "none" })).join("") + t.svg +
+      Array.from({ length: n }, (_, i) => path(`M-19,${CC.r2(t.next + i * 8)} H19`, { stroke: "#c9c2a8", sw: 2.4 })).join("") + seal(0, -24, 8, c.seal);
+  }, { options: { title: "text" }, defaults: { title: "CERTIFICATE" },
+    notes: "An official record or certificate: birth, baptismal, marriage or death certificate, a civil registry record, a decree of adoption, a stock or gift certificate. title may use \\n for two lines (BIRTH\\nCERTIFICATE reads better than one long line). Same size as document, so a person can hold it the same way. Put a stamp on top for VOID, SIMULATED, CANCELLED and the like." });
+
+  obj("writ", "Writ or court order (legal paper with a wax seal)", [70, 90], { main: "#ffffff", fold: "#d8d8de", margin: "#c0392b", seal: "#a8232f" }, (o, c) => {
+    const t = String(o.title || ""), rows = t.split("\n"), size = t ? fit(rows.reduce((a, b) => (a.length > b.length ? a : b)), 44, 10, 0.56) : 0;
+    const ty = -90 + 14 + 4 + size * 0.8, next = t ? ty + size * 1.2 * (rows.length - 1) + 9 : -66;
+    const n = Math.max(0, Math.min(4, Math.floor((-34 - next) / 8) + 1));
+    return docDraw({ title: "", lines: 0 }, c) + path("M-27,-84 V-6 M-24,-84 V-6", { stroke: c.margin, sw: 1.1 }) +
+      (t ? txt(4, ty, t, { size, maxw: 48 }) : "") +
+      Array.from({ length: n }, (_, i) => path(`M-18,${CC.r2(next + i * 8)} H${27 - (i % 3) * 7}`, { stroke: "#b9b9c4", sw: 2.4 })).join("") +
+      seal(-9, -22, 7, c.seal) + path("M6,-14 q4,-8 8,0 t8,0", { stroke: "#2b5797", sw: 1.6 }) + path("M6,-9 H24", { sw: 1.1 });
+  }, { options: { title: "text" }, defaults: { title: "WRIT" },
+    notes: "A paper that comes from a court: a writ of execution, attachment, habeas corpus, amparo or injunction, a temporary restraining order, a summons, a subpoena, a hold departure order. title may use \\n for two lines (WRIT OF\\nEXECUTION). Same size as document. For a pleading a party files (petition, complaint, motion) use document." });
+
+  obj("dna-test", "DNA test result (paper with a double helix)", [70, 90], { main: "#ffffff", fold: "#d8d8de", strand: "#2e6db4", strand2: "#c0392b", result: "#1b7a3d" }, (o, c) =>
+    docDraw({ title: o.title, lines: 0 }, c) + `<g data-helix="1">` +
+    [-18, -6, 6, 18].map((x) => path(`M${x},-49 V-35`, { stroke: "#8a8a94", sw: 1.6 })).join("") +
+    path("M-24,-42 q6,-14 12,0 t12,0 t12,0 t12,0", { stroke: c.strand, sw: 2.6 }) + path("M-24,-42 q6,14 12,0 t12,0 t12,0 t12,0", { stroke: c.strand2, sw: 2.6 }) + "</g>" +
+    (o.result ? txt(0, -14, o.result, { size: fit(o.result, 54, 12, 0.56), fill: c.result, maxw: 58 }) : path("M-20,-20 H20 M-20,-12 H12", { stroke: "#b9b9c4", sw: 2.4 })),
+    { options: { title: "text", result: "text" }, defaults: { title: "DNA TEST", result: "" },
+      notes: "A DNA paternity test or its result: proof of filiation, a court-ordered DNA test, a probability of paternity. result is printed under the helix (for example 99.9997%); leave it empty for a test not yet taken. Same size as document. Put a stamp on top for ORDERED, ADMISSIBLE and the like." });
+
+  obj("ledger", "Ledger (book of accounts)", [70, 90], { main: "#2f5d50", spine: "#1f3f36", page: "#fbf6e6", rule: "#c0392b" }, (o, c) =>
+    rect(-35, -90, 70, 90, c.main, { rx: 3, sw: 2.4 }) + rect(-35, -90, 11, 90, c.spine, { rx: 3, sw: 2 }) +
+    rect(-17, -78, 46, 22, c.page, { rx: 2, sw: 1.6 }) + paperTitle(o.title, 40, -63, 10) +
+    rect(-17, -48, 46, 38, c.page, { sw: 1.6 }) + path("M-17,-38 H29 M-17,-29 H29 M-17,-20 H29", { stroke: "#b9b9c4", sw: 1.4 }) + path("M9,-48 V-10 M19,-48 V-10", { stroke: c.rule, sw: 1.2 }),
+    { options: { title: "text" }, defaults: { title: "LEDGER" },
+      notes: "A book of accounts: a ledger, books of account, an audit trail, a customer's charge account, records that do not add up. title is written on the cover label. Put a magnifying-glass beside it for an audit and a stamp on top for DISCREPANCIES." });
+
+  obj("passbook", "Bank passbook", [58, 42], { main: "#1f5fa8", band: "#f2c230" }, (o, c) =>
+    rect(-29, -42, 58, 42, c.main, { rx: 4, sw: 2.2 }) + rect(-29, -14, 58, 6, c.band, { sw: 1.2 }) +
+    (o.text ? txt(0, -24, o.text, { size: fit(o.text, 48, 10, 0.56), fill: "#ffffff", maxw: 52 }) : ""), Object.assign(textOpt("PASSBOOK"), { notes: "A bank passbook: a savings or joint account, a deposit, money one person put in another's name. text is printed on the cover. Small enough to hold; set holds_scale to about 1.4 so the word can be read." }));
+
+  obj("safe", "Safe or safety deposit box", [72, 80], { main: "#6b7280", door: "#9aa3ad", dial: "#e5e7eb" }, (o, c) =>
+    rect(-30, -8, 12, 8, "#3f4650", { sw: 1.6 }) + rect(18, -8, 12, 8, "#3f4650", { sw: 1.6 }) + rect(-36, -80, 72, 74, c.main, { rx: 5, sw: 2.4 }) +
+    (o.state === "open"
+      ? rect(-28, -72, 56, 58, "#2b2f36", { rx: 3, sw: 2 }) + path("M-28,-43 H28", { stroke: "#6b7280", sw: 2 }) + poly([[28, -72], [35, -68], [35, -18], [28, -14]], c.door, { sw: 2 })
+      : rect(-28, -72, 56, 58, c.door, { rx: 3, sw: 2 }) + circle(-4, -43, 11, c.dial, { sw: 2 }) + path("M-4,-54 V-49 M-4,-37 V-32 M-15,-43 H-10 M2,-43 H7", { sw: 1.4 }) + circle(-4, -43, 2.2, INK, { sw: 0 }) +
+        path("M16,-52 V-34", { sw: 4 }) + (o.text ? txt(0, -62, o.text, { size: fit(o.text, 48, 8, 0.56), maxw: 52 }) : "")),
+    { options: { state: ["closed", "open"], text: "text" }, defaults: { state: "closed", text: "" },
+      notes: "A safe or a bank's safety deposit box: papers and valuables kept under lock, a box opened after a death. state: closed (with a dial) or open (empty inside; put a document beside it for what was taken out). text labels the door of a closed safe." });
+
+  obj("pill-bottle", "Pill bottle (medicine)", [34, 58], { main: "#e67e22", cap: "#ffffff", label: "#ffffff" }, (o, c) =>
+    rect(-11, -58, 22, 11, c.cap, { rx: 2, sw: 2 }) + rect(-15, -48, 30, 48, c.main, { rx: 5, sw: 2.2 }) + rect(-15, -37, 30, 23, c.label, { sw: 1.6 }) +
+    (o.text ? txt(0, -22, o.text, { size: fit(o.text, 26, 9, 0.56), maxw: 28 }) : ""), Object.assign(textOpt("Rx"), { notes: "A bottle of medicine: a prescription, a drug or a dose in dispute, an overdose, treatment. text is printed on the label; keep it to one short word. A person can hold it." }));
+
   obj("check", "Check (amount and signature)", [112, 48], { main: "#e6f2e6", line: "#7aa37a", ink: "#2b5797" }, (o, c) =>
     rect(-56, -46, 112, 44, c.main, { rx: 3, sw: 2 }) + path("M-48,-30 H10 M-48,-14 H10", { stroke: c.line, sw: 1.6 }) + rect(18, -38, 32, 14, "#ffffff", { sw: 1.4 }) +
     txt(34, -27, o.text, { size: fit(o.text, 28, 10, 0.56), maxw: 30 }) + path("M18,-14 q5,-8 10,0 t10,0 t10,0", { stroke: c.ink, sw: 1.6 }),
