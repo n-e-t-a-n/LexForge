@@ -19,6 +19,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     military:     { main: "#5b6b3a", accent: "#3f4a28", legs: "#4d5a30" },
     guard:        { main: "#dfe9f5", accent: "#22395c", legs: "#1f1f24" },
     sheriff:      { main: "#b89b6a", accent: "#d4a017", legs: "#5a4a2e" },
+    helper:       { main: "#6fa8dc", accent: "#ffffff", legs: "#3d3d4a" },
     doctor:       { main: "#ffffff", accent: "#6aa3d8", legs: "#4b5563" },
     nurse:        { main: "#5fb3a8", accent: "#ffffff", legs: "#5fb3a8" },
     chef:         { main: "#ffffff", accent: "#c62828", legs: "#55575e" },
@@ -200,6 +201,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       // court sheriff or process server: khaki shirt, a star badge, a dark belt
       case "sheriff": return base + path("M-6,-70 L0,-63 L6,-70", { sw: 1.6 }) + rect(4, -61, 9, 7, m, { rx: 1, sw: 1.3 }) + rect(-17, -36, 34, 5, "#3a3122", { sw: 1 }) +
         `<g data-badge="1">${poly([[-9, -64.5], [-7.6, -60.4], [-3.3, -60.4], [-6.8, -57.8], [-5.5, -53.7], [-9, -56.2], [-12.5, -53.7], [-11.2, -57.8], [-14.7, -60.4], [-10.4, -60.4]], a, { sw: 1.1 })}</g>`;
+      // house helper: a plain dress shirt under a white apron
+      case "helper": return base + path("M-7,-70 Q0,-62 7,-70", { sw: 1.8 }) +
+        `<g data-apron="1">${path("M-8,-59 L-6,-69 M8,-59 L6,-69", { sw: 1.4 })}${rect(-9, -60, 18, 14, a, { rx: 2, sw: 1.4 })}${poly([[-15, -47], [15, -47], [17, -29], [-17, -29]], a, { sw: 1.6 })}</g>`;
       case "doctor": return rect(-17, -70, 34, 42, a, { rx: 11 }) + tie("#22395c") +
         poly([[-19, -70], [-4, -70], [-4, -14], [-21, -14]], m, { sw: 2.2 }) + poly([[19, -70], [4, -70], [4, -14], [21, -14]], m, { sw: 2.2 }) +
         rect(8, -50, 9, 8, m, { rx: 1, sw: 1.4 }) + path("M11,-52 V-46", { stroke: "#2b5797", sw: 1.8 });
@@ -244,6 +248,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       case "bandage": return path("M-17.5,-95 Q0,-102 17.5,-95", { stroke: INK, sw: 8 }) + path("M-17.5,-95 Q0,-102 17.5,-95", { stroke: "#ffffff", sw: 5.5 }) +
         path("M8,-101 l5,4 M13,-101 l-5,4", { stroke: "#c9ccd2", sw: 1.4 });
       case "sling": return path("M-7,-69 L-16,-46", { stroke: "#ffffff", sw: 4 }) + poly([[-23, -49], [1, -48], [-12, -36]], "#ffffff", { sw: 2 });
+      // a gauze pad taped over one eye: an eye injury
+      case "eyepatch": return `<g data-eyepatch="1">${path("M-15,-96 L16,-83", { stroke: INK, sw: 3.6 })}${path("M-15,-96 L16,-83", { stroke: "#ffffff", sw: 2 })}${ellipse(6, -88, 6.2, 5.4, "#ffffff", { sw: 1.6 })}</g>`;
       default: return "";
     }
   }
@@ -318,13 +324,14 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (BEHIND.includes(o.pose)) up += arms;
     up += hairBack + torso(o.outfit, col);
     if (o.body === "pregnant") up += ellipse(0, -40, 15.5, 12.5, col.main, { sw: 2.5 });
-    for (const acc of accs) if (!["glasses", "bandage", "sling"].includes(acc)) up += accessory(acc);
+    for (const acc of accs) if (!["glasses", "bandage", "sling", "eyepatch"].includes(acc)) up += accessory(acc);
     if (!BEHIND.includes(o.pose)) up += arms;
     if (accs.includes("sling")) up += accessory("sling");
     up += circle(0, -87, 17, skin, { sw: 2.5 });
     if (o.body === "elderly") up += path("M-12,-84 l-3,1 M12,-84 l3,1 M-4,-97 h8", { stroke: "#00000055", sw: 1.4 });
     up += hairFront + face(o.face);
     if (accs.includes("glasses")) up += accessory("glasses");
+    if (accs.includes("eyepatch")) up += accessory("eyepatch");
     if (accs.includes("bandage")) up += accessory("bandage");
     if (hijab) up += hijabFront(hatCol);
     if (!hijab) up += headwear(o.headwear, hatCol);
@@ -396,7 +403,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       hair: ["short", "long", "curly", "bun", "bald", "ponytail", "spiky", "wavy"],
       outfit: Object.keys(OUTFIT),
       headwear: ["none", "hardhat", "chef-hat", "police-cap", "nurse-cap", "salakot", "grad-cap", "cap", "helmet", "hijab", "crown", "veil"],
-      accessories: ["glasses", "tie", "stethoscope", "badge", "lanyard", "bag", "bandage", "sling"],
+      accessories: ["glasses", "tie", "stethoscope", "badge", "lanyard", "bag", "bandage", "sling", "eyepatch"],
       pose: Object.keys(ARMS),
       face: Object.keys(FACES),
     },

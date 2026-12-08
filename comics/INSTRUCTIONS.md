@@ -173,7 +173,7 @@ When the upload page says all checks passed, tell the person:
 
 ## Drawing catalog
 
-150 drawings. Size is width x height in panel units at size 1, for the default options. Anchor is the point that sits at the item's x, y, measured from the drawing's top-left corner. Points are named spots (in units from the anchor) you can aim bubble tails and arrows at. Every color slot takes any CSS color, such as "#c62828".
+160 drawings. Size is width x height in panel units at size 1, for the default options. Anchor is the point that sits at the item's x, y, measured from the drawing's top-left corner. Points are named spots (in units from the anchor) you can aim bubble tails and arrows at. Every color slot takes any CSS color, such as "#c62828".
 
 ### People
 
@@ -182,9 +182,9 @@ When the upload page says all checks passed, tell the person:
 - **body**: adult, child, elderly, pregnant
 - **skin**: t1, t2, t3, t4, t5, t6
 - **hair**: short, long, curly, bun, bald, ponytail, spiky, wavy
-- **outfit**: suit, barong, casual, dress, police, military, guard, sheriff, doctor, nurse, chef, construction, farmer, fisher, seafarer, pilot, judge, lawyer, teacher, student, priest, nun, prisoner, mechanic, vendor, rider, bride
+- **outfit**: suit, barong, casual, dress, police, military, guard, sheriff, helper, doctor, nurse, chef, construction, farmer, fisher, seafarer, pilot, judge, lawyer, teacher, student, priest, nun, prisoner, mechanic, vendor, rider, bride
 - **headwear**: none, hardhat, chef-hat, police-cap, nurse-cap, salakot, grad-cap, cap, helmet, hijab, crown, veil
-- **accessories**: glasses, tie, stethoscope, badge, lanyard, bag, bandage, sling
+- **accessories**: glasses, tie, stethoscope, badge, lanyard, bag, bandage, sling, eyepatch
 - **pose**: stand, point, wave, give, hold, cross, hips, shrug, cheer, sit, walk, kneel, sign, shake, oath, run, punch, cuffed, carry, lie
 - **face**: smile, grin, neutral, frown, sad, worried, angry, yell, shock, smug, cry, think, hurt, ko, sleep
 - **holds**: the name of any drawing in Objects (or none); holds_text sets its text; holds_scale resizes it
@@ -283,7 +283,7 @@ When the upload page says all checks passed, tell the person:
 | `goat` | Goat. Faces right; flip the item to face left. | 78 x 72 | 39, 72 | head (28,-50), top (30,-68) | none | main, horn |
 | `chicken` | Chicken (hen or rooster). Faces right; flip to face left. kind rooster gives a fighting cock (sabong). | 50 x 58 | 25, 58 | head (10,-34), top (10,-44) | kind: hen, rooster | main, comb, tail, beak |
 
-### Objects (63)
+### Objects (72)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -308,6 +308,15 @@ When the upload page says all checks passed, tell the person:
 | `passbook` | Bank passbook. A bank passbook: a savings or joint account, a deposit, money one person put in another's name. text is printed on the cover. Small enough to hold; set holds_scale to about 1.4 so the word can be read. | 58 x 42 | 29, 42 | top (0,-42), center (0,-21) | text: (text) | main, band |
 | `safe` | Safe or safety deposit box. A safe or a bank's safety deposit box: papers and valuables kept under lock, a box opened after a death. state: closed (with a dial) or open (empty inside; put a document beside it for what was taken out). text labels the door of a closed safe. | 72 x 80 | 36, 80 | top (0,-80), center (0,-40) | state: closed, open; text: (text) | main, door, dial |
 | `pill-bottle` | Pill bottle (medicine). A bottle of medicine: a prescription, a drug or a dose in dispute, an overdose, treatment. text is printed on the label; keep it to one short word. A person can hold it. | 34 x 58 | 17, 58 | top (0,-58), center (0,-29) | text: (text) | main, cap, label |
+| `heart` | Heart (whole or broken). Love, a marriage, a couple, a parent's affection. state broken: a separation in fact, an estrangement, infidelity, a marriage that has failed. Put it between or above two people; rings stay the drawing for the marriage bond itself. | 48 x 44 | 24, 44 | top (0,-44), center (0,-22) | state: whole, broken | main |
+| `sewing-machine` | Sewing machine. A sewing machine: a dressmaker or tailor, a home business, work a person did to earn and contribute, piece-rate work. | 84 x 66 | 42, 66 | top (0,-66), center (0,-33) | none | main, base, wheel, thread |
+| `magic-wand` | Magic wand (a quick fix that does not exist). A magic wand: a claim, a label or a formula a party hopes will make a problem vanish at a touch, when the law asks for proof. Courts use the phrase for a defense that does not work by merely being invoked. | 56 x 58 | 28, 58 | top (0,-58), center (0,-29) | none | main |
+| `test-tube` | Test tube (a chemical or a lab sample). A test tube: a school science experiment, a chemical, a laboratory sample (blood, a swab) for a test. state fuming adds fumes, for a compound that is being heated or is about to burst. A person can hold it. | 34 x 74 | 17, 74 | top (0,-74), center (0,-37) | state: calm, fuming | glass, liquid, fumes |
+| `goggles` | Safety goggles. Protective goggles or other safety gear: a precaution that was required, or one that nobody provided. Put a stamp or a red cross beside it for gear that was missing. | 52 x 26 | 26, 26 | top (0,-26), center (0,-13) | none | lens, strap |
+| `witness-stand` | Witness stand (front panel, draw after the witness). The box a witness testifies from: testimony, cross-examination, a witness the court believed or did not. Put the witness (pose stand or oath) with feet at witness_feet, then this stand later in the items list so it hides the legs. text is the plate on the front. | 100 x 64 | 50, 64 | top (0,-62), witness_feet (0,-20) | text: (text) | main, top, plate |
+| `placard` | Placard (a protest sign on a stick). A sign on a stick: a protest, a rally, a strike or picket, a youth or labor group, a demand made in public. text may use \n for two lines; keep it to a few short words. A person can hold it (pose give, holds_scale about 1.8). | 64 x 88 | 32, 88 | top (0,-88), center (0,-44) | text: (text) | main, stick |
+| `cctv` | CCTV camera (on a wall bracket). A security camera: someone watching from afar, a parent checking on children by camera, recorded evidence, surveillance. It hangs from a wall on its left; flip the item to hang it from the right. Put it high in the panel. | 56 x 46 | 28, 46 | top (0,-46), center (0,-23) | none | main, arm, lens |
+| `sofa` | Sofa or long bench (bamboo). A long seat for a home or a waiting room: a bamboo sofa, a bench. A person with pose sit or lie rests on it: put the person's feet at the seat point (pose lie puts the head to the left), and list the sofa first so the person is drawn on top. | 124 x 66 | 62, 66 | top (0,-64), center (0,-32), seat (0,-28) | none | main, slat |
 | `check` | Check (amount and signature) | 112 x 48 | 56, 48 | top (0,-48), center (0,-24) | text: (text) | main, line, ink |
 | `letter` | Letter in an envelope | 72 x 50 | 36, 50 | top (0,-50), center (0,-25) | text: (text) | main, stamp |
 | `id-card` | ID card (photo and name) | 66 x 44 | 33, 44 | top (0,-44), center (0,-22) | text: (text) | main, band, photo |
@@ -351,7 +360,7 @@ When the upload page says all checks passed, tell the person:
 | `newspaper` | Newspaper (or the Official Gazette). Publication: notice by publication, the Official Gazette (title OFFICIAL GAZETTE), libel, a news report, an announcement. title is the masthead; headline goes under it. Keep both short; a person can hold it. | 100 x 82 | 50, 82 | top (0,-82), center (0,-40) | title: (text); headline: (text) | paper |
 | `magnifying-glass` | Magnifying glass (examining, interpreting, investigating). Examining evidence, reading a contract or statute closely, interpretation, investigation, due diligence. Point the lens at a document or a person. | 68 x 68 | 34, 68 | top (-8,-68), lens (-8,-42) | none | rim, lens, handle |
 
-### Effects (11)
+### Effects (12)
 
 | name | what it is | size | anchor | points | options | colors |
 |---|---|---|---|---|---|---|
@@ -360,6 +369,7 @@ When the upload page says all checks passed, tell the person:
 | `motion-lines` | Motion lines (something moving left to right). Anchored at its centre. Place behind whatever is moving; flip for leftward motion. | 44 x 30 | 22, 15 | center (0,0) | none | main |
 | `sparkle` | Sparkle. Anchored at its centre. For something new, shiny or important. | 30 x 30 | 15, 15 | center (0,0) | none | main |
 | `divider` | Panel divider (splits a panel in two). A vertical gutter like the gap between two panels. Place x at the split, y=0, height = panel height. | 10 x 300 (varies) | 5, 0 | top (0,0) | height: (number) | main |
+| `iron-curtain` | Iron curtain (a metal wall between two sides). A riveted metal wall from top to bottom of a panel: a bar the law puts between two groups of people (the iron curtain rule of Article 992 between legitimate and illegitimate relatives), a wall of separation, a rule that lets nothing pass. Place x at the split, y=0, height = the panel's drawing height, the way a divider is placed. Put a stamp or burst on it when the Court lifts or keeps the bar. | 36 x 300 (varies) | 18, 0 | top (0,0), center (0,150) | height: (number) | main, rib, rivet |
 | `explosion` | Explosion (a blast with smoke). Anchored at its centre. Armed conflict, bombing, an attack, an accident or a fire. Keep it about events, not injuries. | 124 x 114 | 62, 57 | center (0,0) | none | main, core, smoke |
 | `crash` | Crash (a collision, an impact). Anchored at its centre. Between two vehicles (or a vehicle and a wall) at the point of impact: a collision, a quasi-delict, a common carrier's liability. | 112 x 92 | 56, 46 | center (0,0) | none | main, edge |
 | `fire` | Fire (flames rising from a spot). Anchor is where the fire starts (a building's door or roof, a car): arson, fire insurance, a fortuitous event. Scale it with size; put several for a big fire. | 100 x 124 | 50, 120 | top (0,-120), base (0,0) | none | outer, inner, core |

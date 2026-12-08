@@ -37,6 +37,20 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     draw: (o, c) => rect(-5, -4, 10, o.height + 8, c.main, { sw: 3 }),
   });
 
+  CC.register("iron-curtain", {
+    category: "effects", label: "Iron curtain (a metal wall between two sides)", size: [36, 300], anchor: [18, 0],
+    sizeFor: (o) => [36, o.height], anchorFor: () => [18, 0], pointsFor: (o) => ({ top: [0, 0], center: [0, CC.r2(o.height / 2)] }),
+    options: { height: "number" }, defaults: { height: 300 },
+    colors: { main: "#8a8f98", rib: "#6b7280", rivet: "#d7dbe0" },
+    notes: "A riveted metal wall from top to bottom of a panel: a bar the law puts between two groups of people (the iron curtain rule of Article 992 between legitimate and illegitimate relatives), a wall of separation, a rule that lets nothing pass. Place x at the split, y=0, height = the panel's drawing height, the way a divider is placed. Put a stamp or burst on it when the Court lifts or keeps the bar.",
+    draw: (o, c) => {
+      const h = o.height, n = Math.max(2, Math.floor(h / 30));
+      let g = CC.svg.rect(-18, 0, 36, h, c.main, { sw: 2.6 }) + CC.svg.path(`M-6,0 V${h} M6,0 V${h}`, { stroke: c.rib, sw: 2 }) + '<g data-rivet="1">';
+      for (let i = 0; i < n; i++) { const y = CC.r2(14 + (i * (h - 28)) / (n - 1)); g += CC.svg.circle(-12, y, 2.2, c.rivet, { sw: 1 }) + CC.svg.circle(12, y, 2.2, c.rivet, { sw: 1 }); }
+      return g + "</g>";
+    },
+  });
+
   // batch 3
   mark("explosion", "Explosion (a blast with smoke)", [124, 114], { main: "#f28c28", core: "#ffd23f", smoke: "#9aa0a8" }, (o, c) => {
     const ring = (r1, r2, n, rot) => Array.from({ length: n * 2 }, (_, i) => { const a = (i * Math.PI) / n + rot, r = i % 2 ? r2 : r1; return [r * Math.cos(a), r * Math.sin(a)]; });

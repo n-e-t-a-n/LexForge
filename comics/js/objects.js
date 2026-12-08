@@ -256,6 +256,68 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     rect(-11, -58, 22, 11, c.cap, { rx: 2, sw: 2 }) + rect(-15, -48, 30, 48, c.main, { rx: 5, sw: 2.2 }) + rect(-15, -37, 30, 23, c.label, { sw: 1.6 }) +
     (o.text ? txt(0, -22, o.text, { size: fit(o.text, 26, 9, 0.56), maxw: 28 }) : ""), Object.assign(textOpt("Rx"), { notes: "A bottle of medicine: a prescription, a drug or a dose in dispute, an overdose, treatment. text is printed on the label; keep it to one short word. A person can hold it." }));
 
+  // batch 6 (one-off things writers asked for)
+  const star5 = (cx, cy, r, fill) => poly(Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+    return [CC.r2(cx + rr * Math.cos(a)), CC.r2(cy + rr * Math.sin(a))];
+  }), fill, { sw: 1.6 });
+
+  obj("heart", "Heart (whole or broken)", [48, 44], { main: "#d1495b" }, (o, c) =>
+    `<path d="M0,-3 C-27,-21 -15,-45 0,-31 C15,-45 27,-21 0,-3 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` +
+    (o.state === "broken" ? `<g data-crack="1">${path("M0,-31 l-5,8 l8,6 l-7,7 l4,7", { stroke: INK, sw: 4.6 })}${path("M0,-31 l-5,8 l8,6 l-7,7 l4,7", { stroke: "#ffffff", sw: 2.4 })}</g>` : ""),
+    { options: { state: ["whole", "broken"] }, defaults: { state: "whole" },
+      notes: "Love, a marriage, a couple, a parent's affection. state broken: a separation in fact, an estrangement, infidelity, a marriage that has failed. Put it between or above two people; rings stay the drawing for the marriage bond itself." });
+
+  obj("sewing-machine", "Sewing machine", [84, 66], { main: "#2f3e5c", base: "#5b4636", wheel: "#d4a017", thread: "#c0392b" }, (o, c) =>
+    rect(-42, -12, 84, 12, c.base, { rx: 2, sw: 2.2 }) + rect(14, -54, 20, 42, c.main, { rx: 4, sw: 2.2 }) + rect(-36, -54, 70, 14, c.main, { rx: 6, sw: 2.2 }) +
+    rect(-36, -54, 15, 28, c.main, { rx: 4, sw: 2.2 }) + path("M-28.5,-26 V-13", { sw: 1.6 }) + path("M-33,-13 H-24", { sw: 2.2 }) + circle(34, -40, 7, c.wheel, { sw: 1.8 }) +
+    rect(-8, -63, 8, 9, c.thread, { rx: 1, sw: 1.4 }),
+    { notes: "A sewing machine: a dressmaker or tailor, a home business, work a person did to earn and contribute, piece-rate work." });
+
+  obj("magic-wand", "Magic wand (a quick fix that does not exist)", [56, 58], { main: "#f5c518" }, (o, c) =>
+    path("M-20,-6 L8,-36", { stroke: INK, sw: 6 }) + path("M3,-30.6 L8,-36", { stroke: "#ffffff", sw: 3 }) + star5(14, -43, 10, c.main) +
+    path("M-9,-44 v-8 M-13,-48 h8 M24,-18 v-6 M21,-21 h6", { stroke: c.main, sw: 2.2 }),
+    { notes: "A magic wand: a claim, a label or a formula a party hopes will make a problem vanish at a touch, when the law asks for proof. Courts use the phrase for a defense that does not work by merely being invoked." });
+
+  obj("test-tube", "Test tube (a chemical or a lab sample)", [34, 74], { glass: "#eaf6fb", liquid: "#e2b93b", fumes: "#9aa0a8" }, (o, c) =>
+    `<g data-tube="1"><path d="M-8,-52 V-14 Q-8,-2 0,-2 Q8,-2 8,-14 V-52 Z" fill="${c.glass}" stroke="none"/>` +
+    `<path d="M-8,-30 V-14 Q-8,-2 0,-2 Q8,-2 8,-14 V-30 Z" fill="${c.liquid}" stroke="none"/>` +
+    `<path d="M-8,-52 V-14 Q-8,-2 0,-2 Q8,-2 8,-14 V-52" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>` +
+    rect(-11, -56, 22, 5, c.glass, { rx: 2, sw: 2 }) + circle(-2, -16, 2, "#ffffff", { sw: 0, stroke: "none" }) + circle(3, -23, 1.5, "#ffffff", { sw: 0, stroke: "none" }) + "</g>" +
+    (o.state === "fuming" ? `<g data-fumes="1">${circle(-4, -62, 5, c.fumes, { sw: 1.4 })}${circle(5, -65, 4, c.fumes, { sw: 1.4 })}${circle(0, -70, 3, c.fumes, { sw: 1.2 })}</g>` : ""),
+    { options: { state: ["calm", "fuming"] }, defaults: { state: "calm" },
+      notes: "A test tube: a school science experiment, a chemical, a laboratory sample (blood, a swab) for a test. state fuming adds fumes, for a compound that is being heated or is about to burst. A person can hold it." });
+
+  obj("goggles", "Safety goggles", [52, 26], { lens: "#bfe3f5", strap: "#3a3a3a" }, (o, c) =>
+    path("M-25,-13 H25", { stroke: c.strap, sw: 5 }) + rect(-23, -22, 21, 18, c.lens, { rx: 6, sw: 2.2 }) + rect(2, -22, 21, 18, c.lens, { rx: 6, sw: 2.2 }) +
+    path("M-2,-14 H2", { sw: 2.2 }) + path("M-18,-18 l4,-2 M7,-18 l4,-2", { stroke: "#ffffff", sw: 1.6 }),
+    { notes: "Protective goggles or other safety gear: a precaution that was required, or one that nobody provided. Put a stamp or a red cross beside it for gear that was missing." });
+
+  obj("witness-stand", "Witness stand (front panel, draw after the witness)", [100, 64], { main: "#8b5a2b", top: "#a0703f", plate: "#f6edd6" }, (o, c) =>
+    rect(-42, -54, 84, 54, c.main) + rect(-50, -62, 100, 10, c.top, { rx: 2, sw: 2 }) + rect(-32, -44, 64, 34, "none", { stroke: "#6b4420", sw: 2 }) +
+    (o.text ? rect(-26, -36, 52, 16, c.plate, { rx: 2, sw: 1.4 }) + txt(0, -24.5, o.text, { size: fit(o.text, 46, 10, 0.56), maxw: 48 }) : ""),
+    Object.assign(textOpt("WITNESS"), { points: { top: [0, -62], witness_feet: [0, -20] },
+      notes: "The box a witness testifies from: testimony, cross-examination, a witness the court believed or did not. Put the witness (pose stand or oath) with feet at witness_feet, then this stand later in the items list so it hides the legs. text is the plate on the front." }));
+
+  obj("placard", "Placard (a protest sign on a stick)", [64, 88], { main: "#fff8dc", stick: "#8b5a2b" }, (o, c) => {
+    const t = String(o.text || ""), rows = t.split("\n"), size = t ? fit(rows.reduce((a, b) => (a.length > b.length ? a : b)), 54, 13, 0.56) : 0;
+    return rect(-2.5, -50, 5, 50, c.stick, { sw: 1.6 }) + rect(-32, -88, 64, 42, c.main, { rx: 3, sw: 2.4 }) +
+      (t ? txt(0, -67 + size * 0.35 - (rows.length - 1) * size * 0.6, t, { size, maxw: 58 }) : "");
+  }, Object.assign(textOpt("RALLY"), { notes: "A sign on a stick: a protest, a rally, a strike or picket, a youth or labor group, a demand made in public. text may use \\n for two lines; keep it to a few short words. A person can hold it (pose give, holds_scale about 1.8)." }));
+
+  obj("cctv", "CCTV camera (on a wall bracket)", [56, 46], { main: "#f2f2f5", arm: "#6b7280", lens: "#2b2f36" }, (o, c) =>
+    rect(-28, -46, 7, 24, "#8a8f98", { sw: 1.6 }) + path("M-21,-36 H-8 L-2,-28", { stroke: c.arm, sw: 4 }) +
+    poly([[-10, -36], [22, -30], [20, -16], [-12, -22]], c.main, { sw: 2.2 }) + circle(21, -23, 6, c.lens, { sw: 2 }) + circle(21, -23, 2.2, "#6aa3d8", { sw: 0, stroke: "none" }) +
+    circle(-4, -27, 1.8, "#c62828", { sw: 0, stroke: "none" }),
+    { notes: "A security camera: someone watching from afar, a parent checking on children by camera, recorded evidence, surveillance. It hangs from a wall on its left; flip the item to hang it from the right. Put it high in the panel." });
+
+  obj("sofa", "Sofa or long bench (bamboo)", [124, 66], { main: "#c9a45c", slat: "#d9b77a" }, (o, c) =>
+    rect(-56, -18, 6, 18, c.main, { sw: 1.8 }) + rect(50, -18, 6, 18, c.main, { sw: 1.8 }) +
+    [-48, -32, -16, 0, 16, 32, 48].map((x) => rect(x - 2.5, -57, 5, 30, c.slat, { sw: 1.4 })).join("") +
+    rect(-60, -64, 120, 8, c.main, { rx: 3, sw: 2 }) + rect(-60, -28, 120, 10, c.main, { rx: 3, sw: 2 }) + rect(-61, -46, 8, 20, c.main, { rx: 2, sw: 1.8 }) + rect(53, -46, 8, 20, c.main, { rx: 2, sw: 1.8 }),
+    { points: { top: [0, -64], center: [0, -32], seat: [0, -28] },
+      notes: "A long seat for a home or a waiting room: a bamboo sofa, a bench. A person with pose sit or lie rests on it: put the person's feet at the seat point (pose lie puts the head to the left), and list the sofa first so the person is drawn on top." });
+
   obj("check", "Check (amount and signature)", [112, 48], { main: "#e6f2e6", line: "#7aa37a", ink: "#2b5797" }, (o, c) =>
     rect(-56, -46, 112, 44, c.main, { rx: 3, sw: 2 }) + path("M-48,-30 H10 M-48,-14 H10", { stroke: c.line, sw: 1.6 }) + rect(18, -38, 32, 14, "#ffffff", { sw: 1.4 }) +
     txt(34, -27, o.text, { size: fit(o.text, 28, 10, 0.56), maxw: 30 }) + path("M18,-14 q5,-8 10,0 t10,0 t10,0", { stroke: c.ink, sw: 1.6 }),
