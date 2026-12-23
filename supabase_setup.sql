@@ -148,6 +148,62 @@ begin
 end;
 $$;
 
+-- Replace a set's questions and keep its share link, name, type, subjects, place and date (for a set
+-- reworded or fixed after it was added). p_expected_hash, when given, is the hash of the questions the
+-- caller started from: if the set has changed since then, nothing is written.
+-- Answers {"id": share code, "questions": how many, "replaced": false when they were already these}.
+create or replace function admin_replace_study_set(p_secret text, p_id text, p_data jsonb, p_expected_hash text default null)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+    v_hash     text;
+    v_old      text;
+    v_other    text;
+begin
+    if not admin_check(p_secret) then
+        raise exception 'Wrong admin passphrase';
+    end if;
+    if jsonb_typeof(p_data) is distinct from 'array' or jsonb_array_length(p_data) = 0 then
+        raise exception 'Data must be a JSON array of questions';
+    end if;
+    if octet_length(p_data::text) > 1048576 then
+        raise exception 'Data exceeds 1MB limit';
+    end if;
+    if exists (select 1 from jsonb_array_elements(p_data) q
+               where jsonb_typeof(q) is distinct from 'object'
+                  or length(trim(coalesce(q->>'question', ''))) = 0
+                  or length(trim(coalesce(q->>'answer', ''))) = 0) then
+        raise exception 'Every item needs a question and an answer';
+    end if;
+
+    -- the same lock as an upload, so no set with these questions can be added while this one is changed
+    perform pg_advisory_xact_lock(hashtext('study_set_upload'));
+    select encode(extensions.digest(convert_to(data::text, 'UTF8'), 'sha256'), 'hex')
+      into v_old from study_sets where id = p_id for update;
+    if not found then
+        raise exception 'Study set % not found', p_id;
+    end if;
+    if p_expected_hash is not null and p_expected_hash <> v_old then
+        raise exception 'Study set % has changed since you read it: fetch it again', p_id;
+    end if;
+
+    v_hash := encode(extensions.digest(convert_to(p_data::text, 'UTF8'), 'sha256'), 'hex');
+    if v_hash = v_old then
+        return jsonb_build_object('id', p_id, 'questions', jsonb_array_length(p_data), 'replaced', false);
+    end if;
+    select s.id || ' (' || s.name || ')' into v_other from study_sets s where s.hash = v_hash and s.id <> p_id;
+    if found then
+        raise exception 'Those questions are already in the library as %', v_other;
+    end if;
+
+    update study_sets set data = p_data, hash = v_hash where id = p_id;
+    return jsonb_build_object('id', p_id, 'questions', jsonb_array_length(p_data), 'replaced', true);
+end;
+$$;
+
 -- Rename a set. Same 1-100 character rule as uploads.
 create or replace function admin_rename_study_set(p_secret text, p_id text, p_name text)
 returns void
@@ -190,5 +246,6 @@ $$;
 grant execute on function get_study_set(text)                                          to anon;
 grant execute on function admin_check(text)                                            to anon;
 grant execute on function admin_upload_study_set(text, text, jsonb, text, jsonb)       to anon;
+grant execute on function admin_replace_study_set(text, text, jsonb, text)            to anon;
 grant execute on function admin_rename_study_set(text, text, text)                     to anon;
 grant execute on function admin_delete_study_set(text, text)                           to anon;

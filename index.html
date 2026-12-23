@@ -619,6 +619,64 @@
         .ans-title-count { color: var(--text-muted); font-weight: 600; font-size: 1rem; }
         .ans-field { border: 0; padding: 0; margin: 0 0 22px; min-width: 0; }
         .ans-field legend { padding: 0; }
+
+        /* The start screen: a card is one tap to start; the rest waits under Options */
+        .start-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 12px; margin: 4px 0 18px; }
+        .start-card {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            align-content: center;
+            align-items: center;
+            gap: 3px 14px;
+            min-height: 76px;
+            padding: 14px 18px;
+            text-align: left;
+            font: inherit;
+            line-height: 1.35;
+            color: var(--text-main);
+            background: var(--card-bg);
+            border: 2px solid var(--scenario-border);
+            border-radius: 16px;
+            cursor: pointer;
+            transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .start-card.hidden { display: none; }
+        .start-name { font-size: 1.15rem; font-weight: 800; }
+        .start-note { grid-column: 1; font-size: 0.92rem; color: var(--text-muted); }
+        .start-count { grid-column: 2; grid-row: 1 / span 2; font-size: 0.88rem; font-weight: 700; color: var(--accent-text); white-space: nowrap; }
+        .start-count:empty { display: none; }
+        .start-card.is-main { background: var(--accent-text); border-color: var(--accent-text); color: var(--card-bg); }
+        .start-card.is-main .start-note, .start-card.is-main .start-count { color: var(--card-bg); }
+        @media (hover: hover) { .start-card:not(:disabled):hover { transform: translateY(-1px); border-color: var(--accent); box-shadow: 0 6px 16px rgba(52, 152, 219, 0.18); } }
+        .start-card:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        .start-card:disabled { opacity: 0.55; cursor: default; }
+        .start-options { border-top: 1px solid var(--panel-border); }
+        .start-options summary { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 14px 0; cursor: pointer; color: var(--text-main); }
+        .start-options summary::-webkit-details-marker { display: none; }
+        .start-options summary strong::after { content: ' \25BE'; color: var(--accent-text); }
+        .start-options[open] summary strong::after { content: ' \25B4'; }
+        #startSay { color: var(--text-muted); font-size: 0.92rem; }
+        .opt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+        .opt-chip-btn, .opt-chip span {
+            display: inline-flex;
+            align-items: center;
+            min-height: 44px;
+            box-sizing: border-box;
+            padding: 8px 16px;
+            border-radius: 999px;
+            border: 2px solid var(--scenario-border);
+            background: var(--card-bg);
+            color: var(--text-main);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .opt-chip { position: relative; }
+        .opt-chip input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+        .opt-chip input:checked + span, .opt-chip-btn[aria-pressed="true"] { border-color: var(--accent-text); background: var(--question-highlight); color: var(--accent-text); }
+        .opt-chip input:focus-visible + span, .opt-chip-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+        .opt-number { display: inline-flex; align-items: center; gap: 8px; color: var(--text-muted); }
+        .opt-number input { width: 84px; min-height: 44px; box-sizing: border-box; }
         .ans-radio, .ans-check {
             display: flex;
             align-items: flex-start;
@@ -716,7 +774,7 @@
         .ans-tf { display: flex; gap: 10px; margin-bottom: 10px; }
         .ans-tf-btn {
             flex: 1;
-            max-width: 180px;
+            min-height: 60px;
             padding: 12px;
             border-radius: 12px;
             border: 2px solid var(--scenario-border);
@@ -728,6 +786,11 @@
         }
         .ans-tf-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--question-highlight); color: var(--accent); }
         .ans-tf-btn:disabled { cursor: default; }
+        .ans-tf-btn.is-dim { opacity: 0.6; }
+        .ans-tf-btn.is-right { border-color: var(--answer-text); background: var(--answer-text); color: var(--card-bg); }
+        .ans-tf-btn.is-wrong { border-color: var(--wrong-text); background: var(--wrong-text); color: var(--card-bg); }
+        div.question-text p { margin: 0 0 0.6em; }
+        div.question-text p:last-child { margin-bottom: 0; }
         .ans-nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
         .ans-nav button { min-height: 44px; }
         .ans-nav .ans-finish { margin-left: auto; }
@@ -756,8 +819,6 @@
         .fc-face.fc-long .ans-comics { justify-content: flex-start; }
         .ans-from { margin: 16px 0 0; font-size: 0.9rem; color: var(--text-muted); overflow-wrap: anywhere; }
         .ans-from a { color: var(--accent-text); font-weight: 700; }
-        #mixSetup #ansStart, #ansSetup #ansStart { min-height: 44px; }
-        #ansStart:disabled { opacity: 0.55; cursor: default; }
         .ans-suggested { margin-top: 22px; padding-top: 18px; border-top: 2px solid var(--panel-bg); }
         .ans-mark { font-weight: 900; margin: 0 0 12px; }
         .ans-mark.is-right { color: var(--answer-color); }
@@ -2284,7 +2345,7 @@
     }
 
     function modeLabel(mode) {
-        return mode === 'check' ? 'Answer, then check' : 'Mock exam';
+        return mode === 'check' ? 'Practice' : 'Mock exam';
     }
 
     function newSitting({ setKey, setName, mode, questions, timeLimitMin, now }) {
@@ -2681,6 +2742,23 @@
         return mcKey(q) === null ? 'Legal Question' : escapeHtml(String(q.topic ?? '').trim() || 'Question');
     }
 
+    // What is asked: the facts, then the question in its box. A bare "True or false?" needs no box of its own,
+    // so the statement goes there instead.
+    function askHtml(q, always) {
+        const facts = String(q.scenario ?? '').trim();
+        if (tfKey(q) && facts && /^true or false\??$/i.test(String(q.question ?? '').trim())) return `
+            <div class="question-highlight-box">
+                <span class="label-heading" style="color: var(--accent-text)">True or false?</span>
+                <div class="question-text">${formatParagraphs(facts, true)}</div>
+            </div>`;
+        return `${facts || always ? `<span class="label-heading">Facts &amp; Scenario</span>
+            <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
+            <div class="question-highlight-box">
+                <span class="label-heading" style="color: var(--accent-text)">${questionLabel(q)}</span>
+                <p class="question-text">${formatQuestion(q.question)}</p>
+            </div>`;
+    }
+
     // The choices as buttons. With `marked`, the right one is green, a wrong pick is red, and none can be pressed.
     function choicesHtml(q, order, pick, marked) {
         const right = mcKey(q);
@@ -3015,20 +3093,13 @@
         contentDiv.innerHTML = '';
         data.forEach((q, index) => {
             const mc = mcKey(q) !== null;
-            const hasScenario = String(q.scenario ?? '').trim() !== '';
             const card = document.createElement('div');
             card.className = 'question-card';
             card.innerHTML = `
                 <button class="btn-copy" type="button" title="Copy facts and question" aria-label="Copy facts and question">${COPY_ICON}<span>Copy</span></button>
                 <span class="q-tag">Challenge ${index + 1}</span>
                 
-                ${hasScenario || !mc ? `<span class="label-heading">Facts & Scenario</span>
-                <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
-                
-                <div class="question-highlight-box">
-                    <span class="label-heading" style="color: var(--accent-text)">${questionLabel(q)}</span>
-                    <p class="question-text">${formatQuestion(q.question)}</p>
-                </div>
+                ${askHtml(q, !mc)}
                 ${mc ? choicesHtml(q, shownOrder(q), null, false) : ''}
 
                 <button class="btn-toggle" onclick="toggleAnswer(this)">Show Suggested Answer</button>
@@ -3179,62 +3250,103 @@
         if (mix) renderMixSetup(); else renderSetup();
     }
 
-    const TIME_FIELD = () => `
-                <div class="ans-field">
-                    <label class="label-heading" for="ansTime">Time limit</label>
-                    <select id="ansTime">${TIME_LIMITS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select>
-                </div>`;
     const theMissed = (n) => n === 1 ? 'The one I missed' : `The ${n} I missed`;
+    const questions = (n) => `${n} question${n === 1 ? '' : 's'}`;
+
+    // === The start screen ===
+    // Big cards, one tap each. How many, which types and a time limit wait under Options, which says in one
+    // line what is set. A set, a subject's mixed quiz and a case's quiz all start here.
+    function cardHtml(id, name, note, main) {
+        return `<button type="button" class="start-card${main ? ' is-main' : ''}" id="${id}"><span class="start-name">${name}</span>${note ? `<span class="start-note">${note}</span>` : ''}<span class="start-count"></span></button>`;
+    }
+
+    // `poolOf` and `missedOf` give the number of questions for the ticked types (null when there is no choice
+    // of type); `start` begins with { mode, missedOnly, count, random, timeLimitMin, types }.
+    function renderStart({ id, tag, title, line, kinds, ticked, usual, mostMissed, canOrder, poolOf, missedOf, start }) {
+        const choice = kinds.length > 1;
+        contentDiv.innerHTML = `
+            <div class="ans-card" id="${id}">
+                <span class="q-tag">${escapeHtml(tag)}</span>
+                <h2 class="ans-title">${escapeHtml(title)}</h2>
+                ${line ? `<p class="ans-resume-line">${escapeHtml(line)}</p>` : ''}
+                <div class="start-cards">
+                    ${cardHtml('ansStart', 'Practice', 'See the answer after each question', true)}
+                    ${cardHtml('ansMissed', '', 'Just those, with the answer after each')}
+                    ${cardHtml('ansMock', 'Mock exam', 'Answers only when you finish')}
+                </div>
+                <details class="start-options" id="startOptions">
+                    <summary><strong>Options</strong> <span id="startSay"></span></summary>
+                    <div class="ans-field">
+                        <label class="label-heading" for="ansCount">How many questions?</label>
+                        <div class="opt-row"><span id="countChips" class="opt-row"></span>
+                            <span class="opt-number"><input type="number" id="ansCount" min="1" inputmode="numeric"> <span id="ansPool"></span></span></div>
+                    </div>
+                    ${choice ? `<fieldset class="ans-field">
+                        <legend class="label-heading">Which types of set?</legend>
+                        <div class="opt-row">${kinds.map(k => `<label class="opt-chip"><input type="checkbox" name="mixKind" value="${escapeHtml(k)}"${ticked.includes(k) ? ' checked' : ''}><span>${escapeHtml(k)}</span></label>`).join('')}</div>
+                    </fieldset>` : ''}
+                    ${canOrder ? `<div class="ans-field"><span class="label-heading">Order</span>
+                        <div class="opt-row"><label class="opt-chip"><input type="checkbox" id="ansRandom" checked><span>Random order</span></label></div></div>` : ''}
+                    <div class="ans-field">
+                        <label class="label-heading" for="ansTime">Time limit</label>
+                        <select id="ansTime">${TIME_LIMITS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select>
+                    </div>
+                </details>
+            </div>`;
+        const el = (x) => document.getElementById(x), box = el('ansCount'), screen = el(id);
+        let typed = null;   // the number the student asked for; kept when the types change, if it still fits
+        const types = () => choice ? [...screen.querySelectorAll('input[name=mixKind]:checked')].map(b => b.value) : null;
+        const now = () => {
+            const pool = poolOf(types()), missed = missedOf(types());
+            return { pool, missed, count: pool ? Math.min(pool, Math.max(1, typed ?? usual)) : 0, random: !canOrder || el('ansRandom').checked, timeLimitMin: Number(el('ansTime').value) || 0 };
+        };
+        const paint = () => {
+            const { pool, missed, count, random, timeLimitMin } = now(), asked = Math.min(missed, mostMissed);
+            const say = (cardId, n) => { el(cardId).querySelector('.start-count').textContent = pool ? questions(n) : ''; el(cardId).disabled = !pool; };
+            say('ansStart', count);
+            say('ansMock', count);
+            say('ansMissed', asked);
+            el('ansMissed').classList.toggle('hidden', !missed);
+            el('ansMissed').querySelector('.start-name').textContent = asked < missed ? `${asked} of the ${missed} I missed` : theMissed(missed);
+            box.max = pool;
+            if (document.activeElement !== box) box.value = count || '';
+            el('ansPool').textContent = 'of ' + pool;
+            el('countChips').innerHTML = [...[10, 20, 50].filter(n => n < pool), pool].filter(Boolean).map(n =>
+                `<button type="button" class="opt-chip-btn" data-count="${n}" aria-pressed="${n === count}">${n === pool ? 'All ' : ''}${n}</button>`).join('');
+            const chosen = types(), time = TIME_LIMITS.find(([v]) => v === timeLimitMin)[1];
+            el('startSay').textContent = !pool ? 'Tick at least one type of set.'
+                : [`${count} of ${pool}`, ...(choice && chosen.length < kinds.length ? [chosen.join(', ')] : []), ...(canOrder ? [random ? 'random order' : 'in order'] : []), timeLimitMin ? time : 'no time limit'].join(' · ');
+        };
+        box.addEventListener('input', () => { typed = box.value.trim() === '' || !Number.isFinite(Number(box.value)) ? null : Math.floor(Number(box.value)); paint(); });
+        box.addEventListener('blur', paint);
+        screen.addEventListener('change', (e) => { if (e.target !== box) paint(); });
+        el('countChips').addEventListener('click', (e) => {
+            const chip = e.target.closest('[data-count]');
+            if (!chip) return;
+            typed = Number(chip.dataset.count);
+            box.value = typed;
+            paint();
+            el('countChips').querySelector(`[data-count="${typed}"]`)?.focus();   // the chips were drawn again under the finger
+        });
+        const go = (mode, missedOnly) => { const n = now(); start({ mode, missedOnly, count: missedOnly ? Math.min(n.missed, mostMissed) : n.count, random: n.random, timeLimitMin: n.timeLimitMin, types: types() }); };
+        el('ansStart').addEventListener('click', () => go('check', false));
+        el('ansMissed').addEventListener('click', () => go('check', true));
+        el('ansMock').addEventListener('click', () => go('mock', false));
+        paint();
+        // "Practice them", pressed on the set's page: no second tap needed here
+        if (ans.wantMissed && !el('ansMissed').classList.contains('hidden')) { ans.wantMissed = false; el('ansMissed').click(); }
+        ans.wantMissed = false;
+    }
 
     function renderSetup() {
         const n = currentData.length;
         const missed = currentSetId ? missedIn(getStorage(), currentSetId, currentData).length : 0;
-        const wantMissed = ans.wantMissed && missed > 0;
-        ans.wantMissed = false;
-        const mcSet = currentData.every(q => mcKey(q) !== null);  // such a set starts on the mode that marks each pick at once
-        contentDiv.innerHTML = `
-            <div class="ans-card" id="ansSetup">
-                <span class="q-tag">Answering Mode</span>
-                <h2 class="ans-title">${escapeHtml(currentSetName)} <span class="ans-title-count">(${n} question${n === 1 ? '' : 's'})</span></h2>
-                <fieldset class="ans-field">
-                    <legend class="label-heading">How do you want to answer?</legend>
-                    <label class="ans-radio"><input type="radio" name="ansMode" value="mock"${mcSet ? '' : ' checked'}><span><strong>Mock exam:</strong> suggested answers only after you finish</span></label>
-                    <label class="ans-radio"><input type="radio" name="ansMode" value="check"${mcSet ? ' checked' : ''}><span><strong>Answer, then check:</strong> ${mcSet ? 'see if you were right after each pick' : 'see each one after you submit'}</span></label>
-                </fieldset>
-                ${missed ? `<fieldset class="ans-field">
-                    <legend class="label-heading">Which questions?</legend>
-                    <label class="ans-radio"><input type="radio" name="ansWhich" value="all"${wantMissed ? '' : ' checked'}><span>All ${n}</span></label>
-                    <label class="ans-radio"><input type="radio" name="ansWhich" value="missed"${wantMissed ? ' checked' : ''}><span>${theMissed(missed)}</span></label>
-                </fieldset>` : ''}
-                <div class="ans-field">
-                    <label class="label-heading" for="ansCount">How many questions?</label>
-                    <div class="ans-count-row">
-                        <input type="number" id="ansCount" min="1" max="${n}" value="${clampCount('', n)}" inputmode="numeric">
-                        <span id="ansPool">of ${n}</span>
-                    </div>
-                    <label class="ans-check"><input type="checkbox" id="ansRandom" checked><span>Pick them at random</span></label>
-                </div>
-                ${TIME_FIELD()}
-                <button type="button" class="btn-primary" id="ansStart">Start</button>
-            </div>`;
-        document.getElementById('ansStart').addEventListener('click', startSitting);
-        // the missed ones are all asked unless the student says fewer; the whole set starts at ten
-        const which = (missedOnly) => setPool(missedOnly ? missed : n, missedOnly ? missed : clampCount('', n));
-        contentDiv.querySelectorAll('input[name=ansWhich]').forEach(r => r.addEventListener('change', () => which(r.value === 'missed')));
-        if (wantMissed) which(true);
+        renderStart({ id: 'ansSetup', tag: 'Practice', title: currentSetName, line: questions(n), kinds: [], ticked: [], usual: 10, mostMissed: n, canOrder: true,
+            poolOf: () => n, missedOf: () => missed, start: startSitting });
     }
 
-    // "How many questions?" for a pool of n, starting at `value`
-    function setPool(n, value) {
-        const box = document.getElementById('ansCount');
-        box.max = n;
-        box.value = value;
-        document.getElementById('ansPool').textContent = 'of ' + n;
-    }
-
-    // The mixed quiz's start screen: which types of set to draw from, and whether to ask only what was missed.
     function renderMixSetup() {
-        const { rows, picks } = mix, usual = 20;
+        const { rows, picks } = mix;
         const kinds = kindsOf(rows);
         // a set's misses: all of them, or in a case's quiz only those among its questions
         const missesOf = (r) => picks ? picks[r.id].filter(key => Object.hasOwn(loadMissed(getStorage(), r.id), key)).length : missedCount(r.id);
@@ -3242,69 +3354,21 @@
         const holdsMiss = (kind) => rows.some(r => r.kind === kind && missesOf(r));
         // the missed ones come first, so a type that holds one is ticked from the start
         const ticked = quick.length && !picks ? kinds.filter(k => quick.includes(k) || holdsMiss(k)) : kinds;
-        contentDiv.innerHTML = `
-            <div class="ans-card" id="mixSetup">
-                <span class="q-tag">${escapeHtml(mix.tag)}</span>
-                <h2 class="ans-title">${escapeHtml(mix.title)}</h2>
-                <p class="ans-resume-line">${escapeHtml(mix.line)}</p>
-                ${kinds.length > 1 ? `<fieldset class="ans-field">
-                    <legend class="label-heading">Which types of set?</legend>
-                    ${kinds.map(k => `<label class="ans-check"><input type="checkbox" name="mixKind" value="${escapeHtml(k)}"${ticked.includes(k) ? ' checked' : ''}><span>${escapeHtml(k)}</span></label>`).join('')}
-                </fieldset>` : ''}
-                <fieldset class="ans-field">
-                    <legend class="label-heading">How do you want to answer?</legend>
-                    <label class="ans-radio"><input type="radio" name="ansMode" value="mock"><span><strong>Mock exam:</strong> suggested answers only after you finish</span></label>
-                    <label class="ans-radio"><input type="radio" name="ansMode" value="check" checked><span><strong>Answer, then check:</strong> see how you did after each one</span></label>
-                </fieldset>
-                <div class="ans-field">
-                    <label class="label-heading" for="ansCount">How many questions?</label>
-                    <div class="ans-count-row">
-                        <input type="number" id="ansCount" min="1" value="${usual}" inputmode="numeric">
-                        <span id="ansPool"></span>
-                    </div>
-                    <div id="mixMissedRow"></div>
-                </div>
-                ${TIME_FIELD()}
-                <button type="button" class="btn-primary" id="ansStart">Start</button>
-            </div>`;
-        let typedCount = 0;   // a number the student typed is kept when the types change, if it still fits
-        document.getElementById('ansCount').addEventListener('input', (e) => { typedCount = Math.max(0, Math.floor(Number(e.target.value)) || 0); });
-        const chosen = () => {
-            const boxes = [...contentDiv.querySelectorAll('input[name=mixKind]')];
-            const on = boxes.filter(b => b.checked).map(b => b.value);
-            return boxes.length ? rows.filter(r => on.includes(r.kind)) : rows;
-        };
-        const update = () => {
-            const mine = chosen(), missed = mine.reduce((n, r) => n + missesOf(r), 0);
-            const row = document.getElementById('mixMissedRow');
-            const only = missed > 0 && !!row.querySelector('input')?.checked;
-            row.innerHTML = missed ? `<label class="ans-check"><input type="checkbox" id="mixOnlyMissed"${only ? ' checked' : ''}><span>Only the ones I missed (${missed})</span></label>` : '';
-            const pool = only ? missed : mine.reduce((n, r) => n + r.question_count, 0);
-            setPool(pool, Math.min(typedCount || usual, pool));
-            document.getElementById('ansStart').disabled = !pool;
-        };
-        document.getElementById('mixSetup').addEventListener('change', (e) => {
-            if (e.target.name !== 'mixKind' && e.target.id !== 'mixOnlyMissed') return;
-            const id = e.target.id;
-            update();
-            if (id) document.getElementById(id)?.focus();   // the box was drawn again under the finger
-        });
-        document.getElementById('ansStart').addEventListener('click', () => startMix(chosen()));
-        update();
+        const among = (types) => types ? rows.filter(r => types.includes(r.kind)) : rows;
+        const sum = (list, f) => list.reduce((n, r) => n + f(r), 0);
+        renderStart({ id: 'mixSetup', tag: mix.tag, title: mix.title, line: mix.line, kinds, ticked, usual: 20, mostMissed: 20, canOrder: false,
+            poolOf: (types) => sum(among(types), r => r.question_count), missedOf: (types) => sum(among(types), missesOf),
+            start: (how) => startMix(among(how.types), how) });
     }
 
-    async function startMix(rows) {
-        const btn = document.getElementById('ansStart');
-        const mode = document.querySelector('input[name="ansMode"]:checked').value;
-        const count = clampCount(document.getElementById('ansCount').value, Number(document.getElementById('ansCount').max));
-        const timeLimitMin = Number(document.getElementById('ansTime').value) || 0;
-        const onlyMissed = !!document.getElementById('mixOnlyMissed')?.checked;
+    async function startMix(rows, { mode, missedOnly: onlyMissed, count, timeLimitMin }) {
         const missed = Object.fromEntries(rows.map(r => [r.id, loadMissed(getStorage(), r.id)])), { picks } = mix;
         const plan = picks ? planCase({ rows, picks, missed, count, onlyMissed }) : planMix({ rows, missed, count, onlyMissed });
         // nothing can be changed, or started twice, while the sets are on their way
-        const controls = [...document.querySelectorAll('#mixSetup input, #mixSetup select, #ansStart')];
+        const controls = [...document.querySelectorAll('#mixSetup input, #mixSetup select, #mixSetup button')];
         controls.forEach(c => { c.disabled = true; });
-        btn.textContent = 'Gathering questions...';
+        const pressed = document.querySelector(onlyMissed ? '#ansMissed' : mode === 'mock' ? '#ansMock' : '#ansStart').querySelector('.start-name'), name = pressed.textContent;
+        pressed.textContent = 'Gathering questions...';
         const sets = {};
         await Promise.all([...new Set([...plan.missed, ...plan.fresh].map(p => p.id))].map(async (id) => {
             try {
@@ -3312,23 +3376,18 @@
                 if (!error && Array.isArray(data?.[0]?.data)) sets[id] = { name: data[0].name, data: data[0].data };
             } catch (e) { /* the quiz goes on without a set that can't be reached */ }
         }));
-        const questions = buildMix({ plan, sets, count, onlyMissed: onlyMissed || !!picks });   // a case's quiz is never made up from others
-        if (!questions.length) {
+        const picked = buildMix({ plan, sets, count, onlyMissed: onlyMissed || !!picks });   // a case's quiz is never made up from others
+        if (!picked.length) {
             controls.forEach(c => { c.disabled = false; });
-            btn.textContent = 'Start';
+            pressed.textContent = name;
             showToast("Couldn't get the questions. Check your connection, then try again.", true);
             return;
         }
-        beginSitting(newSitting({ setKey: ans.key, setName: currentSetName, mode, questions, timeLimitMin, now: new Date() }));
+        beginSitting(newSitting({ setKey: ans.key, setName: currentSetName, mode, questions: picked, timeLimitMin, now: new Date() }));
     }
 
-    async function startSitting() {
-        const missedOnly = document.querySelector('input[name="ansWhich"]:checked')?.value === 'missed';
+    async function startSitting({ mode, missedOnly, count, random, timeLimitMin }) {
         const pool = missedOnly ? missedIn(getStorage(), currentSetId, currentData) : currentData;
-        const mode = document.querySelector('input[name="ansMode"]:checked').value;
-        const count = clampCount(document.getElementById('ansCount').value, pool.length);
-        const random = document.getElementById('ansRandom').checked;
-        const timeLimitMin = Number(document.getElementById('ansTime').value) || 0;
         if (!pool.length) { renderSetup(); return; }   // the misses were cleared meanwhile, in another tab
         const last = ans.sitting;
         if (last && hasTyped(last)) {
@@ -3337,7 +3396,7 @@
         }
         beginSitting(newSitting({
             setKey: ans.key, setName: currentSetName, mode,
-            questions: pickQuestions(pool, count, random), timeLimitMin, now: new Date(),
+            questions: pickQuestions(pool, count, random && !missedOnly), timeLimitMin, now: new Date(),
         }));
     }
 
@@ -3463,11 +3522,11 @@
             <div class="ans-card" id="ansResume">
                 <span class="q-tag">Answering Mode</span>
                 <h2 class="ans-title">You have a sitting in progress</h2>
-                <p class="ans-resume-line"><strong>${escapeHtml(s.setName)}</strong><br>${modeLabel(s.mode)} · ${sum.answered} of ${sum.total} answered${s.timeLimitMs ? ` · ${formatClock(s.remainingMs)} left` : ''}</p>
-                <div class="ans-nav">
-                    <button type="button" class="btn-primary" id="ansContinue">Continue</button>
-                    <button type="button" class="btn-secondary" id="ansRestart">Start over</button>
-                    ${missed ? `<button type="button" class="btn-secondary" id="ansMissedInstead">Practice the ${missed === 1 ? 'one' : missed} I missed instead</button>` : ''}
+                <p class="ans-resume-line"><strong>${escapeHtml(s.setName)}</strong></p>
+                <div class="start-cards">
+                    ${cardHtml('ansContinue', 'Continue', `${modeLabel(s.mode)} · ${sum.answered} of ${sum.total} answered${s.timeLimitMs ? ` · ${formatClock(s.remainingMs)} left` : ''}`, true)}
+                    ${missed ? cardHtml('ansMissedInstead', `Practice the ${missed === 1 ? 'one' : missed} I missed instead`, '') : ''}
+                    ${cardHtml('ansRestart', 'Start over', 'Your answers in this one will be deleted')}
                 </div>
             </div>`;
         document.getElementById('ansContinue').addEventListener('click', () => {
@@ -3566,14 +3625,12 @@
         const mc = mcKey(q) !== null, order = mc ? entryOrder(e, q) : null;
         const check = s.mode === 'check';
         const locked = check && e.submitted;
-        const hasScenario = String(q.scenario ?? '').trim() !== '';
         const input = mc ? choicesHtml(q, order, e.pick, locked) : tf ? `
-                <span class="label-heading">Your answer</span>
-                <div class="ans-tf">
-                    <button type="button" class="ans-tf-btn" id="ansTrue" aria-pressed="${e.pick === 'TRUE'}"${locked ? ' disabled' : ''}>True</button>
-                    <button type="button" class="ans-tf-btn" id="ansFalse" aria-pressed="${e.pick === 'FALSE'}"${locked ? ' disabled' : ''}>False</button>
-                </div>
-                <input type="text" class="ans-why" id="ansWhy" placeholder="Why? (optional)" spellcheck="false" autocorrect="off" autocomplete="off"${locked ? ' readonly' : ''}>` : `
+                <div class="ans-tf" role="group" aria-label="Your answer">${[['ansTrue', 'TRUE', 'True'], ['ansFalse', 'FALSE', 'False']].map(([id, value, word]) => {
+                    const mark = !locked ? '' : value === tfKey(q) ? ' is-right' : value === e.pick ? ' is-wrong' : ' is-dim';
+                    return `<button type="button" class="ans-tf-btn${mark}" id="${id}" aria-pressed="${!locked && e.pick === value}"${locked ? ' disabled' : ''}>${word}</button>`;
+                }).join('')}</div>
+                ${check ? '' : '<input type="text" class="ans-why" id="ansWhy" placeholder="Why? (optional)" spellcheck="false" autocorrect="off" autocomplete="off">'}` : `
                 <label class="label-heading" for="ansText">Your answer</label>
                 <textarea class="ans-text" id="ansText" placeholder="Type your answer here" spellcheck="false" autocorrect="off" autocomplete="off"${locked ? ' readonly' : ''}></textarea>
                 <div class="ans-words" id="ansWords"></div>`;
@@ -3588,19 +3645,14 @@
                     `<button type="button" class="${pillClass(k)}" data-i="${k}" aria-label="Question ${k + 1}">${k + 1}</button>`).join('')}</div>
                 <div class="ans-card">
                     <div class="ans-q">
-                    ${hasScenario ? `<span class="label-heading">Facts &amp; Scenario</span>
-                    <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
-                    <div class="question-highlight-box">
-                        <span class="label-heading" style="color: var(--accent-text)">${questionLabel(q)}</span>
-                        <p class="question-text">${formatQuestion(q.question)}</p>
-                    </div>
+                    ${askHtml(q)}
                     ${input}
                     ${locked && mc ? `<div class="ans-suggested">${reasonsHtml(q, order, e.pick)}${fromHtml(q)}</div>` : locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q, tf ? '' : selfMarkHtml(e, i))}${fromHtml(q)}</div>` : ''}
                     </div>
                     <div class="ans-nav">
                         <button type="button" class="btn-secondary" id="ansPrev"${i === 0 ? ' disabled' : ''}>Previous</button>
-                        ${check && !locked && !mc ? '<button type="button" class="btn-primary" id="ansSubmit">Submit</button>' : ''}
-                        <button type="button" class="${mc && locked && i < n - 1 ? 'btn-primary' : 'btn-secondary'}" id="ansNext"${i === n - 1 ? ' disabled' : ''}>Next</button>
+                        ${check && !locked && !mc && !tf ? '<button type="button" class="btn-primary" id="ansSubmit">Submit</button>' : ''}
+                        <button type="button" class="${(mc || tf) && locked && i < n - 1 ? 'btn-primary' : 'btn-secondary'}" id="ansNext"${i === n - 1 ? ' disabled' : ''}>Next</button>
                         <button type="button" class="btn-secondary ans-finish" id="ansFinish">Finish</button>
                     </div>
                 </div>
@@ -3622,17 +3674,12 @@
             });
         } else if (tf) {
             const why = document.getElementById('ansWhy');
-            why.value = e.text;
-            why.addEventListener('input', () => { e.text = why.value; scheduleSave(); });
+            if (why) {
+                why.value = e.text;
+                why.addEventListener('input', () => { e.text = why.value; scheduleSave(); });
+            }
             for (const [id, pick] of [['ansTrue', 'TRUE'], ['ansFalse', 'FALSE']]) {
-                document.getElementById(id).addEventListener('click', () => {
-                    if (locked) return;
-                    e.pick = pick;
-                    document.getElementById('ansTrue').setAttribute('aria-pressed', String(pick === 'TRUE'));
-                    document.getElementById('ansFalse').setAttribute('aria-pressed', String(pick === 'FALSE'));
-                    refreshPill(i);
-                    scheduleSave();
-                });
+                document.getElementById(id).addEventListener('click', () => { if (!locked) pickChoice(pick); });
             }
         } else {
             const box = document.getElementById('ansText');
@@ -3673,13 +3720,14 @@
         window.scrollTo(0, 0);
     }
 
-    // In a mock exam a pick can still change. In "Answer, then check" one tap answers: the choice is marked,
+    // A choice's place in the list, or 'TRUE' or 'FALSE'. In a mock exam a pick can still change. In Practice one tap answers: the choice is marked,
     // the reasons open, and the page moves just enough to bring them and Next into view.
     function pickChoice(c) {
         const s = ans.sitting, k = s.current, e = s.entries[k];
         e.pick = c;
         if (s.mode !== 'check') {
             document.querySelectorAll('#ansScreen .mc-btn').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.c) === c)));
+            for (const [id, value] of [['ansTrue', 'TRUE'], ['ansFalse', 'FALSE']]) document.getElementById(id)?.setAttribute('aria-pressed', String(value === c));
             refreshPill(k);
             scheduleSave();
             return;
@@ -3701,6 +3749,8 @@
         if (viewMode !== 'answer' || e.ctrlKey || e.metaKey || e.altKey || !document.getElementById('ansScreen')) return;
         if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
         if (!document.getElementById('dialogOverlay').classList.contains('hidden')) return;
+        const said = { t: 'ansTrue', f: 'ansFalse' }[e.key.toLowerCase()];
+        if (said && document.getElementById(said)) { document.getElementById(said).click(); return; }
         const at = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : /^[a-i]$/i.test(e.key) ? e.key.toLowerCase().charCodeAt(0) - 97 : -1;
         document.querySelectorAll('#ansScreen .mc-btn')[at]?.click();
     });
@@ -3813,16 +3863,10 @@
             } else {
                 yours = `<div class="ans-yours is-text">${typed ? escapeHtml(typed) : '<span class="ans-none">(no answer)</span>'}</div>`;
             }
-            const hasScenario = String(q.scenario ?? '').trim() !== '';
             return `
                 <div class="ans-card ans-result">
                     <h3 class="ans-result-title">Question ${i + 1}${e.flagged ? ' <span class="ans-flagged">(flagged)</span>' : ''}</h3>
-                    ${hasScenario ? `<span class="label-heading">Facts &amp; Scenario</span>
-                    <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
-                    <div class="question-highlight-box">
-                        <span class="label-heading" style="color: var(--accent-text)">${questionLabel(q)}</span>
-                        <p class="question-text">${formatQuestion(q.question)}</p>
-                    </div>
+                    ${askHtml(q)}
                     ${mc ? `${choicesHtml(q, order, e.pick, true)}
                     <div class="ans-suggested">${reasonsHtml(q, order, e.pick, 'No answer. ')}${fromHtml(q)}</div>` : `<span class="label-heading">Your answer</span>
                     ${yours}
