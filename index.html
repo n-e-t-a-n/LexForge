@@ -623,7 +623,7 @@
             display: flex;
             align-items: flex-start;
             gap: 10px;
-            padding: 8px 0;
+            padding: 10px 0;
             cursor: pointer;
             color: var(--text-main);
         }
@@ -729,9 +729,11 @@
         .ans-tf-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--question-highlight); color: var(--accent); }
         .ans-tf-btn:disabled { cursor: default; }
         .ans-nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
+        .ans-nav button { min-height: 44px; }
         .ans-nav .ans-finish { margin-left: auto; }
+        .ans-hint { margin: 0 0 4px; color: var(--text-main); }
         .ans-nav button:disabled { opacity: 0.45; cursor: default; }
-        .self-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+        .self-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-left: 15px; }
         .self-mark .label-heading { width: 100%; margin: 0; }
         .self-mark button {
             min-height: 44px;
@@ -1260,6 +1262,7 @@
         .subject-comics { background: var(--accent-text); border-color: var(--accent-text); color: var(--card-bg); }
         .subject-links { display: flex; flex-wrap: wrap; gap: 10px; }
         .subject-links:empty { display: none; }
+        .subject-links a { min-height: 44px; }
         .subject-mix { background: var(--question-highlight); border-color: var(--accent-text); color: var(--accent-text); }
         .subject-mix:hover { transform: translateY(-1px); }
         .lib-missed { font-weight: 800; color: var(--wrong-text); }
@@ -1278,7 +1281,7 @@
             color: var(--text-main);
         }
         .missed-bar.hidden { display: none; }
-        .missed-bar .btn-primary { padding: 10px 18px; font-size: 0.95rem; }
+        .missed-bar .btn-primary { min-height: 44px; padding: 10px 18px; font-size: 0.95rem; }
         .subject-comics:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(52, 152, 219, 0.35); }
         .subject-arrow { flex: none; width: 16px; height: 16px; }
         .subject-arrow.left { transform: scaleX(-1); }
@@ -1802,13 +1805,14 @@
         if (isNaN(then)) return '';
         const diffSec = Math.max(0, Math.round((Date.now() - then) / 1000));
         if (diffSec < 60)    return 'just now';
-        if (diffSec < 3600)  return Math.floor(diffSec / 60)   + ' minutes ago';
-        if (diffSec < 86400) return Math.floor(diffSec / 3600) + ' hours ago';
+        const ago = (n, unit) => `${n} ${unit}${n === 1 ? '' : 's'} ago`;
+        if (diffSec < 3600)  return ago(Math.floor(diffSec / 60), 'minute');
+        if (diffSec < 86400) return ago(Math.floor(diffSec / 3600), 'hour');
         const days = Math.floor(diffSec / 86400);
         if (days < 7)   return days + (days === 1 ? ' day ago' : ' days ago');
-        if (days < 30)  return Math.floor(days / 7)  + ' weeks ago';
-        if (days < 365) return Math.floor(days / 30) + ' months ago';
-        return Math.floor(days / 365) + ' years ago';
+        if (days < 30)  return ago(Math.floor(days / 7), 'week');
+        if (days < 365) return ago(Math.floor(days / 30), 'month');
+        return ago(Math.floor(days / 365), 'year');
     }
 
     function escapeHtml(s) {
@@ -3133,7 +3137,9 @@
         const { subject, rows } = mix, storage = getStorage(), usual = 20;
         const kinds = kindsOf(rows);
         const quick = kinds.filter(k => k === 'Multiple Choice' || k === 'True or False');   // they score themselves
-        const ticked = quick.length ? quick : kinds;
+        const holdsMiss = (kind) => rows.some(r => r.kind === kind && missedCount(r.id));
+        // the missed ones come first, so a type that holds one is ticked from the start
+        const ticked = quick.length ? kinds.filter(k => quick.includes(k) || holdsMiss(k)) : kinds;
         contentDiv.innerHTML = `
             <div class="ans-card" id="mixSetup">
                 <span class="q-tag">Mixed quiz</span>
@@ -3145,8 +3151,8 @@
                 </fieldset>` : ''}
                 <fieldset class="ans-field">
                     <legend class="label-heading">How do you want to answer?</legend>
-                    <label class="ans-radio"><input type="radio" name="ansMode" value="check" checked><span><strong>Answer, then check:</strong> see how you did after each one</span></label>
                     <label class="ans-radio"><input type="radio" name="ansMode" value="mock"><span><strong>Mock exam:</strong> suggested answers only after you finish</span></label>
+                    <label class="ans-radio"><input type="radio" name="ansMode" value="check" checked><span><strong>Answer, then check:</strong> see how you did after each one</span></label>
                 </fieldset>
                 <div class="ans-field">
                     <label class="label-heading" for="ansCount">How many questions?</label>
@@ -3159,6 +3165,8 @@
                 ${TIME_FIELD()}
                 <button type="button" class="btn-primary" id="ansStart">Start</button>
             </div>`;
+        let typedCount = 0;   // a number the student typed is kept when the types change, if it still fits
+        document.getElementById('ansCount').addEventListener('input', (e) => { typedCount = Math.max(0, Math.floor(Number(e.target.value)) || 0); });
         const chosen = () => {
             const boxes = [...contentDiv.querySelectorAll('input[name=mixKind]')];
             const on = boxes.filter(b => b.checked).map(b => b.value);
@@ -3170,7 +3178,7 @@
             const only = missed > 0 && !!row.querySelector('input')?.checked;
             row.innerHTML = missed ? `<label class="ans-check"><input type="checkbox" id="mixOnlyMissed"${only ? ' checked' : ''}><span>Only the ones I missed (${missed})</span></label>` : '';
             const pool = only ? missed : mine.reduce((n, r) => n + r.question_count, 0);
-            setPool(pool, Math.min(usual, pool));
+            setPool(pool, Math.min(typedCount || usual, pool));
             document.getElementById('ansStart').disabled = !pool;
         };
         document.getElementById('mixSetup').addEventListener('change', (e) => {
@@ -3352,7 +3360,7 @@
             <div class="ans-card" id="ansResume">
                 <span class="q-tag">Answering Mode</span>
                 <h2 class="ans-title">You have a sitting in progress</h2>
-                <p class="ans-resume-line">${modeLabel(s.mode)} · ${sum.answered} of ${sum.total} answered${s.timeLimitMs ? ` · ${formatClock(s.remainingMs)} left` : ''}</p>
+                <p class="ans-resume-line"><strong>${escapeHtml(s.setName)}</strong><br>${modeLabel(s.mode)} · ${sum.answered} of ${sum.total} answered${s.timeLimitMs ? ` · ${formatClock(s.remainingMs)} left` : ''}</p>
                 <div class="ans-nav">
                     <button type="button" class="btn-primary" id="ansContinue">Continue</button>
                     <button type="button" class="btn-secondary" id="ansRestart">Start over</button>
@@ -3386,7 +3394,7 @@
 
     // In a mixed quiz: the set a question came from. Shown with the answer, since its name can give the topic away.
     function fromHtml(q) {
-        return q._set ? `<p class="ans-from">From <a href="?id=${encodeURIComponent(q._set.id)}">${escapeHtml(q._set.name)}</a></p>` : '';
+        return q._set ? `<p class="ans-from">From <a href="?id=${encodeURIComponent(q._set.id)}" target="_blank" rel="noopener">${escapeHtml(q._set.name)}</a></p>` : '';
     }
 
     // A typed answer has no automatic score, so the student marks it against the suggested one.
@@ -3408,7 +3416,8 @@
     });
 
     // The suggested answer in the List view's Answer / Legal Basis / Application layout.
-    function suggestedHtml(q) {
+    // `afterAnswer` goes between the answer and its legal basis, which can be long.
+    function suggestedHtml(q, afterAnswer = '') {
         const sections = [
             ['Answer', 'title-a', q.answer, ' style="font-weight: 700;"'],
             ['Legal Basis', 'title-l', q.legal_basis, ''],
@@ -3418,7 +3427,7 @@
             <div class="ala-section">
                 <span class="ala-title ${cls}">${label}</span>
                 <div class="ala-body"${style}>${formatParagraphs(text)}</div>
-            </div>`).join('')}</div>`;
+            </div>${cls === 'title-a' ? afterAnswer : ''}`).join('')}</div>`;
     }
 
     function tfMarkHtml(q, e) {
@@ -3483,7 +3492,7 @@
                         <p class="question-text">${formatQuestion(q.question)}</p>
                     </div>
                     ${input}
-                    ${locked && mc ? `<div class="ans-suggested">${reasonsHtml(q, order, e.pick)}${fromHtml(q)}</div>` : locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q)}${tf ? '' : selfMarkHtml(e, i)}${fromHtml(q)}</div>` : ''}
+                    ${locked && mc ? `<div class="ans-suggested">${reasonsHtml(q, order, e.pick)}${fromHtml(q)}</div>` : locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q, tf ? '' : selfMarkHtml(e, i))}${fromHtml(q)}</div>` : ''}
                     </div>
                     <div class="ans-nav">
                         <button type="button" class="btn-secondary" id="ansPrev"${i === 0 ? ' disabled' : ''}>Previous</button>
@@ -3654,11 +3663,13 @@
         if (allMc) stats.push(`${Math.round(100 * sum.mcRight / sum.mcTotal)}%`);
         else stats.push(...scores);
         const missed = missedQuestions(s);
+        const toMark = !sum.selfTotal && hasTyped(s);
         document.getElementById('ansTop').innerHTML = `
                     <span class="q-tag">Answering Mode · ${modeLabel(s.mode)}</span>
                     <h2 class="ans-title">${escapeHtml(s.setName)}</h2>
                     ${allMc ? `<p class="ans-big">${scores[0]}</p>` : ''}
                     <p class="ans-summary" id="ansSummary">${stats.join(' · ')}</p>
+                    ${toMark ? '<p class="ans-hint">Mark your typed answers below to get a score.</p>' : ''}
                     <div class="ans-nav">
                         ${missed.length ? `<button type="button" class="btn-primary" id="ansRetry">Retry the ${missed.length === 1 ? 'one' : missed.length} I missed</button>` : ''}
                         <button type="button" class="${missed.length ? 'btn-secondary' : 'btn-primary'}" id="ansPdf">Download PDF</button>
@@ -3713,7 +3724,7 @@
                     <div class="ans-suggested">${reasonsHtml(q, order, e.pick, 'No answer. ')}${fromHtml(q)}</div>` : `<span class="label-heading">Your answer</span>
                     ${yours}
                     <span class="label-heading">Suggested answer</span>
-                    ${suggestedHtml(q)}${tf ? '' : selfMarkHtml(e, i)}${fromHtml(q)}`}
+                    ${suggestedHtml(q, tf ? '' : selfMarkHtml(e, i))}${fromHtml(q)}`}
                 </div>`;
         }).join('');
 
