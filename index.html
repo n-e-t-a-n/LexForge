@@ -2116,6 +2116,7 @@
         setSetName(row.name || 'Shared set');
         currentSetKeyP = Promise.resolve('id:' + row.id);
         currentSetId = row.id;
+        forgetGone(getStorage(), row.id, currentData);
         setShareId(row.id);
         renderQuestions(currentData);
         showSetMeta(row.id);
@@ -2425,11 +2426,22 @@
         const keys = loadMissed(storage, setId), key = questionKey(q);
         if (right !== Object.hasOwn(keys, key)) return;   // nothing to take off, or already there
         if (right) delete keys[key]; else keys[key] = now;
+        keepMissed(storage, setId, keys);
+    }
+
+    function keepMissed(storage, setId, keys) {
         try {
             const name = 'lexforge-missed:' + setId;
             if (Object.keys(keys).length) storage.setItem(name, JSON.stringify({ v: 1, keys }));
             else storage.removeItem(name);
         } catch (e) { /* a full or blocked storage: the page works on without remembering */ }
+    }
+
+    // A question reworded or taken out of the set since it was missed can't be asked again, so it stops counting.
+    function forgetGone(storage, setId, data) {
+        const keys = loadMissed(storage, setId), here = new Set(data.map(questionKey));
+        const kept = Object.fromEntries(Object.entries(keys).filter(([key]) => here.has(key)));
+        if (Object.keys(kept).length < Object.keys(keys).length) keepMissed(storage, setId, kept);
     }
 
     // The missed questions of an open set, longest ago first. A question the set holds twice counts once.
@@ -3373,14 +3385,20 @@
         await Promise.all([...new Set([...plan.missed, ...plan.fresh].map(p => p.id))].map(async (id) => {
             try {
                 const { data, error } = await sb.rpc('get_study_set', { p_id: id });
-                if (!error && Array.isArray(data?.[0]?.data)) sets[id] = { name: data[0].name, data: data[0].data };
+                if (!error && Array.isArray(data?.[0]?.data)) {
+                    sets[id] = { name: data[0].name, data: data[0].data };
+                    forgetGone(getStorage(), id, sets[id].data);
+                }
             } catch (e) { /* the quiz goes on without a set that can't be reached */ }
         }));
         const picked = buildMix({ plan, sets, count, onlyMissed: onlyMissed || !!picks });   // a case's quiz is never made up from others
         if (!picked.length) {
             controls.forEach(c => { c.disabled = false; });
             pressed.textContent = name;
-            showToast("Couldn't get the questions. Check your connection, then try again.", true);
+            if (onlyMissed && plan.missed.every(p => sets[p.id])) {   // fetched, but none of the missed ones is in them now
+                renderMixSetup();
+                showToast('Those questions have been reworded since you missed them.');
+            } else showToast("Couldn't get the questions. Check your connection, then try again.", true);
             return;
         }
         beginSitting(newSitting({ setKey: ans.key, setName: currentSetName, mode, questions: picked, timeLimitMin, now: new Date() }));
