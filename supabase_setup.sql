@@ -9,7 +9,7 @@ create extension if not exists pgcrypto;
 
 -- One row per Q&A set. `id` is the short share code; `hash` is the SHA-256 of the set as the database
 -- stores it (worked out here, never sent by anyone), used to spot a set that is already in the library;
--- `data` is the list of questions; `kind` is the set's type (Bar Q&A, Recitation, True or False, Drill).
+-- `data` is the list of questions; `kind` is the set's type (Bar Q&A, Recitation, Multiple Choice, True or False, Drill).
 -- Which subjects a set sits under is kept in study_set_subjects (subjects_setup.sql).
 create table if not exists study_sets (
     id          text primary key,

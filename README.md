@@ -12,7 +12,7 @@ Built on the **ALA Framework** (Answer, Legal Basis, Application), this tool bri
     - **L**egal Basis: Specific statutory or case law citations.
     - **A**pplication: Detailed mapping of legal elements to factual "clues."
 - **AI-Content Pipeline:** Includes a specialized instruction manual for generating high-fidelity study data using LLMs.
-- **A library by subject:** Every set is filed under its course, with a filter for Bar Q&A, Recitation, True or False and Drill sets.
+- **A library by subject:** Every set is filed under its course, with a filter for Bar Q&A, Recitation, Multiple Choice, True or False and Drill sets. Multiple Choice sets score themselves and let you retry the ones you missed.
 - **Case Comics:** The same subjects hold comic versions of the assigned cases, at [`/comics/`](https://lex-forge.vercel.app/comics/).
 
 ## 🛠️ Usage

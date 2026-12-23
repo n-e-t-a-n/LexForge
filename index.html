@@ -86,6 +86,7 @@
             --answer-text: #1b7e45;
             --basis-text: #b0540d;
             --app-text: #8e44ad;
+            --wrong-text: #b83227;
             --panel-bg: #f8f9fa;
             --panel-border: #dfe6e9;
             --hover-bg: #f7fbfe;
@@ -114,6 +115,7 @@
             --answer-text: #2ecc71;
             --basis-text: #f39c12;
             --app-text: #bb8fce;
+            --wrong-text: #ff8f80;
             --panel-bg: #10192a;
             --panel-border: #26354a;
             --hover-bg: rgba(78, 168, 224, 0.10);
@@ -679,6 +681,7 @@
         }
         .ans-pill.is-answered { background: var(--question-highlight); color: var(--primary); border-color: var(--accent); }
         .ans-pill.is-submitted { box-shadow: inset 0 -3px 0 var(--answer-color); }
+        .ans-pill.is-missed { box-shadow: inset 0 -3px 0 var(--wrong-text); }
         .ans-pill.is-current { outline: 2px solid var(--accent); outline-offset: 1px; color: var(--primary); }
         .ans-pill.is-flagged::after {
             content: '';
@@ -731,7 +734,57 @@
         .ans-suggested { margin-top: 22px; padding-top: 18px; border-top: 2px solid var(--panel-bg); }
         .ans-mark { font-weight: 900; margin: 0 0 12px; }
         .ans-mark.is-right { color: var(--answer-color); }
-        .ans-mark.is-wrong { color: #c0392b; }
+        .ans-mark.is-wrong { color: var(--wrong-text); }
+        .ans-big { font-size: 1.9rem; font-weight: 900; line-height: 1.15; color: var(--accent-text); margin: 0 0 4px; }
+        .ans-big + .ans-summary { margin-top: 0; }
+
+        /* Multiple choice: the choices under a question, and the reasons once one is picked */
+        .mc { display: grid; gap: 9px; margin-top: 18px; }
+        .question-card .mc { margin-bottom: 18px; }
+        .mc-btn {
+            display: flex;
+            align-items: flex-start;
+            gap: 11px;
+            width: 100%;
+            min-height: 48px;
+            padding: 10px 12px;
+            text-align: left;
+            font: inherit;
+            line-height: 1.45;
+            color: var(--text-main);
+            background: var(--card-bg);
+            border: 2px solid var(--scenario-border);
+            border-radius: 12px;
+            cursor: pointer;
+        }
+        .mc-k {
+            flex: none;
+            display: grid;
+            place-items: center;
+            width: 26px;
+            height: 26px;
+            border-radius: 8px;
+            background: var(--question-highlight);
+            color: var(--accent-text);
+            font-size: 0.85rem;
+            font-weight: 800;
+        }
+        .mc-t { min-width: 0; overflow-wrap: anywhere; align-self: center; }
+        @media (hover: hover) { .mc-btn:not(:disabled):hover { border-color: var(--accent); } }
+        .mc-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--question-highlight); }
+        .mc-btn[aria-pressed="true"] .mc-k { background: var(--accent-text); color: var(--card-bg); }
+        .mc-btn:disabled { cursor: default; background: var(--card-bg); }
+        .mc-btn.is-dim { opacity: 0.6; }
+        .mc-btn.is-right { border-color: var(--answer-text); }
+        .mc-btn.is-right .mc-k { background: var(--answer-text); color: var(--card-bg); }
+        .mc-btn.is-wrong { border-color: var(--wrong-text); }
+        .mc-btn.is-wrong .mc-k { background: var(--wrong-text); color: var(--card-bg); }
+        .mc-why { line-height: 1.6; overflow-wrap: anywhere; }
+        .mc-why p { margin: 0 0 12px; }
+        .mc-why details { margin: 0 0 12px; }
+        .mc-why summary { cursor: pointer; font-weight: 700; color: var(--accent-text); padding: 4px 0; }
+        .mc-why details p { margin: 10px 0 0; }
+        .mc-why .ala-title { margin: 0 0 4px; }
         .ans-resume-line { color: var(--text-muted); margin: -12px 0 18px; }
         .ans-summary { font-weight: 700; color: var(--text-muted); margin: -14px 0 4px; }
         .ans-result-title { font-size: 1rem; font-weight: 900; color: var(--accent); margin: 0 0 16px; }
@@ -947,6 +1000,9 @@
 
         .fc-question { margin-top: max(2.25cqw, 12px); }
         .fc-verdict { margin-bottom: max(2.85cqw, 14px); }
+
+        .fc-mc .fc-question { font-size: max(2.71cqw, 17px); }
+        .fc-face .fc-choices p { font-size: max(2.2cqw, 15px); margin-bottom: max(1.2cqw, 8px); }
 
         .fc-basis {
             font-size: max(1.67cqw, 13px);
@@ -1202,7 +1258,7 @@
         }
         .type-chip:hover { border-color: var(--accent); color: var(--primary); }
         .type-chip[aria-pressed="true"] { background: var(--primary); border-color: var(--primary); color: var(--card-bg); }
-        /* a set's type: Bar Q&A, Recitation, True or False, Drill */
+        /* a set's type: Bar Q&A, Recitation, Multiple Choice, True or False, Drill */
         .lib-kind {
             display: inline-block;
             padding: 0 9px;
@@ -1421,7 +1477,7 @@
     let currentSubject = null;   // the open subject's code, 'none' for sets not filed yet, null on the front page
     let currentKind = '';        // the type the open subject's list is filtered to ('' = all)
     const NOT_FILED = { id: 'none', name: 'Not yet filed', description: 'Sets that have not been placed under a subject yet.' };
-    const KIND_ORDER = ['Bar Q&A', 'Recitation', 'True or False', 'Drill'];
+    const KIND_ORDER = ['Bar Q&A', 'Recitation', 'Multiple Choice', 'True or False', 'Drill'];
 
     // Transition motion. Each helper adds a class that takes itself off when its animation
     // ends, so nothing is left behind, and does nothing when the reader prefers reduced motion.
@@ -2027,8 +2083,40 @@
         return idx.slice(0, take).map(i => JSON.parse(JSON.stringify(data[i])));
     }
 
+    // A multiple-choice question carries `choices`, and its `answer` is the full text of the right one.
+    // Returns that choice's place in the list, or null for any other question. A list the answer doesn't
+    // match exactly once can't be scored, so such a question is treated as an ordinary one.
+    function mcKey(q) {
+        const list = q?.choices;
+        if (!Array.isArray(list) || list.length < 2 || !list.every(c => typeof c === 'string' && c.trim())) return null;
+        const answer = String(q.answer ?? '').trim();
+        const hits = list.map((c, i) => c.trim() === answer ? i : -1).filter(i => i >= 0);
+        return hits.length === 1 ? hits[0] : null;
+    }
+
+    // The order the choices are shown in: every place in the list once, shuffled.
+    function choiceOrder(n, rng = Math.random) {
+        const order = Array.from({ length: n }, (_, i) => i);
+        for (let i = n - 1; i > 0; i--) {
+            const j = Math.floor(rng() * (i + 1));
+            [order[i], order[j]] = [order[j], order[i]];
+        }
+        return order;
+    }
+
+    function choiceLetter(order, choice) {
+        return String.fromCharCode(65 + order.indexOf(choice));
+    }
+
+    // The order kept in a sitting's entry, or the list's own order if it is missing or doesn't fit.
+    function entryOrder(entry, q) {
+        const own = q.choices.map((_, i) => i);
+        return Array.isArray(entry.order) && own.length === entry.order.length && own.every(i => entry.order.includes(i)) ? entry.order : own;
+    }
+
     // True or False items have an answer of just "TRUE." or "FALSE." (any case, period optional).
     function tfKey(q) {
+        if (mcKey(q) !== null) return null;
         const m = String(q?.answer ?? '').trim().match(/^(true|false)\.?$/i);
         return m ? m[1].toUpperCase() : null;
     }
@@ -2053,7 +2141,8 @@
         const timeLimitMs = (Number(timeLimitMin) || 0) * 60000;
         return {
             v: 1, setKey, setName, mode, questions,
-            entries: questions.map(() => ({ text: '', pick: null, flagged: false, submitted: false })),
+            entries: questions.map(q => ({ text: '', pick: null, flagged: false, submitted: false,
+                ...(mcKey(q) === null ? {} : { order: choiceOrder(q.choices.length) }) })),
             current: 0,
             timeLimitMs,
             remainingMs: timeLimitMs ? timeLimitMs : null,
@@ -2064,23 +2153,43 @@
     }
 
     function isBlank(entry, q) {
-        return tfKey(q) ? entry.pick === null : String(entry.text ?? '').trim() === '';
+        return tfKey(q) || mcKey(q) !== null ? entry.pick === null : String(entry.text ?? '').trim() === '';
+    }
+
+    // true or false for a question that scores itself (blank counts as false), null for a typed answer.
+    function isRight(entry, q) {
+        const right = mcKey(q) ?? tfKey(q);
+        return right === null ? null : entry.pick === right;
+    }
+
+    // The questions worth another try: those that score themselves and weren't answered right.
+    function missedQuestions(s) {
+        return s.questions.filter((q, i) => isRight(s.entries[i], q) === false);
     }
 
     function sittingSummary(s) {
-        const sum = { total: s.questions.length, answered: 0, blank: 0, flagged: 0, unsubmitted: 0, tfTotal: 0, tfRight: 0 };
+        const sum = { total: s.questions.length, answered: 0, blank: 0, flagged: 0, unsubmitted: 0, tfTotal: 0, tfRight: 0, mcTotal: 0, mcRight: 0 };
         s.questions.forEach((q, i) => {
             const e = s.entries[i];
             if (isBlank(e, q)) sum.blank++; else sum.answered++;
             if (e.flagged) sum.flagged++;
             if (!e.submitted) sum.unsubmitted++;
-            const key = tfKey(q);
-            if (key) {
-                sum.tfTotal++;
-                if (e.pick === key) sum.tfRight++;
+            const right = isRight(e, q);
+            if (right !== null) {
+                const kind = tfKey(q) ? 'tf' : 'mc';
+                sum[kind + 'Total']++;
+                if (right) sum[kind + 'Right']++;
             }
         });
         return sum;
+    }
+
+    // "21 of 26 right" when every question is multiple choice; otherwise each kind by its name.
+    function scoreLines(sum) {
+        const lines = [];
+        if (sum.mcTotal) lines.push(`${sum.mcRight} of ${sum.mcTotal} ${sum.mcTotal === sum.total ? '' : 'multiple choice '}right`);
+        if (sum.tfTotal) lines.push(`${sum.tfRight} of ${sum.tfTotal} True or False right`);
+        return lines;
     }
 
     // One saved sitting per set, on this device only.
@@ -2133,19 +2242,23 @@
         const sum = sittingSummary(s);
         const stats = [`${sum.total} question${sum.total === 1 ? '' : 's'}`, `${sum.answered} answered`, `${sum.flagged} flagged`];
         if (s.timeLimitMs > 0 && s.usedMs != null) stats.push(`Time used ${formatClock(s.usedMs)}`);
-        if (sum.tfTotal > 0) stats.push(`${sum.tfRight} of ${sum.tfTotal} True or False right`);
+        stats.push(...scoreLines(sum));
         const items = s.questions.map((q, i) => {
             const e = s.entries[i];
             const tf = tfKey(q);
             const pickWord = e.pick === 'TRUE' ? 'True' : e.pick === 'FALSE' ? 'False' : null;
+            const order = mcKey(q) === null ? null : entryOrder(e, q);
+            const lettered = (c) => `${choiceLetter(order, c)}. ${q.choices[c].trim()}`;
+            const picked = order && order.includes(e.pick) ? lettered(e.pick) : pickWord;
             return {
                 heading: `Question ${i + 1}${e.flagged ? ' (flagged)' : ''}`,
                 facts: splitParagraphs(q.scenario, true),
                 parts: questionParts(q.question),
-                tf: !!tf,
-                tfLine: pickWord ? `${pickWord} (${e.pick === tf ? 'Right' : 'Wrong'})` : null,
+                choices: order ? order.map(lettered) : [],
+                scored: !!(tf || order),
+                pickLine: picked ? `${picked} (${isRight(e, q) ? 'Right' : 'Wrong'})` : null,
                 text: String(e.text ?? '').trim(),
-                suggested: [['Answer', q.answer], ['Legal Basis', q.legal_basis], ['Application', q.application]]
+                suggested: [['Answer', order ? lettered(mcKey(q)) : q.answer], ['Legal Basis', q.legal_basis], ['Application', q.application]]
                     .map(([label, value]) => [label, String(value ?? '').trim()])
                     .filter(([, value]) => value),
             };
@@ -2165,8 +2278,9 @@
             out.push('---', '', `## ${it.heading}`, '');
             if (it.facts.length) out.push('**Facts**', '', it.facts.join('\n\n'), '');
             if (it.parts.length) out.push('**Question**', '', it.parts.join('\n\n'), '');
-            if (it.tf) {
-                out.push(`**Your answer:** ${it.tfLine || '_(no answer)_'}`, '');
+            if (it.choices.length) out.push('**Choices**', '', it.choices.join('\n\n'), '');
+            if (it.scored) {
+                out.push(`**Your answer:** ${it.pickLine || '_(no answer)_'}`, '');
                 if (it.text) out.push(`**Why:** ${it.text}`, '');
             } else {
                 out.push('**Your answer**', '', it.text || '_(no answer)_', '');
@@ -2197,9 +2311,13 @@
                 content.push({ text: 'Question', style: 'label' });
                 it.parts.forEach(p => content.push({ text: p, style: 'body', bold: true }));
             }
+            if (it.choices.length) {
+                content.push({ text: 'Choices', style: 'label' });
+                it.choices.forEach(c => content.push({ text: c, style: 'body' }));
+            }
             let yours;
-            if (it.tf) {
-                yours = [it.tfLine ? { text: it.tfLine, bold: true } : noAnswer];
+            if (it.scored) {
+                yours = [it.pickLine ? { text: it.pickLine, bold: true } : noAnswer];
                 if (it.text) yours.push({ text: [{ text: 'Why: ', bold: true }, it.text], margin: [0, 4, 0, 0] });
             } else {
                 yours = it.text
@@ -2248,7 +2366,54 @@
         const paragraphs = splitParagraphs(q.scenario, true);
         const question = questionParts(q.question).join('\n');
         if (question) paragraphs.push(question);
+        if (mcKey(q) !== null) paragraphs.push(letteredChoices(q, shownOrder(q)).join('\n'));
         return paragraphs.join('\n\n');
+    }
+
+    // === Multiple choice ===
+    // List view and Flashcards shuffle each question's choices once per visit; a sitting keeps its own order.
+    const shownOrders = new WeakMap();
+    function shownOrder(q) {
+        if (!shownOrders.has(q)) shownOrders.set(q, choiceOrder(q.choices.length));
+        return shownOrders.get(q);
+    }
+
+    function letteredChoices(q, order) {
+        return order.map(c => `${choiceLetter(order, c)}. ${q.choices[c].trim()}`);
+    }
+
+    // What stands over a question: a multiple-choice question's topic, or "Legal Question".
+    function questionLabel(q) {
+        return mcKey(q) === null ? 'Legal Question' : escapeHtml(String(q.topic ?? '').trim() || 'Question');
+    }
+
+    // The choices as buttons. With `marked`, the right one is green, a wrong pick is red, and none can be pressed.
+    function choicesHtml(q, order, pick, marked) {
+        const right = mcKey(q);
+        return `<div class="mc" role="group" aria-label="Choices">${order.map(c => {
+            const mark = !marked ? '' : c === right ? ' is-right' : c === pick ? ' is-wrong' : ' is-dim';
+            return `<button type="button" class="mc-btn${mark}" data-c="${c}" aria-pressed="${!marked && c === pick}"${marked ? ' disabled' : ''}><span class="mc-k">${choiceLetter(order, c)}</span><span class="mc-t">${escapeHtml(q.choices[c].trim())}</span></button>`;
+        }).join('')}</div>`;
+    }
+
+    // Why the right choice is right, what was wrong with the pick, and the rest folded away. `blank` says
+    // how to put it when nothing was picked: "No answer. " in results, nothing in List view.
+    function reasonsHtml(q, order, pick, blank = '') {
+        const right = mcKey(q), picked = order.includes(pick), letter = (c) => choiceLetter(order, c);
+        const each = Array.isArray(q.why) ? q.why.map(w => String(w ?? '').trim()) : [];
+        const line = (lead, words) => words ? `<p><strong>${lead}</strong> ${escapeHtml(words)}</p>` : '';
+        const reason = each[right] || String(q.application ?? '').trim() || (typeof q.why === 'string' ? q.why.trim() : '');
+        const others = order.filter(c => c !== right && c !== pick && each[c]);
+        const basis = String(q.legal_basis ?? '').trim();
+        const verdict = pick === right ? 'Right' : `${picked ? 'Not quite. ' : blank}The answer is ${letter(right)}.`;
+        return `<div class="mc-why">
+            <p class="ans-mark ${pick === right ? 'is-right' : picked || blank ? 'is-wrong' : ''}">${verdict}</p>
+            ${line(letter(right) + '.', reason)}
+            ${picked && pick !== right ? line(`Your pick, ${letter(pick)}.`, each[pick]) : ''}
+            ${line('Watch out:', String(q.trap ?? '').trim())}
+            ${others.length ? `<details><summary>${picked ? 'Why the other choices are wrong' : 'Why the choices are wrong'}</summary>${others.map(c => line(letter(c) + '.', each[c])).join('')}</details>` : ''}
+            ${basis ? `<span class="ala-title title-l">Legal Basis</span><p>${escapeHtml(basis)}</p>` : ''}
+        </div>`;
     }
 
     async function copyText(text) {
@@ -2399,11 +2564,13 @@
         const q = shownData[fcIndex];
         const n = fcIndex + 1, total = shownData.length;
         const hasScenario = String(q.scenario ?? '').trim() !== '';
+        const mc = mcKey(q);
         let face;
         if (!fcBack) {
-            face = `<div class="fc-face fc-front${isLong(q.scenario) ? ' fc-long' : ''}">
+            face = `<div class="fc-face fc-front${mc !== null ? ' fc-mc' : ''}${isLong(q.scenario) || mc !== null ? ' fc-long' : ''}">
                 ${hasScenario ? `<div class="fc-scenario">${linesOrParagraphs(q.scenario)}</div>` : ''}
                 <p class="fc-question">${formatQuestion(q.question)}</p>
+                ${mc !== null ? `<div class="fc-choices">${letteredChoices(q, shownOrder(q)).map(c => `<p>${escapeHtml(c)}</p>`).join('')}</div>` : ''}
             </div>`;
         } else {
             const answer = String(q.answer ?? '').trim();
@@ -2411,7 +2578,10 @@
             const basis = String(q.legal_basis ?? '').trim();
             const answerLines = answer.split(/\s*\n\s*/).filter(Boolean);
             let answerHtml;
-            if (answerLines.length > 1) {
+            if (mc !== null) {
+                // the whole choice is the verdict, under the letter it had in front
+                answerHtml = `<p class="fc-verdict">${choiceLetter(shownOrder(q), mc)}. ${escapeHtml(answer)}</p>`;
+            } else if (answerLines.length > 1) {
                 // A multi-part answer, one line per sub-question: each part gets its own
                 // block, its verdict in bold.
                 answerHtml = answerLines.map(line => {
@@ -2517,24 +2687,27 @@
     function renderList(data) {
         contentDiv.innerHTML = '';
         data.forEach((q, index) => {
+            const mc = mcKey(q) !== null;
+            const hasScenario = String(q.scenario ?? '').trim() !== '';
             const card = document.createElement('div');
             card.className = 'question-card';
             card.innerHTML = `
                 <button class="btn-copy" type="button" title="Copy facts and question" aria-label="Copy facts and question">${COPY_ICON}<span>Copy</span></button>
                 <span class="q-tag">Challenge ${index + 1}</span>
                 
-                <span class="label-heading">Facts & Scenario</span>
-                <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>
+                ${hasScenario || !mc ? `<span class="label-heading">Facts & Scenario</span>
+                <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
                 
                 <div class="question-highlight-box">
-                    <span class="label-heading" style="color: var(--accent-text)">Legal Question</span>
+                    <span class="label-heading" style="color: var(--accent-text)">${questionLabel(q)}</span>
                     <p class="question-text">${formatQuestion(q.question)}</p>
                 </div>
+                ${mc ? choicesHtml(q, shownOrder(q), null, false) : ''}
 
                 <button class="btn-toggle" onclick="toggleAnswer(this)">Show Suggested Answer</button>
                 
                 <div class="answer-box">
-                    <div class="ala-container">
+                    ${mc ? reasonsHtml(q, shownOrder(q), null) : `<div class="ala-container">
                         <div class="ala-section">
                             <span class="ala-title title-a">Answer</span>
                             <div class="ala-body" style="font-weight: 700;">${formatParagraphs(q.answer)}</div>
@@ -2547,9 +2720,18 @@
                             <span class="ala-title title-app">Application</span>
                             <div class="ala-body">${formatParagraphs(q.application)}</div>
                         </div>
-                    </div>
+                    </div>`}
                 </div>
             `;
+            // A tap on a choice marks it and opens the reasons, for that question only. Nothing is saved here.
+            if (mc) card.addEventListener('click', (e) => {
+                const choice = e.target.closest('.mc-btn');
+                if (!choice || choice.disabled) return;
+                const pick = Number(choice.dataset.c), toggle = card.querySelector('.btn-toggle'), box = card.querySelector('.answer-box');
+                card.querySelector('.mc').outerHTML = choicesHtml(q, shownOrder(q), pick, true);
+                box.innerHTML = reasonsHtml(q, shownOrder(q), pick);
+                if (toggle.textContent !== 'Hide Answer') toggleAnswer(toggle);
+            });
             const copyBtn = card.querySelector('.btn-copy');
             copyBtn.addEventListener('click', async () => {
                 const label = copyBtn.querySelector('span');
@@ -2614,11 +2796,8 @@
 
     function filterData(keyword) {
         const term = keyword.toLowerCase();
-        return currentData.filter(q => 
-            q.scenario.toLowerCase().includes(term) || 
-            q.question.toLowerCase().includes(term) ||
-            q.answer.toLowerCase().includes(term)
-        );
+        return currentData.filter(q => [q.scenario, q.question, q.answer, ...(mcKey(q) === null ? [] : q.choices)]
+            .some(t => String(t ?? '').toLowerCase().includes(term)));
     }
 
     // === Answering Mode ===
@@ -2664,14 +2843,15 @@
 
     function renderSetup() {
         const n = currentData.length;
+        const mcSet = currentData.every(q => mcKey(q) !== null);  // such a set starts on the mode that marks each pick at once
         contentDiv.innerHTML = `
             <div class="ans-card" id="ansSetup">
                 <span class="q-tag">Answering Mode</span>
                 <h2 class="ans-title">${escapeHtml(currentSetName)} <span class="ans-title-count">(${n} question${n === 1 ? '' : 's'})</span></h2>
                 <fieldset class="ans-field">
                     <legend class="label-heading">How do you want to answer?</legend>
-                    <label class="ans-radio"><input type="radio" name="ansMode" value="mock" checked><span><strong>Mock exam:</strong> suggested answers only after you finish</span></label>
-                    <label class="ans-radio"><input type="radio" name="ansMode" value="check"><span><strong>Answer, then check:</strong> see each one after you submit</span></label>
+                    <label class="ans-radio"><input type="radio" name="ansMode" value="mock"${mcSet ? '' : ' checked'}><span><strong>Mock exam:</strong> suggested answers only after you finish</span></label>
+                    <label class="ans-radio"><input type="radio" name="ansMode" value="check"${mcSet ? ' checked' : ''}><span><strong>Answer, then check:</strong> ${mcSet ? 'see if you were right after each pick' : 'see each one after you submit'}</span></label>
                 </fieldset>
                 <div class="ans-field">
                     <label class="label-heading" for="ansCount">How many questions?</label>
@@ -2860,7 +3040,7 @@
             + (k === s.current ? ' is-current' : '')
             + (isBlank(e, s.questions[k]) ? '' : ' is-answered')
             + (e.flagged ? ' is-flagged' : '')
-            + (s.mode === 'check' && e.submitted ? ' is-submitted' : '');
+            + (s.mode === 'check' && e.submitted ? (mcKey(s.questions[k]) !== null && !isRight(e, s.questions[k]) ? ' is-missed' : ' is-submitted') : '');
     }
 
     function refreshPill(k) {
@@ -2878,10 +3058,11 @@
         const i = s.current, q = s.questions[i], e = s.entries[i];
         const n = s.questions.length;
         const tf = !!tfKey(q);
+        const mc = mcKey(q) !== null, order = mc ? entryOrder(e, q) : null;
         const check = s.mode === 'check';
         const locked = check && e.submitted;
         const hasScenario = String(q.scenario ?? '').trim() !== '';
-        const input = tf ? `
+        const input = mc ? choicesHtml(q, order, e.pick, locked) : tf ? `
                 <span class="label-heading">Your answer</span>
                 <div class="ans-tf">
                     <button type="button" class="ans-tf-btn" id="ansTrue" aria-pressed="${e.pick === 'TRUE'}"${locked ? ' disabled' : ''}>True</button>
@@ -2905,16 +3086,16 @@
                     ${hasScenario ? `<span class="label-heading">Facts &amp; Scenario</span>
                     <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
                     <div class="question-highlight-box">
-                        <span class="label-heading" style="color: var(--accent-text)">Legal Question</span>
+                        <span class="label-heading" style="color: var(--accent-text)">${questionLabel(q)}</span>
                         <p class="question-text">${formatQuestion(q.question)}</p>
                     </div>
                     ${input}
-                    ${locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q)}</div>` : ''}
+                    ${locked && mc ? `<div class="ans-suggested">${reasonsHtml(q, order, e.pick)}</div>` : locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q)}</div>` : ''}
                     </div>
                     <div class="ans-nav">
                         <button type="button" class="btn-secondary" id="ansPrev"${i === 0 ? ' disabled' : ''}>Previous</button>
-                        ${check && !locked ? '<button type="button" class="btn-primary" id="ansSubmit">Submit</button>' : ''}
-                        <button type="button" class="btn-secondary" id="ansNext"${i === n - 1 ? ' disabled' : ''}>Next</button>
+                        ${check && !locked && !mc ? '<button type="button" class="btn-primary" id="ansSubmit">Submit</button>' : ''}
+                        <button type="button" class="${mc && locked && i < n - 1 ? 'btn-primary' : 'btn-secondary'}" id="ansNext"${i === n - 1 ? ' disabled' : ''}>Next</button>
                         <button type="button" class="btn-secondary ans-finish" id="ansFinish">Finish</button>
                     </div>
                 </div>
@@ -2929,7 +3110,12 @@
             if (pill) goToQuestion(Number(pill.dataset.i));
         });
 
-        if (tf) {
+        if (mc) {
+            document.querySelector('#ansScreen .mc').addEventListener('click', (ev) => {
+                const choice = ev.target.closest('.mc-btn');
+                if (choice && !choice.disabled) pickChoice(Number(choice.dataset.c));
+            });
+        } else if (tf) {
             const why = document.getElementById('ansWhy');
             why.value = e.text;
             why.addEventListener('input', () => { e.text = why.value; scheduleSave(); });
@@ -2981,6 +3167,37 @@
         if (dir) motion.play(document.querySelector('#ansScreen .ans-q'), dir > 0 ? 'fc-in-next' : 'fc-in-prev');
         window.scrollTo(0, 0);
     }
+
+    // In a mock exam a pick can still change. In "Answer, then check" one tap answers: the choice is marked,
+    // the reasons open, and the page moves just enough to bring them and Next into view.
+    function pickChoice(c) {
+        const s = ans.sitting, k = s.current, e = s.entries[k];
+        e.pick = c;
+        if (s.mode !== 'check') {
+            document.querySelectorAll('#ansScreen .mc-btn').forEach(b => b.setAttribute('aria-pressed', String(Number(b.dataset.c) === c)));
+            refreshPill(k);
+            scheduleSave();
+            return;
+        }
+        e.submitted = true;
+        flushSave();
+        const y = window.scrollY;
+        renderQuestionScreen();
+        window.scrollTo(0, y);
+        const nav = document.querySelector('#ansScreen .ans-nav'), reasons = document.querySelector('.ans-suggested');
+        document.getElementById(k < s.questions.length - 1 ? 'ansNext' : 'ansFinish').focus({ preventScroll: true });
+        const down = Math.min(nav.getBoundingClientRect().bottom + 16 - window.innerHeight, reasons.getBoundingClientRect().top - 12);
+        if (down > 0) window.scrollBy({ top: down, behavior: motion.ok() ? 'smooth' : 'auto' });
+    }
+
+    // Keys 1 to 9 or A to I pick a choice. Enter needs nothing here: after a pick, Next has the focus.
+    document.addEventListener('keydown', (e) => {
+        if (viewMode !== 'answer' || e.ctrlKey || e.metaKey || e.altKey || !document.getElementById('ansScreen')) return;
+        if (e.target instanceof Element && e.target.closest('input, textarea, select')) return;
+        if (!document.getElementById('dialogOverlay').classList.contains('hidden')) return;
+        const at = /^[1-9]$/.test(e.key) ? Number(e.key) - 1 : /^[a-i]$/i.test(e.key) ? e.key.toLowerCase().charCodeAt(0) - 97 : -1;
+        document.querySelectorAll('#ansScreen .mc-btn')[at]?.click();
+    });
 
     async function submitCurrent() {
         const s = ans.sitting, k = s.current;
@@ -3034,14 +3251,22 @@
         const stats = ['Finished', `${sum.total} question${sum.total === 1 ? '' : 's'}`];
         if (s.timeLimitMs && s.usedMs != null) stats.push(`${formatClock(s.usedMs)} used`);
         stats.push(`${sum.flagged} flagged`);
-        if (sum.tfTotal) stats.push(`<span class="ans-tf-count">${sum.tfRight}</span> of ${sum.tfTotal} True or False right`);
+        // A set that is all multiple choice gets its score in large type; any other keeps it in the line of facts.
+        const allMc = sum.mcTotal > 0 && sum.mcTotal === sum.total;
+        const scores = scoreLines(sum).map(line => line.replace(/^\d+/, '<span class="ans-score">$&</span>'));
+        if (allMc) stats.push(`${Math.round(100 * sum.mcRight / sum.mcTotal)}%`);
+        else stats.push(...scores);
+        const missed = missedQuestions(s);
 
         const items = s.questions.map((q, i) => {
             const e = s.entries[i];
             const tf = tfKey(q);
             const typed = String(e.text ?? '').trim();
-            let yours;
-            if (tf) {
+            const mc = mcKey(q) !== null, order = mc ? entryOrder(e, q) : null;
+            let yours = '';
+            if (mc) {
+                // the marked choices take the place of "Your answer" and "Suggested answer"
+            } else if (tf) {
                 const right = e.pick === tf;
                 yours = `<div class="ans-yours">${e.pick
                     ? `<p class="ans-tf-pick">${e.pick === 'TRUE' ? 'True' : 'False'}<span class="ans-mark ${right ? 'is-right' : 'is-wrong'}">${right ? 'Right' : 'Wrong'}</span></p>`
@@ -3056,13 +3281,14 @@
                     ${hasScenario ? `<span class="label-heading">Facts &amp; Scenario</span>
                     <div class="scenario-text">${formatParagraphs(q.scenario, true)}</div>` : ''}
                     <div class="question-highlight-box">
-                        <span class="label-heading" style="color: var(--accent-text)">Legal Question</span>
+                        <span class="label-heading" style="color: var(--accent-text)">${questionLabel(q)}</span>
                         <p class="question-text">${formatQuestion(q.question)}</p>
                     </div>
-                    <span class="label-heading">Your answer</span>
+                    ${mc ? `${choicesHtml(q, order, e.pick, true)}
+                    <div class="ans-suggested">${reasonsHtml(q, order, e.pick, 'No answer. ')}</div>` : `<span class="label-heading">Your answer</span>
                     ${yours}
                     <span class="label-heading">Suggested answer</span>
-                    ${suggestedHtml(q)}
+                    ${suggestedHtml(q)}`}
                 </div>`;
         }).join('');
 
@@ -3071,9 +3297,11 @@
                 <div class="ans-card">
                     <span class="q-tag">Answering Mode · ${modeLabel(s.mode)}</span>
                     <h2 class="ans-title">${escapeHtml(s.setName)}</h2>
+                    ${allMc ? `<p class="ans-big">${scores[0]}</p>` : ''}
                     <p class="ans-summary" id="ansSummary">${stats.join(' · ')}</p>
                     <div class="ans-nav">
-                        <button type="button" class="btn-primary" id="ansPdf">Download PDF</button>
+                        ${missed.length ? `<button type="button" class="btn-primary" id="ansRetry">Retry the ${missed.length === 1 ? 'one' : missed.length} I missed</button>` : ''}
+                        <button type="button" class="${missed.length ? 'btn-secondary' : 'btn-primary'}" id="ansPdf">Download PDF</button>
                         <button type="button" class="btn-secondary" id="ansMd">Download Markdown</button>
                         <button type="button" class="btn-secondary" id="ansCopy">Copy</button>
                         <button type="button" class="btn-secondary ans-finish" id="ansNew">New sitting</button>
@@ -3082,6 +3310,7 @@
                 ${items}
             </div>`;
 
+        document.getElementById('ansRetry')?.addEventListener('click', () => retryMissed(s));
         document.getElementById('ansPdf').addEventListener('click', (ev) => downloadPdf(ev.currentTarget));
         document.getElementById('ansMd').addEventListener('click', downloadMarkdown);
         document.getElementById('ansCopy').addEventListener('click', (ev) => copyReport(ev.currentTarget));
@@ -3094,7 +3323,22 @@
             window.scrollTo(0, 0);
         });
         motion.ripple(contentDiv.querySelectorAll('.ans-result'));
-        if (sum.tfTotal) motion.countUp(contentDiv.querySelector('.ans-tf-count'), sum.tfRight, 600);
+        contentDiv.querySelectorAll('.ans-score').forEach(el => motion.countUp(el, Number(el.textContent), 600));
+    }
+
+    // A new sitting with only the questions missed, in the same mode and without a clock. The results give way
+    // to it, so when they hold typed answers, ask first.
+    async function retryMissed(s) {
+        if (s.questions.some((q, i) => isRight(s.entries[i], q) === null && !isBlank(s.entries[i], q))) {
+            const ok = await openDialog({ title: 'Retry the ones you missed?', text: 'These results, with your typed answers, will be cleared from this device.', confirmText: 'Retry', danger: true });
+            if (!ok || ans.sitting !== s || viewMode !== 'answer') return;
+        }
+        ans.sitting = newSitting({ setKey: s.setKey, setName: s.setName, mode: s.mode, questions: missedQuestions(s), timeLimitMin: 0, now: new Date() });
+        ans.warned = false;
+        flushSave();
+        renderQuestionScreen();
+        motion.enter(document.getElementById('ansScreen'));
+        window.scrollTo(0, 0);
     }
 
     function loadScript(src) {
