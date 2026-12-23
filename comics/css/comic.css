@@ -92,6 +92,8 @@ html.cc-playing{overflow:hidden}
 /* Play: the drawing is a layer of its own, so the shake as an answer lands and a wide panel's glide move the
    finished picture instead of redrawing it every frame */
 .cc-player .stage{will-change:transform}
+/* and while a page with a camera move plays, so is the picture under its bubbles: the zoom scales it as it is */
+.cc-player.pl-auto .pl-cam svg.scene{will-change:transform;transform-origin:0 0}
 /* a phone turned sideways (play.js sets pl-side on a wide, short window): slim bars, and the panel's words in
    a column beside it, so the panel gets the whole height */
 .cc-player.pl-side .pl-top,.cc-player.pl-side .pl-bottom{padding:4px 12px}

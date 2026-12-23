@@ -170,6 +170,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   // the stage as big as the window allows, keeping its shape; the words around it may scroll
   function layout() {
+    if (P.cur) P.cur.room = null;  // the frame is measured again
     const box = P.el.querySelector(".pl-page"), fig = box.querySelector("figure.panel");
     if (fig) {
       const stage = fig.querySelector(".stage");
@@ -387,6 +388,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       els[i] = e;
     });
     // the tails svg is kept; its contents are redrawn on every resize, so each tail is looked up as it is drawn
+    // a page with a camera move keeps its drawing as a layer of its own, to be moved and scaled as it is (CSS)
+    fig.classList.toggle("pl-cam", steps.some((s) => s.move === "focus"));
     P.cur = { tl, steps, total, stageEnd, items, els, scene, vb, stage: fig.querySelector(".stage"), tails: fig.querySelector("svg.tails"), cap: fig.querySelector(".cap"), extras };
     // a wide panel in a frame (upright phone): the frame follows the words and the answer as they appear
     const frameEl = fig.querySelector(".stage-scroll");
@@ -429,6 +432,9 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     P.playing = false;
     P.paused = false;
     P.el.classList.remove("pl-auto");
+    // the glide moved the picture inside its frame; from here on the frame is scrolled to that place instead
+    const c = P.cur;
+    if (c && c.frame) { css(c.stage, "transform", ""); c.frame.scrollLeft = c.at || 0; }
   }
 
   // the finished page: a fresh copy of the panel
@@ -602,25 +608,38 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         if (tail) css(tail, "opacity", o < 1 ? String(r2(o)) : "");
       }
     }
-    // the panel shakes as an answer lands
-    if (c.stage) css(c.stage, "transform", Math.abs(c.shake.x) + Math.abs(c.shake.y) > 0.05 ? `translate(${r2(c.shake.x)}px, ${r2(c.shake.y)}px)` : "");
-    // the camera: the scene's view box, from the whole panel toward the target's box
-    const [X, Y, W, H] = c.vb;
-    if (c.cam.z > 0 && c.cam.box) {
+    // the camera, from the whole panel toward the target's box. While it moves, the picture already drawn is
+    // moved and scaled, which costs next to nothing; a new view box means drawing it all again, so that is
+    // kept for when the camera holds still, to make the closer view sharp.
+    const [X, Y, W, H] = c.vb, z = c.cam.box ? c.cam.z : 0;
+    let view = c.vb.join(" "), moved = "";
+    if (z > 0) {
       const b = c.cam.box, zw = W / c.cam.zoom, zh = H / c.cam.zoom;
       const tx = Math.min(Math.max(b[0] + b[2] / 2 - zw / 2, X), X + W - zw), ty = Math.min(Math.max(b[1] + b[3] / 2 - zh / 2, Y), Y + H - zh);
-      const z = c.cam.z, lerp = (a, b2) => r2(a + (b2 - a) * z);
-      attr(c.scene, "viewBox", `${lerp(X, tx)} ${lerp(Y, ty)} ${lerp(W, zw)} ${lerp(H, zh)}`);
-    } else attr(c.scene, "viewBox", c.vb.join(" "));
-    // the frame: from the left edge, gliding to each look in turn
+      if (z >= 1) view = [tx, ty, zw, zh].map(r2).join(" ");
+      else {
+        const shift = (from, to, size) => (((from - to) * z * 100) / size).toFixed(3);
+        moved = `scale(${(W / (W + (zw - W) * z)).toFixed(5)}) translate(${shift(X, tx, W)}%, ${shift(Y, ty, H)}%)`;
+      }
+    }
+    attr(c.scene, "viewBox", view);
+    css(c.scene, "transform", moved);
+    // a wide panel in its frame: from the left edge, gliding to each look in turn. The picture is moved inside
+    // the frame, to a whole screen pixel; scrolling would be rounded to steps the eye can see (iPhones).
     if (c.frame) {
-      const f = c.frame, W = +c.stage.dataset.w || c.vb[2], scale = c.stage.offsetWidth / W;
-      let x = f.clientWidth / 2 / scale;
+      const m = c.room || (c.room = { view: c.frame.clientWidth, stage: c.stage.offsetWidth, scale: c.stage.offsetWidth / (+c.stage.dataset.w || W) });
+      let x = m.view / 2 / m.scale;
       for (const k of c.looks) {
         if (t < k.at) break;
         x += (k.x - x) * ease(clamp01((t - k.at) / GLIDE));
       }
-      f.scrollLeft = Math.min(Math.max(x * scale - f.clientWidth / 2, 0), f.scrollWidth - f.clientWidth);
+      const dpr = window.devicePixelRatio || 1;
+      c.at = Math.round(Math.min(Math.max(x * m.scale - m.view / 2, 0), Math.max(m.stage - m.view, 0)) * dpr) / dpr;
+    }
+    // the stage: the glide, and the shake as an answer lands
+    if (c.stage) {
+      const sx = c.shake.x - (c.at || 0), sy = c.shake.y;
+      css(c.stage, "transform", Math.abs(sx) + Math.abs(sy) > 0.05 ? `translate(${+sx.toFixed(3)}px, ${r2(sy)}px)` : "");
     }
     // the caption first; the court's words and the note once the stage has played
     if (c.cap) css(c.cap, "opacity", t < FADE ? String(r2(ease(t / FADE))) : "");
