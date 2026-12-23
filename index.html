@@ -2305,11 +2305,14 @@
         } catch (e) { /* a full or blocked storage: the page works on without remembering */ }
     }
 
-    // The missed questions of an open set, longest ago first.
+    // The missed questions of an open set, longest ago first. A question the set holds twice counts once.
     function missedIn(storage, setId, data) {
-        const keys = loadMissed(storage, setId);
-        return data.map(q => ({ q, when: keys[questionKey(q)] })).filter(x => x.when !== undefined)
-            .sort((a, b) => a.when - b.when).map(x => x.q);
+        const keys = loadMissed(storage, setId), found = new Map();
+        for (const q of data) {
+            const key = questionKey(q);
+            if (Object.hasOwn(keys, key) && !found.has(key)) found.set(key, q);
+        }
+        return [...found].sort(([a], [b]) => keys[a] - keys[b]).map(([, q]) => q);
     }
 
     // --- The mixed quiz: questions from all of a subject's sets, the missed ones first ---
@@ -2669,7 +2672,8 @@
     });
 
     document.getElementById('fcExit').addEventListener('click', () => {
-        if (mix) { window.location.href = '?subject=' + encodeURIComponent(mix.subject.id); return; }
+        const quiz = new URLSearchParams(window.location.search).get('mix');   // set even while the quiz is still opening
+        if (quiz) { window.location.href = '?subject=' + encodeURIComponent(quiz); return; }
         const state = window.history.state;
         if (state && (state.flash || state.answer)) {
             window.history.back();
@@ -2951,7 +2955,10 @@
                 card.querySelector('.mc').outerHTML = choicesHtml(q, shownOrder(q), pick, true);
                 box.innerHTML = reasonsHtml(q, shownOrder(q), pick);
                 if (currentSetId) noteResult(getStorage(), currentSetId, q, pick === mcKey(q));
+                // the bar can appear or go above this question: keep the question where the finger is
+                const top = card.getBoundingClientRect().top;
                 paintMissedBar();
+                window.scrollBy({ top: card.getBoundingClientRect().top - top, behavior: 'instant' });
                 if (toggle.textContent !== 'Hide Answer') toggleAnswer(toggle);
             });
             const copyBtn = card.querySelector('.btn-copy');
@@ -3183,7 +3190,9 @@
         const timeLimitMin = Number(document.getElementById('ansTime').value) || 0;
         const onlyMissed = !!document.getElementById('mixOnlyMissed')?.checked;
         const plan = planMix({ rows, count, onlyMissed, missed: Object.fromEntries(rows.map(r => [r.id, loadMissed(getStorage(), r.id)])) });
-        btn.disabled = true;
+        // nothing can be changed, or started twice, while the sets are on their way
+        const controls = [...document.querySelectorAll('#mixSetup input, #mixSetup select, #ansStart')];
+        controls.forEach(c => { c.disabled = true; });
         btn.textContent = 'Gathering questions...';
         const sets = {};
         await Promise.all([...new Set([...plan.missed, ...plan.fresh].map(p => p.id))].map(async (id) => {
@@ -3194,7 +3203,7 @@
         }));
         const questions = buildMix({ plan, sets, count, onlyMissed });
         if (!questions.length) {
-            btn.disabled = false;
+            controls.forEach(c => { c.disabled = false; });
             btn.textContent = 'Start';
             showToast("Couldn't get the questions. Check your connection, then try again.", true);
             return;
@@ -3202,17 +3211,28 @@
         beginSitting(newSitting({ setKey: ans.key, setName: currentSetName, mode, questions, timeLimitMin, now: new Date() }));
     }
 
-    function startSitting() {
+    async function startSitting() {
         const missedOnly = document.querySelector('input[name="ansWhich"]:checked')?.value === 'missed';
         const pool = missedOnly ? missedIn(getStorage(), currentSetId, currentData) : currentData;
         const mode = document.querySelector('input[name="ansMode"]:checked').value;
         const count = clampCount(document.getElementById('ansCount').value, pool.length);
         const random = document.getElementById('ansRandom').checked;
         const timeLimitMin = Number(document.getElementById('ansTime').value) || 0;
+        if (!pool.length) { renderSetup(); return; }   // the misses were cleared meanwhile, in another tab
+        const last = ans.sitting;
+        if (last && hasTyped(last)) {
+            const ok = await openDialog({ title: 'Start a new sitting?', text: 'Your last results, with your typed answers, will be cleared from this device.', confirmText: 'Start', danger: true });
+            if (!ok || ans.sitting !== last || viewMode !== 'answer') return;
+        }
         beginSitting(newSitting({
             setKey: ans.key, setName: currentSetName, mode,
             questions: pickQuestions(pool, count, random), timeLimitMin, now: new Date(),
         }));
+    }
+
+    // answers a student wrote out, which nothing can bring back
+    function hasTyped(s) {
+        return s.questions.some((q, i) => !scoresItself(q) && !isBlank(s.entries[i], q));
     }
 
     function beginSitting(sitting) {
@@ -3326,6 +3346,8 @@
     function renderResume() {
         const s = ans.sitting;
         const sum = sittingSummary(s);
+        // someone who pressed "Practice them" is told about the open sitting, and can still get to the missed ones
+        const missed = ans.wantMissed && currentSetId ? missedIn(getStorage(), currentSetId, currentData).length : 0;
         contentDiv.innerHTML = `
             <div class="ans-card" id="ansResume">
                 <span class="q-tag">Answering Mode</span>
@@ -3334,6 +3356,7 @@
                 <div class="ans-nav">
                     <button type="button" class="btn-primary" id="ansContinue">Continue</button>
                     <button type="button" class="btn-secondary" id="ansRestart">Start over</button>
+                    ${missed ? `<button type="button" class="btn-secondary" id="ansMissedInstead">Practice the ${missed === 1 ? 'one' : missed} I missed instead</button>` : ''}
                 </div>
             </div>`;
         document.getElementById('ansContinue').addEventListener('click', () => {
@@ -3343,13 +3366,16 @@
             startClock();
             window.scrollTo(0, 0);
         });
-        document.getElementById('ansRestart').addEventListener('click', async () => {
-            const ok = await openDialog({ title: 'Start over?', text: 'Your answers in this sitting will be deleted.', confirmText: 'Start over', danger: true });
+        const drop = async (title, confirmText, wantMissed) => {
+            const ok = await openDialog({ title, text: 'Your answers in this sitting will be deleted.', confirmText, danger: true });
             if (!ok) return;
             clearSitting(getStorage(), ans.key);
             ans.sitting = null;
+            ans.wantMissed = wantMissed;
             openSetup();
-        });
+        };
+        document.getElementById('ansRestart').addEventListener('click', () => drop('Start over?', 'Start over', false));
+        document.getElementById('ansMissedInstead')?.addEventListener('click', () => drop('Leave this sitting?', 'Practice the missed ones', true));
     }
 
     // Remember question i as missed, or take it off the list, under the set it came from.
@@ -3704,7 +3730,7 @@
     // A new sitting with only the questions missed, in the same mode and without a clock. The results give way
     // to it, so when they hold typed answers, ask first.
     async function retryMissed(s) {
-        if (s.questions.some((q, i) => !scoresItself(q) && !isBlank(s.entries[i], q))) {
+        if (hasTyped(s)) {
             const ok = await openDialog({ title: 'Retry the ones you missed?', text: 'These results, with your typed answers, will be cleared from this device.', confirmText: 'Retry', danger: true });
             if (!ok || ans.sitting !== s || viewMode !== 'answer') return;
         }
