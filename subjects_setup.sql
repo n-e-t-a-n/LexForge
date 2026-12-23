@@ -3,7 +3,7 @@
 --
 -- A subject is a course from the prospectus, with a short description. A Q&A set or a comic can sit
 -- under more than one subject. The library pages group by subject, and a set's type (Bar Q&A,
--- Recitation, True or False, Drill) feeds the filter on a subject's list.
+-- Recitation, Multiple Choice, True or False, Drill) feeds the filter on a subject's list.
 
 create table if not exists subjects (
     id           text primary key,                  -- short code used in links: ?subject=pfr
@@ -60,7 +60,14 @@ insert into subjects (id, name, description) values
     ('pfr', 'Persons and Family Law', 'The Civil Code''s opening articles and the Family Code.'),
     ('philo', 'Philosophy of Law', 'Schools of legal thought and what makes law binding.'),
     ('pil', 'Public International Law', 'The law between states: treaties, jurisdiction, immunities and state responsibility.'),
-    ('statcon', 'Statutory Construction', 'How statutes take effect and how they are read.')
+    ('statcon', 'Statutory Construction', 'How statutes take effect and how they are read.'),
+    ('admin', 'Administrative, Civil Service and Election Laws', 'Government agencies, public officers, the civil service and elections.'),
+    ('commlaw1', 'Commercial Laws I', 'Credit transactions, negotiable instruments and banking laws.'),
+    ('evidence', 'Evidence', 'What may be proved in court, and how (Rules 128 to 133).'),
+    ('negotiation', 'Negotiation and Conflict Resolution Skills', 'Negotiation, mediation and arbitration for settling disputes.'),
+    ('property', 'Property and Land Laws', 'Property, ownership and easements under the Civil Code, and land registration.'),
+    ('succession', 'Basic Succession Law', 'Wills, legitimes and intestacy under the Civil Code.'),
+    ('tax', 'Basic Taxation Law', 'The power to tax, national and local taxes, and tax remedies.')
 on conflict (id) do nothing;
 
 -- The subjects, each with how many sets and comics it holds. Both library pages start here.

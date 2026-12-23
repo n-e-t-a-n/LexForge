@@ -731,6 +731,25 @@
         .ans-nav { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 18px; }
         .ans-nav .ans-finish { margin-left: auto; }
         .ans-nav button:disabled { opacity: 0.45; cursor: default; }
+        .self-mark { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 20px; }
+        .self-mark .label-heading { width: 100%; margin: 0; }
+        .self-mark button {
+            min-height: 44px;
+            padding: 9px 16px;
+            border-radius: 12px;
+            border: 2px solid var(--scenario-border);
+            background: var(--card-bg);
+            color: var(--primary);
+            font: inherit;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .self-mark [data-self="right"][aria-pressed="true"] { border-color: var(--answer-text); color: var(--answer-text); }
+        .self-mark [data-self="wrong"][aria-pressed="true"] { border-color: var(--wrong-text); color: var(--wrong-text); }
+        .ans-from { margin: 16px 0 0; font-size: 0.9rem; color: var(--text-muted); overflow-wrap: anywhere; }
+        .ans-from a { color: var(--accent-text); font-weight: 700; }
+        #mixSetup #ansStart, #ansSetup #ansStart { min-height: 44px; }
+        #ansStart:disabled { opacity: 0.55; cursor: default; }
         .ans-suggested { margin-top: 22px; padding-top: 18px; border-top: 2px solid var(--panel-bg); }
         .ans-mark { font-weight: 900; margin: 0 0 12px; }
         .ans-mark.is-right { color: var(--answer-color); }
@@ -1221,7 +1240,7 @@
         /* a subject's page: a button back, its name, a button across to its comics */
         #libraryHead { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 18px; }
         #libraryHead:empty { display: none; }
-        .subject-back, .subject-comics {
+        .subject-back, .subject-comics, .subject-mix {
             display: inline-flex;
             align-items: center;
             gap: 8px;
@@ -1239,6 +1258,27 @@
         .subject-back { background: var(--card-bg); color: var(--primary); box-shadow: 0 2px 8px rgba(0,0,0,0.04); }
         .subject-back:hover { border-color: var(--accent); transform: translateY(-1px); }
         .subject-comics { background: var(--accent-text); border-color: var(--accent-text); color: var(--card-bg); }
+        .subject-links { display: flex; flex-wrap: wrap; gap: 10px; }
+        .subject-links:empty { display: none; }
+        .subject-mix { background: var(--question-highlight); border-color: var(--accent-text); color: var(--accent-text); }
+        .subject-mix:hover { transform: translateY(-1px); }
+        .lib-missed { font-weight: 800; color: var(--wrong-text); }
+
+        /* The misses remembered for the open set, over its list of questions */
+        .missed-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px 16px;
+            flex-wrap: wrap;
+            margin: 0 0 18px;
+            padding: 12px 14px 12px 18px;
+            border-radius: 14px;
+            background: var(--question-highlight);
+            color: var(--text-main);
+        }
+        .missed-bar.hidden { display: none; }
+        .missed-bar .btn-primary { padding: 10px 18px; font-size: 0.95rem; }
         .subject-comics:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(52, 152, 219, 0.35); }
         .subject-arrow { flex: none; width: 16px; height: 16px; }
         .subject-arrow.left { transform: scaleX(-1); }
@@ -1392,6 +1432,7 @@
     <div id="mainUI" class="hidden">
         <div id="setMeta" class="set-meta"></div>
         <h2 id="setTitle" class="set-title"></h2>
+        <div id="missedBar" class="missed-bar hidden"></div>
         <div class="toolbar">
             <button type="button" class="btn-secondary btn-fc-back" id="fcExit">&larr; Back</button>
             <input type="text" id="searchBar" placeholder="Search facts or keywords...">
@@ -1458,6 +1499,8 @@
         document.title = name + ' · LexForge';
     }
     let currentSetKeyP = Promise.resolve('none');
+    let currentSetId = null;   // the open set's id in the library: its misses are kept under it
+    let mix = null;            // the subject and its sets, while a mixed quiz (?mix=<subject>) is open
 
     const contentDiv = document.getElementById('content');
     const mainUI = document.getElementById('mainUI');
@@ -1827,19 +1870,33 @@
         const head = document.getElementById('libraryHead');
         if (!subject) { head.innerHTML = ''; return; }
         const comics = subject.comic_count || 0;
+        const missed = setsOf(subject.id).reduce((n, row) => n + missedCount(row.id), 0);
         const arrow = (dir) => `<svg class="subject-arrow ${dir}" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"></path></svg>`;
         head.innerHTML = `
             <a class="subject-back" href="?">${arrow('left')}All subjects</a>
             <h2 class="subject-title">${escapeHtml(subject.name)}</h2>
+            <div class="subject-links">
+            ${subject.id === 'none' ? '' : `<a class="subject-mix" id="mixLink" href="?mix=${encodeURIComponent(subject.id)}">Mixed quiz${missed ? ` (${missed} missed)` : ''}</a>`}
             ${comics ? `<a class="subject-comics" href="comics/?subject=${encodeURIComponent(subject.id)}">${countComics(comics)} for this subject${arrow('right')}</a>` : ''}
+            </div>
         `;
+    }
+
+    // how many questions of a set this device remembers as missed
+    function missedCount(setId) {
+        return Object.keys(loadMissed(getStorage(), setId)).length;
+    }
+
+    // the types among some sets, in the library's order
+    function kindsOf(rows) {
+        const have = [...new Set(rows.map(r => r.kind).filter(Boolean))];
+        return [...KIND_ORDER.filter(k => have.includes(k)), ...have.filter(k => !KIND_ORDER.includes(k)).sort()];
     }
 
     // one button per type the subject holds, and none when they are all the same type
     function renderTypeChips(rows) {
         const box = document.getElementById('typeChips');
-        const have = [...new Set(rows.map(r => r.kind).filter(Boolean))];
-        const kinds = [...KIND_ORDER.filter(k => have.includes(k)), ...have.filter(k => !KIND_ORDER.includes(k)).sort()];
+        const kinds = kindsOf(rows);
         if (kinds.length < 2) { box.innerHTML = ''; currentKind = ''; return; }
         if (!kinds.includes(currentKind)) currentKind = '';
         box.innerHTML = ['', ...kinds].map(k =>
@@ -1890,6 +1947,7 @@
             const count = row.question_count ?? 0;
             const countLabel = count === 1 ? '1 challenge' : count + ' challenges';
             const where = withSubjects ? subjectNames(row).join(', ') : '';
+            const missed = missedCount(row.id);
             card.innerHTML = `
                 <div class="lib-top">
                     <h3 class="lib-name"><a class="lib-link" href="?id=${encodeURIComponent(row.id)}">${escapeHtml(row.name)}</a></h3>
@@ -1897,7 +1955,7 @@
                 </div>
                 <div class="lib-bottom">
                     <div class="lib-meta">
-                        ${row.kind ? `<span class="lib-kind">${escapeHtml(row.kind)}</span>` : ''}<span class="lib-count">${escapeHtml(countLabel)}</span>
+                        ${row.kind ? `<span class="lib-kind">${escapeHtml(row.kind)}</span>` : ''}<span class="lib-count">${escapeHtml(countLabel)}</span>${missed ? ` &nbsp;&middot;&nbsp; <span class="lib-missed">${missed} missed</span>` : ''}
                         &nbsp;&middot;&nbsp; added ${escapeHtml(relativeTime(row.created_at))}${where ? ` &nbsp;&middot;&nbsp; ${escapeHtml(where)}` : ''}
                     </div>
                 </div>
@@ -1984,12 +2042,33 @@
         currentData = row.data;
         setSetName(row.name || 'Shared set');
         currentSetKeyP = Promise.resolve('id:' + row.id);
+        currentSetId = row.id;
         setShareId(row.id);
         renderQuestions(currentData);
         showSetMeta(row.id);
     }
 
-    // Route on URL params: ?id=X opens a set, ?subject=X a subject's list, anything else the library's
+    // ?mix=X: a quiz drawn from all of a subject's sets. Only the library's list is read here; the sets
+    // themselves are fetched when the quiz starts.
+    async function openMix(subjectId) {
+        const [sets, subjects] = sb ? await Promise.all([sb.rpc('list_study_sets'), sb.rpc('list_subjects')]) : [{}, {}];
+        await null;   // let the rest of the script run first, even with nothing to wait for
+        const subject = Array.isArray(subjects.data) ? subjects.data.find(s => s.id === subjectId) : null;
+        const rows = subject && Array.isArray(sets.data) ? sets.data.filter(r => subjectId in (r.subjects || {}) && r.question_count > 0) : [];
+        if (!rows.length) {
+            window.history.replaceState({}, '', window.location.pathname);
+            viewMode = 'list';
+            document.body.classList.remove('answering');
+            showLibraryView();
+            return;
+        }
+        mix = { subject, rows };
+        setSetName(subject.name + ': Mixed quiz');
+        currentSetKeyP = Promise.resolve('mix:' + subjectId);
+        renderView();
+    }
+
+    // Route on URL params: ?id=X opens a set, ?mix=X a subject's mixed quiz, ?subject=X its list, anything else the library's
     // front page. Uploading is not part of the site, so the old ?upload=1 address lands on the library.
     {
         const params = new URLSearchParams(window.location.search);
@@ -1998,6 +2077,11 @@
             mainUI.classList.remove('hidden');
             showSkeletons(3);
             loadSharedSet(shareId);
+        } else if (params.get('mix')) {
+            mainUI.classList.remove('hidden');
+            document.body.classList.add('answering');
+            showSkeletons(1);
+            openMix(params.get('mix'));
         } else {
             if (params.has('upload')) window.history.replaceState({}, '', window.location.pathname);
             currentSubject = params.get('subject') || null;
@@ -2159,16 +2243,126 @@
     // true or false for a question that scores itself (blank counts as false), null for a typed answer.
     function isRight(entry, q) {
         const right = mcKey(q) ?? tfKey(q);
-        return right === null ? null : entry.pick === right;
+        if (right !== null) return entry.pick === right;
+        return entry.self === 'right' ? true : entry.self === 'wrong' ? false : null;
     }
 
-    // The questions worth another try: those that score themselves and weren't answered right.
+    function scoresItself(q) {
+        return mcKey(q) !== null || tfKey(q) !== null;
+    }
+
+    // How question i of a sitting went: true, false, or null when it isn't scored. In "Answer, then check" a
+    // question nobody submitted was never reached, so it is no miss; in a mock exam a blank one is.
+    function outcome(s, i) {
+        const q = s.questions[i], e = s.entries[i];
+        return s.mode === 'check' && scoresItself(q) && !e.submitted ? null : isRight(e, q);
+    }
+
+    // The questions worth another try.
     function missedQuestions(s) {
-        return s.questions.filter((q, i) => isRight(s.entries[i], q) === false);
+        return s.questions.filter((q, i) => outcome(s, i) === false);
+    }
+
+    // --- Questions missed, remembered on this device: one small list per set ---
+
+    // A set's text never changes under its id, so a key made from a question's own words finds it again.
+    // (cyrb53: a small 53-bit hash)
+    function questionKey(q) {
+        const text = [q?.scenario, q?.question, q?.answer].map(t => String(t ?? '').trim()).join('\u0001');
+        let a = 0xdeadbeef, b = 0x41c6ce57;
+        for (let i = 0; i < text.length; i++) {
+            const c = text.charCodeAt(i);
+            a = Math.imul(a ^ c, 2654435761);
+            b = Math.imul(b ^ c, 1597334677);
+        }
+        a = Math.imul(a ^ (a >>> 16), 2246822507) ^ Math.imul(b ^ (b >>> 13), 3266489909);
+        b = Math.imul(b ^ (b >>> 16), 2246822507) ^ Math.imul(a ^ (a >>> 13), 3266489909);
+        return (4294967296 * (2097151 & b) + (a >>> 0)).toString(36);
+    }
+
+    // {question key: when it was missed}; empty when there is nothing, or nothing readable.
+    function loadMissed(storage, setId) {
+        try {
+            const kept = JSON.parse(storage.getItem('lexforge-missed:' + setId));
+            const keys = kept && kept.v === 1 && kept.keys;
+            if (!keys || typeof keys !== 'object' || Array.isArray(keys)) return {};
+            return Object.fromEntries(Object.entries(keys).filter(([, when]) => Number.isFinite(when)));
+        } catch (e) {
+            return {};
+        }
+    }
+
+    // A wrong answer adds the question, a right one takes it off, and null (not scored) changes nothing.
+    function noteResult(storage, setId, q, right, now = Date.now()) {
+        if (right !== true && right !== false) return;
+        const keys = loadMissed(storage, setId), key = questionKey(q);
+        if (right !== Object.hasOwn(keys, key)) return;   // nothing to take off, or already there
+        if (right) delete keys[key]; else keys[key] = now;
+        try {
+            const name = 'lexforge-missed:' + setId;
+            if (Object.keys(keys).length) storage.setItem(name, JSON.stringify({ v: 1, keys }));
+            else storage.removeItem(name);
+        } catch (e) { /* a full or blocked storage: the page works on without remembering */ }
+    }
+
+    // The missed questions of an open set, longest ago first.
+    function missedIn(storage, setId, data) {
+        const keys = loadMissed(storage, setId);
+        return data.map(q => ({ q, when: keys[questionKey(q)] })).filter(x => x.when !== undefined)
+            .sort((a, b) => a.when - b.when).map(x => x.q);
+    }
+
+    // --- The mixed quiz: questions from all of a subject's sets, the missed ones first ---
+
+    // Which questions to ask, worked out from the library's list alone, so only the sets that hold them are
+    // fetched. Each question of each set is as likely as any other.
+    function planMix({ rows, missed, count, onlyMissed = false, rng = Math.random }) {
+        const misses = rows.flatMap(r => Object.entries(missed[r.id] || {}).map(([key, when]) => ({ id: r.id, key, when })))
+            .sort((a, b) => a.when - b.when).slice(0, count).map(({ id, key }) => ({ id, key }));
+        if (onlyMissed) return { missed: misses, fresh: [] };
+        const sizes = rows.map(r => Math.max(0, Math.floor(Number(r.question_count) || 0)));
+        const total = sizes.reduce((sum, n) => sum + n, 0);
+        const want = Math.max(0, Math.min(count - misses.length, total));
+        const drawn = new Set();   // Floyd's way of drawing `want` different numbers below `total`
+        for (let top = total - want; top < total; top++) {
+            const n = Math.floor(rng() * (top + 1));
+            drawn.add(drawn.has(n) ? top : n);
+        }
+        const numbers = [...drawn];
+        const fresh = choiceOrder(numbers.length, rng).map(i => {
+            let index = numbers[i], row = 0;
+            while (index >= sizes[row]) index -= sizes[row++];
+            return { id: rows[row].id, index };
+        });
+        return { missed: misses, fresh };
+    }
+
+    // The quiz itself, from the sets that loaded. Whatever the plan named that is gone, or came up twice, is
+    // made up from those sets. Each question carries the set it came from.
+    function buildMix({ plan, sets, count, onlyMissed = false, rng = Math.random }) {
+        const used = new Set(), out = [];
+        const take = (id, q) => {
+            const tag = id + ' ' + questionKey(q);
+            if (out.length >= count || used.has(tag)) return;
+            used.add(tag);
+            out.push({ ...JSON.parse(JSON.stringify(q)), _set: { id, name: sets[id].name } });
+        };
+        for (const { id, key } of plan.missed) {
+            const q = sets[id]?.data.find(x => questionKey(x) === key);
+            if (q) take(id, q);
+        }
+        if (onlyMissed) return out;
+        for (const { id, index } of plan.fresh) {
+            const q = sets[id]?.data[index];
+            if (q) take(id, q);
+        }
+        const spare = out.length < count ? Object.keys(sets).flatMap(id => sets[id].data.map(q => [id, q])) : [];
+        for (const i of choiceOrder(spare.length, rng)) take(...spare[i]);
+        return out;
     }
 
     function sittingSummary(s) {
-        const sum = { total: s.questions.length, answered: 0, blank: 0, flagged: 0, unsubmitted: 0, tfTotal: 0, tfRight: 0, mcTotal: 0, mcRight: 0 };
+        const sum = { total: s.questions.length, answered: 0, blank: 0, flagged: 0, unsubmitted: 0, tfTotal: 0, tfRight: 0, mcTotal: 0, mcRight: 0, selfTotal: 0, selfRight: 0 };
         s.questions.forEach((q, i) => {
             const e = s.entries[i];
             if (isBlank(e, q)) sum.blank++; else sum.answered++;
@@ -2176,7 +2370,7 @@
             if (!e.submitted) sum.unsubmitted++;
             const right = isRight(e, q);
             if (right !== null) {
-                const kind = tfKey(q) ? 'tf' : 'mc';
+                const kind = tfKey(q) ? 'tf' : mcKey(q) !== null ? 'mc' : 'self';
                 sum[kind + 'Total']++;
                 if (right) sum[kind + 'Right']++;
             }
@@ -2189,6 +2383,7 @@
         const lines = [];
         if (sum.mcTotal) lines.push(`${sum.mcRight} of ${sum.mcTotal} ${sum.mcTotal === sum.total ? '' : 'multiple choice '}right`);
         if (sum.tfTotal) lines.push(`${sum.tfRight} of ${sum.tfTotal} True or False right`);
+        if (sum.selfTotal) lines.push(`${sum.selfRight} of ${sum.selfTotal} typed answers right, by your own marking`);
         return lines;
     }
 
@@ -2258,6 +2453,7 @@
                 scored: !!(tf || order),
                 pickLine: picked ? `${picked} (${isRight(e, q) ? 'Right' : 'Wrong'})` : null,
                 text: String(e.text ?? '').trim(),
+                mark: scoresItself(q) || isRight(e, q) === null ? null : isRight(e, q) ? 'Right' : 'Missed',
                 suggested: [['Answer', order ? lettered(mcKey(q)) : q.answer], ['Legal Basis', q.legal_basis], ['Application', q.application]]
                     .map(([label, value]) => [label, String(value ?? '').trim()])
                     .filter(([, value]) => value),
@@ -2285,6 +2481,7 @@
             } else {
                 out.push('**Your answer**', '', it.text || '_(no answer)_', '');
             }
+            if (it.mark) out.push(`**Your mark:** ${it.mark}`, '');
             out.push('**Suggested answer**', '');
             for (const [label, value] of it.suggested) out.push(`**${label}:** ${value}`, '');
         }
@@ -2329,6 +2526,7 @@
                 table: { widths: ['*'], body: [[{ stack: yours, fillColor: '#F3F4F6', margin: [8, 6, 8, 6] }]] },
                 layout: 'noBorders',
             });
+            if (it.mark) content.push({ text: [{ text: 'Your mark: ', bold: true }, it.mark], style: 'body', margin: [0, 6, 0, 0] });
             content.push({ text: 'Suggested answer', style: 'label' });
             for (const [label, value] of it.suggested) {
                 content.push({ text: [{ text: label + ': ', bold: true }, value], style: 'body' });
@@ -2440,7 +2638,7 @@
     // Answering Mode (?answer=1) works the same way, as a third view.
     function viewFromUrl() {
         const params = new URLSearchParams(window.location.search);
-        if (params.get('answer') === '1') return 'answer';
+        if (params.get('answer') === '1' || params.get('mix')) return 'answer';
         return params.get('flash') === '1' ? 'flash' : 'list';
     }
     let viewMode = viewFromUrl();
@@ -2471,6 +2669,7 @@
     });
 
     document.getElementById('fcExit').addEventListener('click', () => {
+        if (mix) { window.location.href = '?subject=' + encodeURIComponent(mix.subject.id); return; }
         const state = window.history.state;
         if (state && (state.flash || state.answer)) {
             window.history.back();
@@ -2507,6 +2706,7 @@
         document.body.classList.toggle('flash', viewMode === 'flash');
         document.body.classList.toggle('answering', viewMode === 'answer');
         document.getElementById('fcCounter').textContent = '';
+        paintMissedBar();
         if (viewMode === 'answer') {
             renderAnswering();
             return;
@@ -2518,6 +2718,25 @@
         if (viewMode === 'flash') renderFlashcard();
         else renderList(shownData);
     }
+
+    // Over a set's list: how many of its questions were missed, and the way to practice just those.
+    function paintMissedBar() {
+        const bar = document.getElementById('missedBar');
+        const n = viewMode === 'list' && currentSetId ? missedIn(getStorage(), currentSetId, currentData).length : 0;
+        bar.classList.toggle('hidden', !n);
+        bar.innerHTML = n ? `<span>You missed <strong>${n}</strong> of these.</span>
+            <button type="button" class="btn-primary" id="practiceMissed">Practice ${n === 1 ? 'it' : 'them'}</button>` : '';
+        if (n) document.getElementById('practiceMissed').addEventListener('click', () => {
+            ans.wantMissed = true;
+            document.getElementById('ansEnter').click();
+        });
+    }
+    // The browser's own Back can bring a page back as it was left, with old counts on it.
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) return;
+        if (!libraryUI.classList.contains('hidden') && libraryRows.length) renderLibrary();
+        else if (viewMode === 'list') paintMissedBar();
+    });
 
     // Short text reads best one sentence per line, as on the slides; long text
     // falls back to the usual paragraphs of about 45 words.
@@ -2723,13 +2942,16 @@
                     </div>`}
                 </div>
             `;
-            // A tap on a choice marks it and opens the reasons, for that question only. Nothing is saved here.
+            // A tap on a choice marks it and opens the reasons, for that question only. The tap itself isn't kept,
+            // but a miss is remembered and a right answer clears one, as anywhere else.
             if (mc) card.addEventListener('click', (e) => {
                 const choice = e.target.closest('.mc-btn');
                 if (!choice || choice.disabled) return;
                 const pick = Number(choice.dataset.c), toggle = card.querySelector('.btn-toggle'), box = card.querySelector('.answer-box');
                 card.querySelector('.mc').outerHTML = choicesHtml(q, shownOrder(q), pick, true);
                 box.innerHTML = reasonsHtml(q, shownOrder(q), pick);
+                if (currentSetId) noteResult(getStorage(), currentSetId, q, pick === mcKey(q));
+                paintMissedBar();
                 if (toggle.textContent !== 'Hide Answer') toggleAnswer(toggle);
             });
             const copyBtn = card.querySelector('.btn-copy');
@@ -2804,7 +3026,8 @@
     // Setup, answering and results all live under ?answer=1. The sitting (answers, flags,
     // the chosen questions, time left) is saved in localStorage and never leaves the device.
     const ans = { sitting: null, key: null, saveTimer: null, saveWarned: false, lastSaveOk: true,
-                  deadline: null, clockTimer: null, warned: false, lastClockSave: 0 };
+                  deadline: null, clockTimer: null, warned: false, lastClockSave: 0,
+                  wantMissed: false };   // set by "Practice them": the start screen opens on the missed ones
 
     function getStorage() {
         try { return window.localStorage; } catch (e) { return null; }
@@ -2826,7 +3049,7 @@
             ans.key = await keyP;
         } while (keyP !== currentSetKeyP);
         if (viewMode !== 'answer') return;
-        if (!currentData.length) {
+        if (!mix && !currentData.length) {
             contentDiv.innerHTML = '<div style="text-align:center; padding:40px; color:var(--text-muted);">This set has no questions.</div>';
             return;
         }
@@ -2836,13 +3059,27 @@
         const stored = loadSitting(getStorage(), ans.key);
         ans.sitting = inMemory && !ans.lastSaveOk ? inMemory : (stored || inMemory);
         ans.saveWarned = false;
-        if (!ans.sitting) renderSetup();
+        if (!ans.sitting || (ans.wantMissed && ans.sitting.finishedAt)) openSetup();
         else if (ans.sitting.finishedAt) renderResults();
         else renderResume();
     }
 
+    function openSetup() {
+        if (mix) renderMixSetup(); else renderSetup();
+    }
+
+    const TIME_FIELD = () => `
+                <div class="ans-field">
+                    <label class="label-heading" for="ansTime">Time limit</label>
+                    <select id="ansTime">${TIME_LIMITS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select>
+                </div>`;
+    const theMissed = (n) => n === 1 ? 'The one I missed' : `The ${n} I missed`;
+
     function renderSetup() {
         const n = currentData.length;
+        const missed = currentSetId ? missedIn(getStorage(), currentSetId, currentData).length : 0;
+        const wantMissed = ans.wantMissed && missed > 0;
+        ans.wantMissed = false;
         const mcSet = currentData.every(q => mcKey(q) !== null);  // such a set starts on the mode that marks each pick at once
         contentDiv.innerHTML = `
             <div class="ans-card" id="ansSetup">
@@ -2853,6 +3090,11 @@
                     <label class="ans-radio"><input type="radio" name="ansMode" value="mock"${mcSet ? '' : ' checked'}><span><strong>Mock exam:</strong> suggested answers only after you finish</span></label>
                     <label class="ans-radio"><input type="radio" name="ansMode" value="check"${mcSet ? ' checked' : ''}><span><strong>Answer, then check:</strong> ${mcSet ? 'see if you were right after each pick' : 'see each one after you submit'}</span></label>
                 </fieldset>
+                ${missed ? `<fieldset class="ans-field">
+                    <legend class="label-heading">Which questions?</legend>
+                    <label class="ans-radio"><input type="radio" name="ansWhich" value="all"${wantMissed ? '' : ' checked'}><span>All ${n}</span></label>
+                    <label class="ans-radio"><input type="radio" name="ansWhich" value="missed"${wantMissed ? ' checked' : ''}><span>${theMissed(missed)}</span></label>
+                </fieldset>` : ''}
                 <div class="ans-field">
                     <label class="label-heading" for="ansCount">How many questions?</label>
                     <div class="ans-count-row">
@@ -2861,25 +3103,120 @@
                     </div>
                     <label class="ans-check"><input type="checkbox" id="ansRandom" checked><span>Pick them at random</span></label>
                 </div>
-                <div class="ans-field">
-                    <label class="label-heading" for="ansTime">Time limit</label>
-                    <select id="ansTime">${TIME_LIMITS.map(([v, label]) => `<option value="${v}">${label}</option>`).join('')}</select>
-                </div>
+                ${TIME_FIELD()}
                 <button type="button" class="btn-primary" id="ansStart">Start</button>
             </div>`;
         document.getElementById('ansStart').addEventListener('click', startSitting);
+        // the missed ones are all asked unless the student says fewer; the whole set starts at ten
+        const which = (missedOnly) => setPool(missedOnly ? missed : n, missedOnly ? missed : clampCount('', n));
+        contentDiv.querySelectorAll('input[name=ansWhich]').forEach(r => r.addEventListener('change', () => which(r.value === 'missed')));
+        if (wantMissed) which(true);
+    }
+
+    // "How many questions?" for a pool of n, starting at `value`
+    function setPool(n, value) {
+        const box = document.getElementById('ansCount');
+        box.max = n;
+        box.value = value;
+        document.getElementById('ansPool').textContent = 'of ' + n;
+    }
+
+    // The mixed quiz's start screen: which types of set to draw from, and whether to ask only what was missed.
+    function renderMixSetup() {
+        const { subject, rows } = mix, storage = getStorage(), usual = 20;
+        const kinds = kindsOf(rows);
+        const quick = kinds.filter(k => k === 'Multiple Choice' || k === 'True or False');   // they score themselves
+        const ticked = quick.length ? quick : kinds;
+        contentDiv.innerHTML = `
+            <div class="ans-card" id="mixSetup">
+                <span class="q-tag">Mixed quiz</span>
+                <h2 class="ans-title">${escapeHtml(subject.name)}</h2>
+                <p class="ans-resume-line">Questions from every set in this subject. The ones you missed come first.</p>
+                ${kinds.length > 1 ? `<fieldset class="ans-field">
+                    <legend class="label-heading">Which types of set?</legend>
+                    ${kinds.map(k => `<label class="ans-check"><input type="checkbox" name="mixKind" value="${escapeHtml(k)}"${ticked.includes(k) ? ' checked' : ''}><span>${escapeHtml(k)}</span></label>`).join('')}
+                </fieldset>` : ''}
+                <fieldset class="ans-field">
+                    <legend class="label-heading">How do you want to answer?</legend>
+                    <label class="ans-radio"><input type="radio" name="ansMode" value="check" checked><span><strong>Answer, then check:</strong> see how you did after each one</span></label>
+                    <label class="ans-radio"><input type="radio" name="ansMode" value="mock"><span><strong>Mock exam:</strong> suggested answers only after you finish</span></label>
+                </fieldset>
+                <div class="ans-field">
+                    <label class="label-heading" for="ansCount">How many questions?</label>
+                    <div class="ans-count-row">
+                        <input type="number" id="ansCount" min="1" value="${usual}" inputmode="numeric">
+                        <span id="ansPool"></span>
+                    </div>
+                    <div id="mixMissedRow"></div>
+                </div>
+                ${TIME_FIELD()}
+                <button type="button" class="btn-primary" id="ansStart">Start</button>
+            </div>`;
+        const chosen = () => {
+            const boxes = [...contentDiv.querySelectorAll('input[name=mixKind]')];
+            const on = boxes.filter(b => b.checked).map(b => b.value);
+            return boxes.length ? rows.filter(r => on.includes(r.kind)) : rows;
+        };
+        const update = () => {
+            const mine = chosen(), missed = mine.reduce((n, r) => n + missedCount(r.id), 0);
+            const row = document.getElementById('mixMissedRow');
+            const only = missed > 0 && !!row.querySelector('input')?.checked;
+            row.innerHTML = missed ? `<label class="ans-check"><input type="checkbox" id="mixOnlyMissed"${only ? ' checked' : ''}><span>Only the ones I missed (${missed})</span></label>` : '';
+            const pool = only ? missed : mine.reduce((n, r) => n + r.question_count, 0);
+            setPool(pool, Math.min(usual, pool));
+            document.getElementById('ansStart').disabled = !pool;
+        };
+        document.getElementById('mixSetup').addEventListener('change', (e) => {
+            if (e.target.name !== 'mixKind' && e.target.id !== 'mixOnlyMissed') return;
+            const id = e.target.id;
+            update();
+            if (id) document.getElementById(id)?.focus();   // the box was drawn again under the finger
+        });
+        document.getElementById('ansStart').addEventListener('click', () => startMix(chosen()));
+        update();
+    }
+
+    async function startMix(rows) {
+        const btn = document.getElementById('ansStart');
+        const mode = document.querySelector('input[name="ansMode"]:checked').value;
+        const count = clampCount(document.getElementById('ansCount').value, Number(document.getElementById('ansCount').max));
+        const timeLimitMin = Number(document.getElementById('ansTime').value) || 0;
+        const onlyMissed = !!document.getElementById('mixOnlyMissed')?.checked;
+        const plan = planMix({ rows, count, onlyMissed, missed: Object.fromEntries(rows.map(r => [r.id, loadMissed(getStorage(), r.id)])) });
+        btn.disabled = true;
+        btn.textContent = 'Gathering questions...';
+        const sets = {};
+        await Promise.all([...new Set([...plan.missed, ...plan.fresh].map(p => p.id))].map(async (id) => {
+            try {
+                const { data, error } = await sb.rpc('get_study_set', { p_id: id });
+                if (!error && Array.isArray(data?.[0]?.data)) sets[id] = { name: data[0].name, data: data[0].data };
+            } catch (e) { /* the quiz goes on without a set that can't be reached */ }
+        }));
+        const questions = buildMix({ plan, sets, count, onlyMissed });
+        if (!questions.length) {
+            btn.disabled = false;
+            btn.textContent = 'Start';
+            showToast("Couldn't get the questions. Check your connection, then try again.", true);
+            return;
+        }
+        beginSitting(newSitting({ setKey: ans.key, setName: currentSetName, mode, questions, timeLimitMin, now: new Date() }));
     }
 
     function startSitting() {
-        const n = currentData.length;
+        const missedOnly = document.querySelector('input[name="ansWhich"]:checked')?.value === 'missed';
+        const pool = missedOnly ? missedIn(getStorage(), currentSetId, currentData) : currentData;
         const mode = document.querySelector('input[name="ansMode"]:checked').value;
-        const count = clampCount(document.getElementById('ansCount').value, n);
+        const count = clampCount(document.getElementById('ansCount').value, pool.length);
         const random = document.getElementById('ansRandom').checked;
         const timeLimitMin = Number(document.getElementById('ansTime').value) || 0;
-        ans.sitting = newSitting({
+        beginSitting(newSitting({
             setKey: ans.key, setName: currentSetName, mode,
-            questions: pickQuestions(currentData, count, random), timeLimitMin, now: new Date(),
-        });
+            questions: pickQuestions(pool, count, random), timeLimitMin, now: new Date(),
+        }));
+    }
+
+    function beginSitting(sitting) {
+        ans.sitting = sitting;
         ans.saveWarned = false;
         ans.warned = false;
         flushSave();
@@ -2973,6 +3310,7 @@
 
     // Runs when Back (or the browser) leaves Answering Mode. Everything is saved, so no question.
     function leaveAnswering() {
+        ans.wantMissed = false;
         // A Finish / Start over / New sitting dialog left open would act on the List view.
         if (!document.getElementById('dialogOverlay').classList.contains('hidden')) {
             document.getElementById('dialogCancel').click();
@@ -3010,9 +3348,38 @@
             if (!ok) return;
             clearSitting(getStorage(), ans.key);
             ans.sitting = null;
-            renderSetup();
+            openSetup();
         });
     }
+
+    // Remember question i as missed, or take it off the list, under the set it came from.
+    function remember(s, i) {
+        const q = s.questions[i], id = q._set?.id ?? (s.setKey.startsWith('id:') ? s.setKey.slice(3) : null);
+        if (id) noteResult(getStorage(), id, q, outcome(s, i));
+    }
+
+    // In a mixed quiz: the set a question came from. Shown with the answer, since its name can give the topic away.
+    function fromHtml(q) {
+        return q._set ? `<p class="ans-from">From <a href="?id=${encodeURIComponent(q._set.id)}">${escapeHtml(q._set.name)}</a></p>` : '';
+    }
+
+    // A typed answer has no automatic score, so the student marks it against the suggested one.
+    function selfMarkHtml(e, i) {
+        return `<div class="self-mark" data-i="${i}" role="group" aria-label="How did you do?"><span class="label-heading">How did you do?</span>${
+            [['right', 'I got it right'], ['wrong', 'I missed it']].map(([v, label]) =>
+                `<button type="button" data-self="${v}" aria-pressed="${e.self === v}">${label}</button>`).join('')}</div>`;
+    }
+    contentDiv.addEventListener('click', (ev) => {
+        const btn = ev.target.closest('.self-mark button');
+        const s = ans.sitting;
+        if (!btn || !s || viewMode !== 'answer') return;
+        const box = btn.closest('.self-mark'), i = Number(box.dataset.i);
+        s.entries[i].self = btn.dataset.self;
+        box.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+        flushSave();
+        remember(s, i);
+        if (s.finishedAt) paintResultsTop(); else refreshPill(i);
+    });
 
     // The suggested answer in the List view's Answer / Legal Basis / Application layout.
     function suggestedHtml(q) {
@@ -3040,7 +3407,7 @@
             + (k === s.current ? ' is-current' : '')
             + (isBlank(e, s.questions[k]) ? '' : ' is-answered')
             + (e.flagged ? ' is-flagged' : '')
-            + (s.mode === 'check' && e.submitted ? (mcKey(s.questions[k]) !== null && !isRight(e, s.questions[k]) ? ' is-missed' : ' is-submitted') : '');
+            + (s.mode === 'check' && e.submitted ? (outcome(s, k) === false ? ' is-missed' : ' is-submitted') : '');
     }
 
     function refreshPill(k) {
@@ -3090,7 +3457,7 @@
                         <p class="question-text">${formatQuestion(q.question)}</p>
                     </div>
                     ${input}
-                    ${locked && mc ? `<div class="ans-suggested">${reasonsHtml(q, order, e.pick)}</div>` : locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q)}</div>` : ''}
+                    ${locked && mc ? `<div class="ans-suggested">${reasonsHtml(q, order, e.pick)}${fromHtml(q)}</div>` : locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q)}${tf ? '' : selfMarkHtml(e, i)}${fromHtml(q)}</div>` : ''}
                     </div>
                     <div class="ans-nav">
                         <button type="button" class="btn-secondary" id="ansPrev"${i === 0 ? ' disabled' : ''}>Previous</button>
@@ -3181,6 +3548,7 @@
         }
         e.submitted = true;
         flushSave();
+        remember(s, k);
         const y = window.scrollY;
         renderQuestionScreen();
         window.scrollTo(0, y);
@@ -3214,6 +3582,7 @@
         }
         s.entries[k].submitted = true;
         flushSave();
+        remember(s, k);
         renderQuestionScreen();
         const box = document.querySelector('.ans-suggested');
         if (box) box.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -3240,15 +3609,17 @@
         if (s.timeLimitMs) s.usedMs = s.timeLimitMs - (s.remainingMs ?? s.timeLimitMs);
         s.finishedAt = new Date().toISOString();
         flushSave();
+        if (s.mode === 'mock') s.questions.forEach((q, i) => remember(s, i));
         renderResults();
         window.scrollTo(0, 0);
     }
 
-    function renderResults() {
-        stopClock();
+    // The top of the results: the score and what to do next. Drawn again when a typed answer is marked.
+    function paintResultsTop() {
         const s = ans.sitting;
         const sum = sittingSummary(s);
         const stats = ['Finished', `${sum.total} question${sum.total === 1 ? '' : 's'}`];
+        if (s.mode === 'check' && sum.blank) stats.push(`${sum.answered} answered`);   // the rest were never reached
         if (s.timeLimitMs && s.usedMs != null) stats.push(`${formatClock(s.usedMs)} used`);
         stats.push(`${sum.flagged} flagged`);
         // A set that is all multiple choice gets its score in large type; any other keeps it in the line of facts.
@@ -3257,7 +3628,35 @@
         if (allMc) stats.push(`${Math.round(100 * sum.mcRight / sum.mcTotal)}%`);
         else stats.push(...scores);
         const missed = missedQuestions(s);
+        document.getElementById('ansTop').innerHTML = `
+                    <span class="q-tag">Answering Mode · ${modeLabel(s.mode)}</span>
+                    <h2 class="ans-title">${escapeHtml(s.setName)}</h2>
+                    ${allMc ? `<p class="ans-big">${scores[0]}</p>` : ''}
+                    <p class="ans-summary" id="ansSummary">${stats.join(' · ')}</p>
+                    <div class="ans-nav">
+                        ${missed.length ? `<button type="button" class="btn-primary" id="ansRetry">Retry the ${missed.length === 1 ? 'one' : missed.length} I missed</button>` : ''}
+                        <button type="button" class="${missed.length ? 'btn-secondary' : 'btn-primary'}" id="ansPdf">Download PDF</button>
+                        <button type="button" class="btn-secondary" id="ansMd">Download Markdown</button>
+                        <button type="button" class="btn-secondary" id="ansCopy">Copy</button>
+                        <button type="button" class="btn-secondary ans-finish" id="ansNew">New sitting</button>
+                    </div>`;
+        document.getElementById('ansRetry')?.addEventListener('click', () => retryMissed(s));
+        document.getElementById('ansPdf').addEventListener('click', (ev) => downloadPdf(ev.currentTarget));
+        document.getElementById('ansMd').addEventListener('click', downloadMarkdown);
+        document.getElementById('ansCopy').addEventListener('click', (ev) => copyReport(ev.currentTarget));
+        document.getElementById('ansNew').addEventListener('click', async () => {
+            const ok = await openDialog({ title: 'Start a new sitting?', text: 'These results will be cleared from this device.', confirmText: 'New sitting', danger: true });
+            if (!ok) return;
+            clearSitting(getStorage(), ans.key);
+            ans.sitting = null;
+            openSetup();
+            window.scrollTo(0, 0);
+        });
+    }
 
+    function renderResults() {
+        stopClock();
+        const s = ans.sitting;
         const items = s.questions.map((q, i) => {
             const e = s.entries[i];
             const tf = tfKey(q);
@@ -3285,43 +3684,19 @@
                         <p class="question-text">${formatQuestion(q.question)}</p>
                     </div>
                     ${mc ? `${choicesHtml(q, order, e.pick, true)}
-                    <div class="ans-suggested">${reasonsHtml(q, order, e.pick, 'No answer. ')}</div>` : `<span class="label-heading">Your answer</span>
+                    <div class="ans-suggested">${reasonsHtml(q, order, e.pick, 'No answer. ')}${fromHtml(q)}</div>` : `<span class="label-heading">Your answer</span>
                     ${yours}
                     <span class="label-heading">Suggested answer</span>
-                    ${suggestedHtml(q)}`}
+                    ${suggestedHtml(q)}${tf ? '' : selfMarkHtml(e, i)}${fromHtml(q)}`}
                 </div>`;
         }).join('');
 
         contentDiv.innerHTML = `
             <div id="ansResults">
-                <div class="ans-card">
-                    <span class="q-tag">Answering Mode · ${modeLabel(s.mode)}</span>
-                    <h2 class="ans-title">${escapeHtml(s.setName)}</h2>
-                    ${allMc ? `<p class="ans-big">${scores[0]}</p>` : ''}
-                    <p class="ans-summary" id="ansSummary">${stats.join(' · ')}</p>
-                    <div class="ans-nav">
-                        ${missed.length ? `<button type="button" class="btn-primary" id="ansRetry">Retry the ${missed.length === 1 ? 'one' : missed.length} I missed</button>` : ''}
-                        <button type="button" class="${missed.length ? 'btn-secondary' : 'btn-primary'}" id="ansPdf">Download PDF</button>
-                        <button type="button" class="btn-secondary" id="ansMd">Download Markdown</button>
-                        <button type="button" class="btn-secondary" id="ansCopy">Copy</button>
-                        <button type="button" class="btn-secondary ans-finish" id="ansNew">New sitting</button>
-                    </div>
-                </div>
+                <div class="ans-card" id="ansTop"></div>
                 ${items}
             </div>`;
-
-        document.getElementById('ansRetry')?.addEventListener('click', () => retryMissed(s));
-        document.getElementById('ansPdf').addEventListener('click', (ev) => downloadPdf(ev.currentTarget));
-        document.getElementById('ansMd').addEventListener('click', downloadMarkdown);
-        document.getElementById('ansCopy').addEventListener('click', (ev) => copyReport(ev.currentTarget));
-        document.getElementById('ansNew').addEventListener('click', async () => {
-            const ok = await openDialog({ title: 'Start a new sitting?', text: 'These results will be cleared from this device.', confirmText: 'New sitting', danger: true });
-            if (!ok) return;
-            clearSitting(getStorage(), ans.key);
-            ans.sitting = null;
-            renderSetup();
-            window.scrollTo(0, 0);
-        });
+        paintResultsTop();
         motion.ripple(contentDiv.querySelectorAll('.ans-result'));
         contentDiv.querySelectorAll('.ans-score').forEach(el => motion.countUp(el, Number(el.textContent), 600));
     }
@@ -3329,7 +3704,7 @@
     // A new sitting with only the questions missed, in the same mode and without a clock. The results give way
     // to it, so when they hold typed answers, ask first.
     async function retryMissed(s) {
-        if (s.questions.some((q, i) => isRight(s.entries[i], q) === null && !isBlank(s.entries[i], q))) {
+        if (s.questions.some((q, i) => !scoresItself(q) && !isBlank(s.entries[i], q))) {
             const ok = await openDialog({ title: 'Retry the ones you missed?', text: 'These results, with your typed answers, will be cleared from this device.', confirmText: 'Retry', danger: true });
             if (!ok || ans.sitting !== s || viewMode !== 'answer') return;
         }
