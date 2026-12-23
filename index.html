@@ -2110,6 +2110,7 @@
     async function openQuiz(key, rows, quiz) {
         await null;   // let the rest of the script run first, even with nothing to wait for
         if (!rows.length) {
+            showToast(key.startsWith('case:') ? "Couldn't open this case's questions. Try again in a moment." : "Couldn't open that quiz. Try again in a moment.", true);
             window.history.replaceState({}, '', window.location.pathname);
             viewMode = 'list';
             document.body.classList.remove('answering');
@@ -2765,7 +2766,16 @@
     });
 
     document.getElementById('fcExit').addEventListener('click', () => {
-        if (quizBack()) { window.location.href = quizBack(); return; }
+        const back = quizBack();
+        if (back) {
+            // straight back when that is where the student came from; a new step would make the phone's Back circle here
+            const to = new URL(back, window.location.href), from = document.referrer ? new URL(document.referrer) : null;
+            const key = to.searchParams.has('subject') ? 'subject' : 'id';
+            const same = from && from.origin === to.origin && from.pathname.replace(/index\.html$/, '') === to.pathname.replace(/index\.html$/, '')
+                && from.searchParams.get(key) === to.searchParams.get(key);
+            if (same && window.history.length > 1) window.history.back(); else window.location.href = to.href;
+            return;
+        }
         const state = window.history.state;
         if (state && (state.flash || state.answer)) {
             window.history.back();
