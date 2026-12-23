@@ -139,6 +139,15 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return words.every((q) => tokens.some((t) => (t[0] === "=" ? q.length >= 2 && t.startsWith(q, 1) : wordMatches(q, t))));
   };
 
+  // how many questions case-links.json lists for a comic; 0 for anything missing or oddly shaped
+  app.practiceCount = function (file, id) {
+    const obj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+    if (!obj(file) || file.v !== 1 || !obj(file.comics) || !Object.prototype.hasOwnProperty.call(file.comics, id)) return 0;
+    const sets = obj(file.comics[id]) && file.comics[id].sets;
+    if (!obj(sets)) return 0;
+    return Object.values(sets).reduce((n, keys) => n + (Array.isArray(keys) ? new Set(keys.filter((k) => typeof k === "string" && k)).size : 0), 0);
+  };
+
   // ------------------------------------------------------------ the library API (Supabase functions over fetch)
   CC.makeApi = function (url, key, fetchImpl, opts) {
     const f = fetchImpl || (typeof fetch !== "undefined" ? fetch.bind(globalThis) : null);
@@ -346,9 +355,38 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
 
   // ------------------------------------------------------------ one comic
+  // the file sits beside the page; any trouble reading it just means no button
+  const askPractice = (id) => (/^[0-9a-f]{8}$/.test(id) && typeof fetch === "function"
+    ? fetch("case-links.json").then((r) => (r.ok ? r.json() : null)).then((file) => app.practiceCount(file, id)).catch(() => 0)
+    : Promise.resolve(0));
+
+  // The file can arrive after the reader has moved on, so what they are looking at is held in place: the
+  // browser's own holding is off for the moment (not every browser has it) and the page is moved by hand.
+  function addPractice(scope, id, count) {
+    const nav = scope.querySelector("header.cover nav.tabs");
+    if (!nav) return;
+    const href = `../?case=${encodeURIComponent(id)}`;
+    const doc = document.documentElement, anchor = document.body.style.overflowAnchor, smooth = doc.style.scrollBehavior;
+    document.body.style.overflowAnchor = doc.style.overflowAnchor = "none";
+    const was = nav.getBoundingClientRect().top;
+    nav.insertAdjacentHTML("beforebegin", `<a class="practice-btn" href="${esc(href)}">Practice this case <span class="n">(${plural(count, "question", "questions")})</span></a>`);
+    const top = scope.querySelector('.the-end [data-end="top"]');
+    if (top) top.insertAdjacentHTML("beforebegin", `<a href="${esc(href)}" data-end="practice">Practice this case</a>`);
+    const added = nav.getBoundingClientRect().top - was;
+    if (was < 0 && added) {
+      doc.style.scrollBehavior = "auto";
+      window.scrollBy(0, added);
+      doc.style.scrollBehavior = smooth;
+    }
+    void doc.offsetHeight;
+    document.body.style.overflowAnchor = anchor;
+    doc.style.overflowAnchor = "";
+  }
+
   async function showComic(id) {
     root.innerHTML = header("comic") + `<div id="comic-body">${CC.page.comicShapes()}</div>`;
     const body = $("#comic-body");
+    const practice = askPractice(id);  // not waited for: the comic draws without it
     let row;
     try { row = await api().get(id); } catch (e) { body.innerHTML = errorBox(e.message, "Can't load this comic"); return; }
     if (!row) {
@@ -371,6 +409,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     const ready = $("#comic-ready");
     if (ready) ready.classList.remove("cc-drawing");
     if (failure) body.insertAdjacentHTML("beforeend", errorBox(failure.message, "This comic could not be drawn"));
+    else practice.then((count) => { if (count) addPractice($("#comic-root"), id, count); });
   }
 
   // the comic's last item: where to go next, so it doesn't just stop
