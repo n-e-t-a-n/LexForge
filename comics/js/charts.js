@@ -410,6 +410,108 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     },
   });
 
+  // ------------------------------------------------------------ batch 7: trend line, stairs, tally board
+  const between = (v, lo, hi, dflt) => Math.max(lo, Math.min(hi, CC.num(v, dflt)));
+
+  function trendLayout(o) {
+    const pts = rows(o.points).slice(0, 12).map((p) => ({ v: Math.max(0, CC.num(p.value, 0)), label: str(p.label, 12), note: str(p.note, 14) }));
+    const W = between(o.width, 100, 600, 200), H = between(o.height, 80, 400, 130), top = o.title ? 28 : 6;
+    const L = 18, R = W - 16, T = top + 22, B = H - (pts.some((p) => p.label) ? 24 : 10);
+    const max = Math.max(1e-9, ...pts.map((p) => p.v)), step = pts.length > 1 ? (R - L - 16) / (pts.length - 1) : 0;
+    const xy = pts.map((p, i) => [CC.r2(L + 8 + i * step), CC.r2(B - 6 - (p.v / max) * (B - T - 6))]);
+    return { pts, xy, W, H, top, L, R, T, B };
+  }
+  CC.register("trend", {
+    category: "charts", label: "Line chart that falls or rises", size: [200, 130], anchor: [0, 0],
+    sizeFor: (o) => { const G = trendLayout(o); return [G.W, G.H]; }, anchorFor: () => [0, 0],
+    pointsFor: (o) => { const G = trendLayout(o); return { top: [CC.r2(G.W / 2), 0], start: G.xy[0] || [G.L, G.B], end: G.xy[G.xy.length - 1] || [G.R, G.B] }; },
+    options: { points: "list", title: "text", width: "number", height: "number" },
+    defaults: { title: "", width: 200, height: 130, points: [{ value: 90 }, { value: 70 }, { value: 75 }, { value: 35 }] },
+    colors: { line: null, paper: "#ffffff" },
+    notes: "points: [{value, label, note}] left to right (2 to 12), scaled from zero to the biggest value. label goes under the axis (a year), note above the dot (a figure from the digest). The line is green when it ends higher than it starts and red otherwise. For pollution levels, prices, counts over time.",
+    draw(o, c) {
+      const G = trendLayout(o), n = G.xy.length;
+      const col = c.line || (n > 1 && G.pts[n - 1].v > G.pts[0].v ? "#2f8f5b" : "#c62828");
+      let g = rect(1, 1, G.W - 2, G.H - 2, c.paper, { rx: 6, sw: 2.4 }) + (o.title ? txt(G.W / 2, 19, str(o.title, 60), { size: 14, maxw: G.W - 14 }) : "");
+      g += path(`M${G.L},${G.T - 8} V${G.B} H${G.R}`, { sw: 2.6 });
+      if (n > 1) {
+        const [x2, y2] = G.xy[n - 1], [x1, y1] = G.xy[n - 2], a = Math.atan2(y2 - y1, x2 - x1);
+        const at = (d, s) => [CC.r2(x2 + d * Math.cos(a) - s * Math.sin(a)), CC.r2(y2 + d * Math.sin(a) + s * Math.cos(a))];
+        g += `<g data-line="${G.xy.map((p) => p.join(",")).join(" ")}">${path("M" + G.xy.map((p) => p.join(",")).join(" L"), { stroke: col, sw: 4.5 })}</g>` + poly([at(9, 0), at(-4, 8), at(-4, -8)], col, { sw: 1.6 });
+      }
+      G.xy.forEach(([x, y], i) => {
+        const p = G.pts[i], room = n > 1 ? (G.R - G.L) / n : G.W - 20;
+        if (i < n - 1) g += circle(x, y, 3.6, col, { sw: 1.4 });
+        if (p.note) g += txt(x, y - 9, p.note, { size: 11, maxw: room });
+        if (p.label) g += txt(x, G.H - 8, p.label, { size: 11, maxw: room });
+      });
+      return g;
+    },
+  });
+
+  function stairsLayout(o) {
+    const steps = rows(o.steps).slice(0, 8).map((s) => ({ label: str(s.label, 40), hi: s.highlight === true, mark: s.mark === "yes" || s.mark === "no" ? s.mark : "" }));
+    const W = between(o.width, 160, 800, 280), top = o.title ? 30 : 4, n = steps.length;
+    const inset = n > 1 ? Math.min(26, (W * 0.3) / (n - 1)) : 0;
+    const at = steps.map((s, i) => ({ x: CC.r2(i * inset), y: top + (n - 1 - i) * 32 }));
+    return { steps, at, W, top, H: top + Math.max(1, n) * 32 + 4 };
+  }
+  CC.register("stairs", {
+    category: "charts", label: "Stairs or ladder (ranked steps, such as standards of proof)", size: [280, 132], anchor: [0, 0],
+    sizeFor: (o) => { const S = stairsLayout(o); return [S.W, S.H]; }, anchorFor: () => [0, 0],
+    pointsFor: (o) => {
+      const S = stairsLayout(o), pts = { top: [CC.r2(S.W / 2), 0] };
+      S.at.forEach((p, i) => { pts[`step${i + 1}`] = [CC.r2((p.x + S.W) / 2), p.y]; });
+      return pts;
+    },
+    options: { steps: "list", title: "text", width: "number" },
+    defaults: { title: "", width: 280, steps: [{ label: "substantial evidence" }, { label: "preponderance of evidence" }, { label: "clear and convincing", highlight: true }, { label: "beyond reasonable doubt" }] },
+    colors: { step: "#dbe6f4", highlight: "#ffe17a" },
+    notes: "steps: [{label, highlight, mark}] listed from the LOWEST step to the highest (up to 8). highlight true colors the step that applies; mark yes or no adds a check or a cross. For standards of proof, levels of scrutiny, a hierarchy of laws.",
+    draw(o, c) {
+      const S = stairsLayout(o);
+      let g = o.title ? txt(S.W / 2, 19, str(o.title, 60), { size: 15 }) : "";
+      S.steps.forEach((s, i) => {
+        const { x, y } = S.at[i], w = S.W - x - 2;
+        g += `<g data-step="${i + 1}"${s.hi ? ' data-highlight="1"' : ""}>` + rect(x + 1, y, w, 30, s.hi ? c.highlight : c.step, { rx: 3, sw: s.hi ? 3.4 : 2.2 }) +
+          txt(x + 1 + w / 2, y + 20, s.label, { size: 13, maxw: w - (s.mark ? 48 : 12) });
+        if (s.mark === "yes") g += path(`M${S.W - 22},${y + 16} l5,6 l9,-12`, { stroke: "#1f7a3a", sw: 3.4 });
+        if (s.mark === "no") g += path(`M${S.W - 20},${y + 9} l12,12 M${S.W - 8},${y + 9} l-12,12`, { stroke: "#c62828", sw: 3.4 });
+        g += "</g>";
+      });
+      return g;
+    },
+  });
+
+  function tallyLayout(o) {
+    const cols = rows(o.columns).slice(0, 5).map((s, i) => ({ label: str(s.label, 16), value: str(s.value, 6),
+      color: CC.safeColor(s.color, ["#1f7a3a", "#c62828", "#6d7480", "#2e6db4", "#7b52ab"][i]) }));
+    const title = str(o.title, 60), result = str(o.result, 60), n = Math.max(1, cols.length);
+    const W = Math.max(n * 88 + 16, title ? tw(title, 15) + 28 : 0, result ? tw(result, 13) + 28 : 0);
+    const top = title ? 30 : 8;
+    return { cols, title, result, W: CC.r2(W), top, H: top + 78 + (result ? 26 : 8) };
+  }
+  CC.register("tally", {
+    category: "charts", label: "Vote tally board", size: [192, 116], anchor: [0, 0],
+    sizeFor: (o) => { const T = tallyLayout(o); return [T.W, T.H]; }, anchorFor: () => [0, 0],
+    pointsFor: (o) => { const T = tallyLayout(o); return { top: [CC.r2(T.W / 2), 0], bottom: [CC.r2(T.W / 2), T.H] }; },
+    options: { columns: "list", title: "text", result: "text" },
+    defaults: { title: "THE VOTE", result: "", columns: [{ label: "FOR", value: 8 }, { label: "AGAINST", value: 5 }] },
+    colors: { board: "#22395c" },
+    notes: "columns: [{label, value, color}] (up to 5), each a big number with its label: a vote of a court, assembly or board. result is a line under the numbers. Use bars to compare sizes, tally to show a count.",
+    draw(o, c) {
+      const T = tallyLayout(o), x0 = (T.W - T.cols.length * 88) / 2;
+      let g = rect(1, 1, T.W - 2, T.H - 2, c.board, { rx: 8, sw: 3 }) + (T.title ? txt(T.W / 2, 21, T.title, { size: 15, fill: "#ffffff" }) : "");
+      T.cols.forEach((s, i) => {
+        const cx = CC.r2(x0 + i * 88 + 44);
+        g += `<g data-column="${i + 1}">` + rect(cx - 38, T.top, 76, 74, "#ffffff", { rx: 5, sw: 2 }) + rect(cx - 38, T.top + 50, 76, 24, s.color, { rx: 4, sw: 2 }) +
+          txt(cx, T.top + 38, s.value, { size: 36, fill: s.color, maxw: 68 }) + txt(cx, T.top + 67, s.label, { size: 12, fill: "#ffffff", maxw: 70 }) + "</g>";
+      });
+      if (T.result) g += txt(T.W / 2, T.top + 94, T.result, { size: 13, fill: "#ffe17a", maxw: T.W - 16 });
+      return g;
+    },
+  });
+
   // ------------------------------------------------------------ batch 3: map and maritime zones
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
   const LAND = ["#c9e4a6", "#f2d49b", "#e8b4a0", "#b8d8d0", "#d6c7e8"];

@@ -4,7 +4,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   ((typeof window !== "undefined" ? window : globalThis).CC = {});
 
 (function (CC) {
-  const { rect, circle, ellipse, path, poly } = CC.svg;
+  const { rect, txt, circle, ellipse, path, poly } = CC.svg;
   const INK = CC.INK;
 
   const SKIN = { t1: "#f6d7b8", t2: "#eabf96", t3: "#d9a273", t4: "#c18656", t5: "#9b6640", t6: "#6e4529" };
@@ -39,9 +39,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     vendor:       { main: "#c0392b", accent: "#efe0b9", legs: "#3d3d4a" },
     rider:        { main: "#1a8f4f", accent: "#e6e6e6", legs: "#25272e" },
     bride:        { main: "#ffffff", accent: "#f3c6d6", legs: "skin" },
+    cafgu:        { main: "#76804a", accent: "#26262b", legs: "#59623a" },
+    "japanese-ww2": { main: "#ab9652", accent: "#c62828", legs: "#8d7b42" },
+    basketball:   { main: "#e8762c", accent: "#ffffff", legs: "skin" },
   };
   const HAT = { hardhat: "#f5c518", "chef-hat": "#ffffff", "police-cap": "#1f3f77", "nurse-cap": "#ffffff",
-    salakot: "#d9b56b", "grad-cap": "#1d1d22", cap: "#c62828", helmet: "#2f3e5c", hijab: "#6a8caf", crown: "#f5c518", veil: "#ffffff" };
+    salakot: "#d9b56b", "grad-cap": "#1d1d22", cap: "#c62828", helmet: "#2f3e5c", hijab: "#6a8caf", crown: "#f5c518", veil: "#ffffff", "field-cap": "#ab9652" };
 
   const SH_L = [-15, -62], SH_R = [15, -62];
   const ARMS = {
@@ -137,6 +140,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
 
   // ------------------------------------------------------------ headwear
+  const star = (cx, cy, r, fill) => poly(Array.from({ length: 10 }, (_, i) => {
+    const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+    return [CC.r2(cx + rr * Math.cos(a)), CC.r2(cy + rr * Math.sin(a))];
+  }), fill, { sw: 0.8 });
+  // the cloth flaps a field cap hangs over the back of the neck
+  const capFlaps = (col) => [-1, 1].map((s) => `<path d="M${13 * s},-99 L${23 * s},-97 L${25 * s},-72 L${15 * s},-70 Z" fill="${col}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`).join("");
   function headwear(kind, col) {
     switch (kind) {
       case "hardhat":
@@ -163,6 +172,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       case "helmet":
         return `<path d="M-21,-80 Q-23,-112 0,-113 Q23,-112 21,-80 L15,-80 L15,-90 L-15,-90 L-15,-80 Z" fill="${col}" stroke="${INK}" stroke-width="2.4"/>` +
           rect(-15, -101, 30, 6, "#9fd3ff", { rx: 3, sw: 1.8 });
+      case "field-cap":
+        return `<path d="M-17,-97 Q-15,-113 0,-112 Q15,-113 17,-97 Z" fill="${col}" stroke="${INK}" stroke-width="2.2"/>` +
+          rect(-18, -100, 36, 5, "#6f5f30", { sw: 1.4 }) + `<path d="M-12,-95 Q0,-89 12,-95 Z" fill="#3a3122" stroke="${INK}" stroke-width="1.6"/>` +
+          star(0, -105.5, 4.2, "#f5c518");
       case "hijab":
         return "";  // drawn by headBack/headFront so it frames the face
       case "veil":
@@ -233,6 +246,19 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       case "rider": return base + rect(-17, -50, 34, 5, a, { sw: 1.2 }) + path("M0,-69 V-29", { sw: 1.6 }) + path("M-6,-70 Q0,-66 6,-70", { sw: 2 });
       case "bride": return poly([[-16, -40], [16, -40], [30, -2], [-30, -2]], m) + base + path("M-9,-70 Q0,-60 9,-70", { sw: 1.8 }) +
         rect(-17, -44, 34, 5, a, { sw: 1.4 }) + path("M-12,-26 Q-4,-30 4,-26 M-20,-12 Q-6,-17 8,-12 M10,-20 Q18,-23 24,-16", { stroke: "#e3e6ee", sw: 1.6 });
+      // CAFGU militia: a camouflage shirt worn open over a dark T-shirt, with an arm patch
+      case "cafgu": return rect(-17, -70, 34, 42, a, { rx: 11 }) + [-1, 1].map((s) => poly([[17 * s, -67], [6 * s, -70], [5 * s, -30], [17 * s, -30]], m, { sw: 2 })).join("") +
+        [[-11, -58], [11, -52], [-10, -40], [12, -37]].map(([x, y]) => ellipse(x, y, 4, 2.8, "#3f4a28", { sw: 0 })).join("") +
+        `<g data-patch="1">${rect(7, -66, 8, 7, "#f2c230", { rx: 2, sw: 1.2 })}</g>` + rect(-17, -34, 34, 5, "#6b4f2a", { sw: 1.2 }) + rect(-3, -34, 6, 5, "#d4a017", { sw: 1 });
+      // Imperial Japanese Army, Second World War: khaki tunic, collar tabs, cross strap, belt pouches
+      case "japanese-ww2": return base + path("M0,-64 V-38", { sw: 1.4 }) + [-57, -49, -42].map((y) => circle(3, y, 1.4, INK, { sw: 0 })).join("") +
+        [-1, 1].map((s) => poly([[2 * s, -68], [11 * s, -70], [12 * s, -63], [3 * s, -62]], a, { sw: 1.3 })).join("") +
+        path("M-14,-66 L11,-36", { stroke: "#5a4326", sw: 3.4 }) + rect(-17, -36, 34, 6, "#5a4326", { sw: 1.4 }) + rect(-4, -36, 8, 6, "#d4a017", { sw: 1 }) +
+        rect(-15, -38, 8, 10, "#6b5132", { rx: 1.5, sw: 1.4 }) + rect(7, -38, 8, 10, "#6b5132", { rx: 1.5, sw: 1.4 });
+      // basketball jersey: a sleeveless top with a big number (the arms are drawn bare, the shorts with the legs)
+      case "basketball": return rect(-17, -70, 34, 42, c.skin, { rx: 11 }) +
+        `<g data-jersey="1"><path d="M-13,-69 L-7,-70 Q0,-58 7,-70 L13,-69 Q11,-57 17,-53 V-29 H-17 V-53 Q-11,-57 -13,-69 Z" fill="${m}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>` +
+        path("M-16,-33 H16", { stroke: a, sw: 2.4 }) + txt(0, -39, "7", { size: 16, font: "head", fill: a }) + "</g>";
       default: return base;
     }
   }
@@ -254,9 +280,20 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     }
   }
 
-  function legs(pose, col) {
+  // where each posed leg starts and how far down its thigh goes, for shorts
+  const THIGHS = { walk: [[[-6, -30], [-11, -15]], [[6, -30], [10, -15]]], sit: [[[-6, -18], [6, -18]], [[6, -18], [16, -18]]],
+    kneel: [[[-6, -20], [-7, -8]], [[6, -20], [15, -15]]], run: [[[-6, -30], [-15, -20]], [[6, -30], [14, -20]]], punch: [[[-6, -30], [-12, -16]], [[6, -30], [12, -16]]] };
+  function shortsOn(pose, col) {
+    const t = THIGHS[pose];
+    const g = t ? t.map(([[x1, y1], [x2, y2]]) => path(`M${x1},${y1} L${x2},${y2}`, { stroke: INK, sw: 14 }) + path(`M${x1},${y1} L${x2},${y2}`, { stroke: col, sw: 10 })).join("")
+      : rect(-14, -32, 13, 17, col, { rx: 2, sw: 2 }) + rect(1, -32, 13, 17, col, { rx: 2, sw: 2 });
+    return `<g data-shorts="1">${g}</g>`;
+  }
+
+  function legs(pose, col, shorts) {
     const shoe = (x, y) => ellipse(x, y, 7.5, 3.8, INK, { sw: 0 });
     const leg = (pts) => path("M" + pts.map((p) => p.join(",")).join(" L"), { stroke: INK, sw: 11 }) + path("M" + pts.map((p) => p.join(",")).join(" L"), { stroke: col, sw: 7 });
+    if (shorts) return legs(pose, col) + shortsOn(pose, shorts);
     switch (pose) {
       case "walk": return leg([[-6, -30], [-14, -4]]) + leg([[6, -30], [13, -4]]) + shoe(-15, -2) + shoe(15, -2);
       case "sit": return leg([[-6, -18], [10, -18], [12, -3]]) + leg([[6, -18], [20, -18], [22, -3]]) + shoe(15, -2) + shoe(25, -2);
@@ -320,9 +357,11 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (nun) up += nunVeil(col.main, col.accent);
     if (hijab) up += hijabBack(hatCol);
     if (veil) up += bridalVeil(hatCol);
-    const arms = limb(L, col.main, skin) + limb(R, col.main, skin);
+    if (o.headwear === "field-cap") up += capFlaps(hatCol);
+    const bare = o.outfit === "basketball";
+    const arms = limb(L, bare ? skin : col.main, skin) + limb(R, bare ? skin : col.main, skin);
     if (BEHIND.includes(o.pose)) up += arms;
-    up += hairBack + torso(o.outfit, col);
+    up += hairBack + torso(o.outfit, Object.assign({ skin }, col));
     if (o.body === "pregnant") up += ellipse(0, -40, 15.5, 12.5, col.main, { sw: 2.5 });
     for (const acc of accs) if (!["glasses", "bandage", "sling", "eyepatch"].includes(acc)) up += accessory(acc);
     if (!BEHIND.includes(o.pose)) up += arms;
@@ -336,14 +375,14 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     if (hijab) up += hijabFront(hatCol);
     if (!hijab) up += headwear(o.headwear, hatCol);
     up += held(o);
-    return legs(o.pose, legCol) + `<g transform="translate(0,${drop})">${up}</g>`;
+    return legs(o.pose, legCol, bare ? col.main : "") + `<g transform="translate(0,${drop})">${up}</g>`;
   }
 
   const k = (o) => (BODY[o.body] || BODY.adult).k;
 
   // How far the drawing reaches left, right and up (adult units, before body scale).
-  const HAT_TOP = { hardhat: 117, "chef-hat": 132, "police-cap": 115, "nurse-cap": 112, salakot: 126, "grad-cap": 114, cap: 113, helmet: 115, hijab: 113, crown: 124, veil: 114 };
-  const HAT_HALF = { salakot: 36, "grad-cap": 28, helmet: 23, hijab: 26, "chef-hat": 21, veil: 31 };
+  const HAT_TOP = { hardhat: 117, "chef-hat": 132, "police-cap": 115, "nurse-cap": 112, salakot: 126, "grad-cap": 114, cap: 113, helmet: 115, hijab: 113, crown: 124, veil: 114, "field-cap": 113 };
+  const HAT_HALF = { salakot: 36, "grad-cap": 28, helmet: 23, hijab: 26, "chef-hat": 21, veil: 31, "field-cap": 27 };
   const LEGS_X = { walk: [23, 23], sit: [16, 33], kneel: [32, 26], run: [40, 25], punch: [28, 28] };
   function extents(o) {
     if (o.pose === "lie") {
@@ -402,19 +441,30 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       skin: Object.keys(SKIN),
       hair: ["short", "long", "curly", "bun", "bald", "ponytail", "spiky", "wavy"],
       outfit: Object.keys(OUTFIT),
-      headwear: ["none", "hardhat", "chef-hat", "police-cap", "nurse-cap", "salakot", "grad-cap", "cap", "helmet", "hijab", "crown", "veil"],
+      headwear: ["none", "hardhat", "chef-hat", "police-cap", "nurse-cap", "salakot", "grad-cap", "cap", "helmet", "hijab", "crown", "veil", "field-cap"],
       accessories: ["glasses", "tie", "stethoscope", "badge", "lanyard", "bag", "bandage", "sling", "eyepatch"],
       pose: Object.keys(ARMS),
       face: Object.keys(FACES),
     },
     defaults: { body: "adult", skin: "t2", hair: "short", outfit: "casual", headwear: "none", accessories: [], pose: "stand", face: "smile", holds: "none" },
     colors: { main: null, accent: null, legs: null, hair: "#2b2118", skin: null, hat: null },
-    notes: "Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Pose 'hold' carries the object in front of the face, so above holds_scale 1.1 it covers the face: for a paper, book or bag that must be read, use pose 'give', which holds it out to the side. Point speech tails at 'top'. Poses: 'sign' writes at a desk or table (holds 'pen'); 'shake' reaches out at waist height, so two people facing each other (flip one) whose x are about 80 apart meet hand to hand; 'oath' raises the right hand (holds goes to the left hand, e.g. 'law-book'); 'carry' cradles 'baby' in both arms; 'cuffed' has the hands behind the back (add police beside); 'run' and 'punch' are mid-action; 'lie' lays the person on the ground with the head to the left of x (flip to put the head right), for the injured, the ill, the sleeping or the dead (faces 'hurt', 'ko', 'sleep'). Walking out with one's things: pose 'walk' holding 'box'. A bride: outfit 'bride' with headwear 'veil'.",
+    notes: "Feet at the anchor. The box follows the pose, headwear and held object, so it is lopsided when one arm reaches out. Colors left null use the outfit's own palette and the skin option. 'holds' takes any object name (scaled to fit the hand); 'holds_text' sets that object's text; 'holds_scale' resizes it (about 1.6 makes text on a held paper readable). Pose 'hold' carries the object in front of the face, so above holds_scale 1.1 it covers the face: for a paper, book or bag that must be read, use pose 'give', which holds it out to the side. Point speech tails at 'top'. Poses: 'sign' writes at a desk or table (holds 'pen'); 'shake' reaches out at waist height, so two people facing each other (flip one) whose x are about 80 apart meet hand to hand; 'oath' raises the right hand (holds goes to the left hand, e.g. 'law-book'); 'carry' cradles 'baby' in both arms; 'cuffed' has the hands behind the back (add police beside); 'run' and 'punch' are mid-action; 'lie' lays the person on the ground with the head to the left of x (flip to put the head right), for the injured, the ill, the sleeping or the dead (faces 'hurt', 'ko', 'sleep'). Walking out with one's things: pose 'walk' holding 'box'. A bride: outfit 'bride' with headwear 'veil'. A CAFGU militia member: outfit 'cafgu', usually with headwear 'cap'. A Japanese soldier of the Second World War: outfit 'japanese-ww2' with headwear 'field-cap'. A basketball player: outfit 'basketball' (the main color is the jersey).",
     draw(o, c) {
       const s = k(o);
       const inner = drawAdult(o, c);
       return s === 1 ? inner : `<g transform="scale(${s})">${inner}</g>`;
     },
+  });
+
+  // An empty silhouette: someone who is missing, unknown or not identified. Same box as a standing adult.
+  CC.register("silhouette", {
+    category: "people", label: "Silhouette (a missing or unknown person)", size: [54, 112], anchor: [27, 112],
+    points: { head: [0, -87], top: [0, -112], chest: [0, -52], feet: [0, 0] },
+    options: { mark: [true, false] }, defaults: { mark: true },
+    colors: { main: "#eef0f4", line: "#5b6270" },
+    notes: "An empty dashed outline of a person: someone who is missing or has disappeared, or whose identity is not known. Same size as a standing person. mark false leaves out the question mark.",
+    draw: (o, c) => `<path d="M-12,-1 V-31 L-17,-33 V-48 L-18,-34 Q-22,-29 -26,-34 L-24,-56 Q-22,-68 -8,-71 Q-17,-76 -17,-88 Q-17,-105 0,-105 Q17,-105 17,-88 Q17,-76 8,-71 Q22,-68 24,-56 L26,-34 Q22,-29 18,-34 L17,-48 V-33 L12,-31 V-1 H2 L1,-27 H-1 L-2,-1 Z" fill="${c.main}" stroke="${c.line}" stroke-width="2.6" stroke-dasharray="6 4" stroke-linejoin="round"/>` +
+      (o.mark ? `<g data-mark="1">${txt(0, -42, "?", { size: 30, font: "head", fill: c.line })}</g>` : ""),
   });
 
   // A crowd: a row of people seen from the chest up, back row a little higher.
@@ -470,19 +520,25 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     category: "people", label: "Troops (soldiers on the march)", size: [146, 116], anchor: [73, 116],
     sizeFor: (o) => [troopWidth(troopCount(o)), 116], anchorFor: (o) => [troopWidth(troopCount(o)) / 2, 116],
     pointsFor: () => ({ top: [0, -116], center: [0, -60] }), points: { top: [0, -116], center: [0, -60] },
-    options: { count: "number" }, defaults: { count: 4 },
-    colors: { uniform: "#5b6b3a", helmet: "#4d5a30" },
-    notes: "Armed forces on the move: invasion, occupation, armed conflict, a military operation. count is 2 to 10 soldiers, marching right (flip to march left). For a single soldier use a person with outfit military and headwear helmet.",
+    options: { count: "number", army: ["modern", "japanese-ww2"] }, defaults: { count: 4, army: "modern" },
+    colors: { uniform: null, helmet: null },
+    notes: "Armed forces on the move: invasion, occupation, armed conflict, a military operation. count is 2 to 10 soldiers, marching right (flip to march left). army japanese-ww2 gives Japanese soldiers of the Second World War (khaki, field caps). For a single soldier use a person with outfit military and headwear helmet.",
     draw(o, c) {
-      const n = troopCount(o), w = troopWidth(n);
+      const n = troopCount(o), w = troopWidth(n), jp = o.army === "japanese-ww2";
+      const uni = c.uniform || (jp ? OUTFIT["japanese-ww2"].main : "#5b6b3a"), hat = c.helmet || (jp ? HAT["field-cap"] : "#4d5a30");
       let g = "";
       for (let i = 0; i < n; i++) {
         const x = -w / 2 + 25 + i * 32, skin = SKIN[CROWD_SKIN[i % CROWD_SKIN.length]];
         g += `<g data-soldier="${i + 1}">` +
-          path(`M${x - 4},-40 L${x - 14},-2 M${x + 4},-40 L${x + 12},-2`, { stroke: INK, sw: 9 }) + path(`M${x - 4},-40 L${x - 14},-2 M${x + 4},-40 L${x + 12},-2`, { stroke: c.uniform, sw: 6 }) +
+          path(`M${x - 4},-40 L${x - 14},-2 M${x + 4},-40 L${x + 12},-2`, { stroke: INK, sw: 9 }) + path(`M${x - 4},-40 L${x - 14},-2 M${x + 4},-40 L${x + 12},-2`, { stroke: uni, sw: 6 }) +
           ellipse(x - 15, -2, 6, 3, INK, { sw: 0 }) + ellipse(x + 13, -2, 6, 3, INK, { sw: 0 }) +
-          rect(x - 12, -76, 24, 38, c.uniform, { rx: 8, sw: 2 }) + path(`M${x + 10},-70 L${x + 26},-102`, { stroke: "#3a3a32", sw: 4 }) +
-          circle(x, -88, 11, skin, { sw: 2 }) + `<path d="M${x - 13},-88 Q${x - 13},-106 ${x},-106 Q${x + 13},-106 ${x + 13},-88 Z" fill="${c.helmet}" stroke="${INK}" stroke-width="2"/>` +
+          rect(x - 12, -76, 24, 38, uni, { rx: 8, sw: 2 }) + path(`M${x + 10},-70 L${x + 26},-102`, { stroke: "#3a3a32", sw: 4 }) +
+          (jp ? `<g data-fieldcap="1">` + poly([[x - 7, -96], [x - 15, -94], [x - 16, -77], [x - 9, -76]], hat, { sw: 1.8 }) + "</g>" + rect(x - 12, -42, 24, 5, "#5a4326", { sw: 1.2 }) +
+            poly([[x + 2, -76], [x + 10, -76], [x + 9, -71], [x + 3, -71]], "#c62828", { sw: 1 }) : "") +
+          circle(x, -88, 11, skin, { sw: 2 }) + (jp
+            ? `<path d="M${x - 12},-93 Q${x - 11},-105 ${x},-104 Q${x + 11},-105 ${x + 12},-93 Z" fill="${hat}" stroke="${INK}" stroke-width="2"/>` +
+              poly([[x + 4, -93], [x + 19, -92], [x + 12, -89]], "#3a3122", { sw: 1.2 }) + star(x + 2, -98.5, 3.4, "#f5c518")
+            : `<path d="M${x - 13},-88 Q${x - 13},-106 ${x},-106 Q${x + 13},-106 ${x + 13},-88 Z" fill="${hat}" stroke="${INK}" stroke-width="2"/>`) +
           circle(x + 4, -86, 1.6, INK, { sw: 0 }) + path(`M${x - 10},-68 L${x + 12},-58`, { stroke: INK, sw: 1.6 }) + "</g>";
       }
       return g;
