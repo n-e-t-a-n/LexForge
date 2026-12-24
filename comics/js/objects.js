@@ -291,12 +291,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   obj("test-tube", "Test tube (a chemical or a lab sample)", [34, 74], { glass: "#eaf6fb", liquid: "#e2b93b", fumes: "#9aa0a8" }, (o, c) =>
     `<g data-tube="1"><path d="M-8,-52 V-14 Q-8,-2 0,-2 Q8,-2 8,-14 V-52 Z" fill="${c.glass}" stroke="none"/>` +
-    `<path d="M-8,-30 V-14 Q-8,-2 0,-2 Q8,-2 8,-14 V-30 Z" fill="${c.liquid}" stroke="none"/>` +
+    (o.contents === "empty" ? "" : `<path d="M-8,-30 V-14 Q-8,-2 0,-2 Q8,-2 8,-14 V-30 Z" fill="${c.liquid}" stroke="none"/>`) +
     `<path d="M-8,-52 V-14 Q-8,-2 0,-2 Q8,-2 8,-14 V-52" fill="none" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>` +
-    rect(-11, -56, 22, 5, c.glass, { rx: 2, sw: 2 }) + circle(-2, -16, 2, "#ffffff", { sw: 0, stroke: "none" }) + circle(3, -23, 1.5, "#ffffff", { sw: 0, stroke: "none" }) + "</g>" +
+    rect(-11, -56, 22, 5, c.glass, { rx: 2, sw: 2 }) + (o.contents === "empty" ? "" : circle(-2, -16, 2, "#ffffff", { sw: 0, stroke: "none" }) + circle(3, -23, 1.5, "#ffffff", { sw: 0, stroke: "none" })) + "</g>" +
     (o.state === "fuming" ? `<g data-fumes="1">${circle(-4, -62, 5, c.fumes, { sw: 1.4 })}${circle(5, -65, 4, c.fumes, { sw: 1.4 })}${circle(0, -70, 3, c.fumes, { sw: 1.2 })}</g>` : ""),
-    { options: { state: ["calm", "fuming"] }, defaults: { state: "calm" },
-      notes: "A test tube: a school science experiment, a chemical, a laboratory sample (blood, a swab) for a test. state fuming adds fumes, for a compound that is being heated or is about to burst. A person can hold it." });
+    { options: { state: ["calm", "fuming"], contents: ["liquid", "empty"] }, defaults: { state: "calm", contents: "liquid" },
+      notes: "A test tube: a school science experiment, a chemical, a laboratory sample (blood, a swab) for a test. state fuming adds fumes, for a compound that is being heated or is about to burst. contents empty draws a clean tube, for a test that was not taken. A person can hold it." });
 
   obj("goggles", "Safety goggles", [52, 26], { lens: "#bfe3f5", strap: "#3a3a3a" }, (o, c) =>
     path("M-25,-13 H25", { stroke: c.strap, sw: 5 }) + rect(-23, -22, 21, 18, c.lens, { rx: 6, sw: 2.2 }) + rect(2, -22, 21, 18, c.lens, { rx: 6, sw: 2.2 }) +
