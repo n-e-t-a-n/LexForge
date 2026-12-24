@@ -1443,6 +1443,34 @@
             .modal-actions .btn-secondary { width: 100%; }
         }
 
+        /* A finger's reach: on a phone or any touch screen, every control answers across at least 44 x 44 px.
+           Most keep their drawing and get an unseen area around it; the gaps keep two areas apart. */
+        @media (max-width: 600px), (pointer: coarse) {
+            .top-nav a, .theme-toggle, .subject-back, .type-chip, .lib-copy, .set-meta a,
+            .toolbar .btn-secondary, .fc-nav button, .ans-flag { position: relative; }
+            .top-nav a::after, .theme-toggle::after, .subject-back::after, .type-chip::after, .lib-copy::after,
+            .set-meta a::after, .btn-copy::after, .toolbar .btn-secondary::after, .fc-nav button::after, .ans-flag::after {
+                content: ''; position: absolute; left: 50%; top: 50%; width: 100%; height: 100%;
+                min-width: 44px; min-height: 44px; transform: translate(-50%, -50%);
+            }
+            .top-nav { row-gap: 12px; }
+            .type-chips { row-gap: 10px; }
+            .set-meta { min-height: 44px; line-height: 44px; margin: -10px 0 -6px; }
+            .set-meta .lib-kind { line-height: 1.5; }
+            #searchBar, #ansTime, .ans-why { min-height: 44px; }
+            .mc-why summary { padding: 9px 0; margin: -5px 0; }
+            /* a menu takes no unseen area of its own: it is 44 px tall, drawn at its old height */
+            .font-select, body.flash .fc-font, body.answering .fc-font {
+                height: 44px; margin-top: -6px; margin-bottom: -6px; padding-top: 0; padding-bottom: 0;
+                border: solid transparent; border-width: 6px 0; border-radius: 8px / 14px;
+                background-clip: padding-box; box-shadow: inset 0 0 0 1px var(--scenario-border);
+            }
+            .font-select:hover, .font-select:focus { border-color: transparent; box-shadow: inset 0 0 0 1px var(--accent); }
+            /* the question numbers: the same squares, a little further apart, several still in view */
+            .ans-strip { gap: 8px; padding: 4px 4px 8px; }
+            .ans-pill::before { content: ''; position: absolute; inset: -5px; }
+        }
+
         /* Transition motion: calm fades and short rises, nothing that bounces. The motion
            helpers add these classes and take them off again when the animation ends. */
         @view-transition { navigation: auto; }
