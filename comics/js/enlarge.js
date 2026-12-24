@@ -189,12 +189,15 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       const selected = String(window.getSelection() || "");
       down = e.isPrimary && e.pointerType !== "mouse" && !selected ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
     });
+    // where the finger left: the browser may move the click itself onto nearby words, further than a finger slipped
+    el.addEventListener("pointerup", (e) => { if (down && e.isPrimary) down.up = { x: e.clientX, y: e.clientY }; });
     el.addEventListener("pointercancel", () => { down = null; });
     el.addEventListener("click", (e) => {
       const d = down;
       down = null;
       if (!d || e.target.closest("a,button")) return;
-      if (e.timeStamp - d.t >= HOLD || Math.hypot(e.clientX - d.x, e.clientY - d.y) > SLIP) return;
+      const up = d.up || { x: e.clientX, y: e.clientY };
+      if (e.timeStamp - d.t >= HOLD || Math.hypot(up.x - d.x, up.y - d.y) > SLIP) return;
       tapped(d.x, d.y, e.target.closest(".bub"));
     });
   }
