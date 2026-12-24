@@ -794,6 +794,93 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         // the crest: a lion with a pearl
         ellipse(cx, cy - 6.6, 3, 1.7, "#d4a017", flat) + circle(cx + 2.6, cy - 7.6, 1.4, "#d4a017", flat) + circle(cx - 2.8, cy - 6, 1, "#9aa0a8", flat);
     },
+    // China: one large star and four small ones, each small one with a point towards the large one
+    china: ({ x, y, w, h }, r) => {
+      const u = h / 20, at = (gx, gy) => [x + gx * u, y + gy * u];
+      const one = ([cx, cy], rr, turn) => `<g data-star="1">` + poly(Array.from({ length: 10 }, (_, i) => {
+        const a = turn + (i * Math.PI) / 5, k = i % 2 ? rr * 0.4 : rr;
+        return [CC.r2(cx + k * Math.cos(a)), CC.r2(cy + k * Math.sin(a))];
+      }), "#ffff00", { sw: 0, stroke: "none" }) + "</g>";
+      const big = at(5, 5);
+      return r(x, y, w, h, "#ee1c25") + one(big, 3 * u, -Math.PI / 2) +
+        [[10, 2], [12, 4], [12, 7], [10, 9]].map(([gx, gy]) => { const c2 = at(gx, gy); return one(c2, 1.1 * u, Math.atan2(big[1] - c2[1], big[0] - c2[0])); }).join("");
+    },
+    ghana: ({ x, y, w, h }, r) => r(x, y, w, h / 3, "#ce1126") + r(x, y + h / 3, w, h / 3, "#fcd116") + r(x, y + (2 * h) / 3, w, h / 3, "#006b3f") +
+      star(x + w / 2, y + h / 2 + 0.7, 7.3, "#000000"),
+    senegal: ({ x, y, w, h }, r) => r(x, y, w / 3, h, "#00853f") + r(x + w / 3, y, w / 3, h, "#fdef42") + r(x + (2 * w) / 3, y, w / 3, h, "#e31b23") +
+      star(x + w / 2, y + h / 2 + 0.5, 7, "#00853f"),
+    djibouti: ({ x, y, w, h }, r) => r(x, y, w, h / 2, "#6ab2e7") + r(x, y + h / 2, w, h / 2, "#12ad2b") +
+      poly([[x, y], [x + h * 0.866, y + h / 2], [x, y + h]], "#ffffff", { sw: 0, stroke: "none" }) + star(x + h * 0.29, y + h / 2 + 0.5, 6, "#d7141a"),
+    // Iran (since 1980): the red emblem, and the writing along the two bands as rows of small marks
+    iran: ({ x, y, w, h }, r) => {
+      const cx = x + w / 2, cy = y + h / 2, red = "#da0000";
+      const marks = (my) => `<g data-script="1">` + Array.from({ length: 11 }, (_, i) =>
+        path(`M${CC.r2(x + 1 + i * 5.55)},${CC.r2(my)} h1.2 v-1.4 v1.4 h1.3 v-1 v1 h1.2`, { stroke: "#ffffff", sw: 0.7 })).join("") + "</g>";
+      return r(x, y, w, h / 3, "#239f40") + r(x, y + h / 3, w, h / 3, "#ffffff") + r(x, y + (2 * h) / 3, w, h / 3, red) +
+        marks(y + h / 3 - 0.8) + marks(y + (2 * h) / 3 + 2.2) +
+        `<g data-emblem="1">` + path(`M${cx},${cy - 3.6} V${cy + 5.6}`, { stroke: red, sw: 1.5 }) +
+        [-1, 1].map((k) => path(`M${cx + k * 1.4},${cy - 4} C${cx + k * 4.4},${cy - 1} ${cx + k * 3.8},${cy + 4} ${cx + k * 0.6},${cy + 5.6}`, { stroke: red, sw: 1.3 }) +
+          path(`M${cx + k * 3},${cy - 4.6} C${cx + k * 8},${cy - 1} ${cx + k * 6.6},${cy + 5} ${cx + k * 1.2},${cy + 5.8}`, { stroke: red, sw: 1.3 })).join("") +
+        path(`M${cx - 1.6},${cy - 5.6} q0.8,1.2 1.6,0 q0.8,1.2 1.6,0`, { stroke: red, sw: 0.9 }) + "</g>";
+    },
+    // Liechtenstein: the princely crown in the top corner by the pole
+    liechtenstein: ({ x, y, w, h }, r) => {
+      const cx = x + 15, gold = "#ffd83d", line = `stroke="#000000" stroke-width="0.7" stroke-linejoin="round"`;
+      return r(x, y, w, h / 2, "#002b7f") + r(x, y + h / 2, w, h / 2, "#ce1126") +
+        `<g data-crown="1"><path d="M${cx - 7},${y + 14} C${cx - 11},${y + 8} ${cx - 7},${y + 4.5} ${cx},${y + 7} C${cx + 7},${y + 4.5} ${cx + 11},${y + 8} ${cx + 7},${y + 14} Z" fill="${gold}" ${line}/>` +
+        path(`M${cx},${y + 7} V${y + 14} M${cx - 3},${y + 14} Q${cx - 6},${y + 9} ${cx},${y + 7} Q${cx + 6},${y + 9} ${cx + 3},${y + 14}`, { stroke: "#000000", sw: 0.6 }) +
+        rect(cx - 7.5, y + 13.5, 15, 3.4, gold, { rx: 0.6, sw: 0.7 }) + circle(cx, y + 5.6, 1.5, gold, { sw: 0.6 }) + path(`M${cx},${y + 4.2} V${y + 1.8} M${cx - 1.3},${y + 2.8} H${cx + 1.3}`, { stroke: gold, sw: 0.9 }) + "</g>";
+    },
+    // Bosnia and Herzegovina (since 1998): a yellow triangle, and white stars along its long side, the end ones cut in half
+    bosnia: ({ x, y, w, h }, r) => {
+      const left = x + w * 0.265, right = x + w * 0.765, flat = { sw: 0, stroke: "none" };
+      const clip = (pts, edge, keep) => pts.flatMap((a, i) => {
+        const b = pts[(i + 1) % pts.length], out = keep(a) ? [a] : [];
+        if (keep(a) !== keep(b)) out.push([a[0] + ((b[0] - a[0]) * (edge - a[1])) / (b[1] - a[1]), edge]);
+        return out;
+      });
+      const stars = Array.from({ length: 9 }, (_, i) => {
+        const cx = left - 4.6 + ((right - left) * i) / 8, cy = y + (h * i) / 8;
+        let pts = Array.from({ length: 10 }, (_, k) => {
+          const a = -Math.PI / 2 + (k * Math.PI) / 5, rr = k % 2 ? 1.25 : 3.1;
+          return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
+        });
+        pts = clip(clip(pts, y, (p) => p[1] >= y), y + h, (p) => p[1] <= y + h);
+        return `<g data-star="1">${poly(pts.map(([px, py]) => [CC.r2(px), CC.r2(py)]), "#ffffff", flat)}</g>`;
+      }).join("");
+      return r(x, y, w, h, "#002395") + poly([[left, y], [right, y], [right, y + h]], "#fecb00", flat) + stars;
+    },
+    // Venezuela, 1863 to 1905 (decree of 29 July 1863): seven white stars in the blue band, six in a ring and one inside it
+    "venezuela-1863": ({ x, y, w, h }, r) => r(x, y, w, h / 3, "#ffcc00") + r(x, y + h / 3, w, h / 3, "#00247d") + r(x, y + (2 * h) / 3, w, h / 3, "#cf142b") +
+      Array.from({ length: 7 }, (_, i) => {
+        const a = -Math.PI / 2 + (i * Math.PI) / 3, d = i === 6 ? 0 : 4.9;
+        return `<g data-star="1">${star(CC.r2(x + w / 2 + d * Math.cos(a)), CC.r2(y + h / 2 + d * Math.sin(a)), 1.8, "#ffffff")}</g>`;
+      }).join(""),
+    // Argentina, with the Sun of May: straight and wavy rays in turn, and a face
+    argentina: ({ x, y, w, h }, r) => {
+      const cx = x + w / 2, cy = y + h / 2, gold = "#f6b40e";
+      const pt = (a, d) => `${CC.r2(cx + d * Math.cos(a))},${CC.r2(cy + d * Math.sin(a))}`;
+      let rays = "";
+      for (let i = 0; i < 16; i++) {
+        const a = (i * Math.PI) / 8, b = a + Math.PI / 16;
+        rays += `<path d="M${pt(a - 0.13, 3)} L${pt(a, 6.6)} L${pt(a + 0.13, 3)} Z" fill="${gold}" stroke="#85340a" stroke-width="0.3"/>` +
+          path(`M${pt(b, 3)} Q${pt(b + 0.14, 4)} ${pt(b, 4.6)} Q${pt(b - 0.14, 5.3)} ${pt(b, 6)}`, { stroke: gold, sw: 0.8 });
+      }
+      return r(x, y, w, h, "#74acdf") + r(x, CC.r2(y + h / 3), w, CC.r2(h / 3), "#ffffff") + `<g data-sun="1">` + rays +
+        circle(cx, cy, 3.1, gold, { stroke: "#85340a", sw: 0.5 }) + circle(cx - 1, cy - 0.7, 0.45, "#85340a", { sw: 0, stroke: "none" }) + circle(cx + 1, cy - 0.7, 0.45, "#85340a", { sw: 0, stroke: "none" }) +
+        path(`M${cx - 1},${cy + 1.2} q1,0.8 2,0`, { stroke: "#85340a", sw: 0.5 }) + "</g>";
+    },
+    // Nicaragua: the emblem in a simple form (a triangle with five volcanoes, a cap and a rainbow, in a ring)
+    nicaragua: ({ x, y, w, h }, r) => {
+      const cx = x + w / 2, cy = y + h / 2, gold = "#c9a227";
+      return r(x, y, w, h, "#0067c6") + r(x, CC.r2(y + h / 3), w, CC.r2(h / 3), "#ffffff") + `<g data-emblem="1">` +
+        circle(cx, cy, 6.4, "#ffffff", { stroke: gold, sw: 0.9 }) +
+        `<path d="M${cx},${cy - 5.6} L${cx + 4.85},${cy + 2.8} H${cx - 4.85} Z" fill="#e8f4fb" stroke="${gold}" stroke-width="0.6" stroke-linejoin="round"/>` +
+        [["#d52b1e", 2.5], ["#f6b40e", 2], ["#2e8b57", 1.5]].map(([col, rr]) => path(`M${cx - rr},${cy} a${rr},${rr} 0 0 1 ${2 * rr},0`, { stroke: col, sw: 0.5 })).join("") +
+        path(`M${cx - 0.5},${cy - 0.2} q0,-2.2 1.4,-1.4`, { stroke: "#d52b1e", sw: 0.9 }) +
+        `<path d="M${cx - 4},${cy + 2} l0.8,-1.6 l0.8,1.6 l0.8,-1.8 l0.8,1.8 l0.8,-2 l0.8,2 l0.8,-1.8 l0.8,1.8 l0.8,-1.6 l0.8,1.6 Z" fill="#2e7d46"/>` +
+        rect(cx - 4.4, cy + 2, 8.8, 0.8, "#0067c6", { rx: 0, sw: 0 }) + "</g>";
+    },
   };
   // the Union Jack at half size in the top corner by the pole, for the ensigns
   const unionCanton = () => `<g data-canton="1" transform="translate(${FLAG.x / 2},${FLAG.y / 2}) scale(0.5)">` +
@@ -840,12 +927,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return g + rect(x, y, w, h, "none", { sw: 2 });
   }
   CC.register("flag", {
-    category: "objects", label: "Flag on a pole (10 designs in any colours, plus 18 national flags)", size: [96, 110], anchor: [30, 110],
+    category: "objects", label: "Flag on a pole (10 designs in any colours, plus 28 national flags)", size: [96, 110], anchor: [30, 110],
     points: { top: [0, -108], cloth: [33, -80], base: [0, 0] },
-    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union", "israel", "mexico", "hong-kong", "saudi-arabia", "kuwait", "sudan", "jordan", "california", "canada", "dr-congo", "dr-congo-1997", "north-korea", "un", "chile", "greece", "honduras", "new-zealand", "hong-kong-1959"], mound: [false, true] },
+    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union", "israel", "mexico", "hong-kong", "saudi-arabia", "kuwait", "sudan", "jordan", "california", "canada", "dr-congo", "dr-congo-1997", "north-korea", "un", "chile", "greece", "honduras", "new-zealand", "hong-kong-1959", "china", "ghana", "senegal", "djibouti", "iran", "liechtenstein", "bosnia", "venezuela-1863", "argentina", "nicaragua"], mound: [false, true] },
     defaults: { design: "tricolor-h", mound: false },
     colors: { field: "#2e6db4", second: "#ffffff", third: "#c62828", emblem: "#f5c518", pole: "#9aa0a8" },
-    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. The designs israel, mexico and hong-kong are those flags, drawn in their own colours (the colour settings other than pole are ignored). So are saudi-arabia (never flip this flag: its sword would point the wrong way), kuwait, sudan, jordan, california (the US state), canada, north-korea (the DPRK), un (the United Nations), dr-congo (the Democratic Republic of the Congo since 2006) and dr-congo-1997 (its flag from 1997 to 2006, for events in those years). Also in their own colours: chile, greece, honduras (the blue flown until 2022), new-zealand and hong-kong-1959 (the British colonial flag, for Hong Kong from 1959 until the handover in July 1997; hong-kong is the flag since then). mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
+    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. The designs israel, mexico and hong-kong are those flags, drawn in their own colours (the colour settings other than pole are ignored). So are saudi-arabia (never flip this flag: its sword would point the wrong way), kuwait, sudan, jordan, california (the US state), canada, north-korea (the DPRK), un (the United Nations), dr-congo (the Democratic Republic of the Congo since 2006) and dr-congo-1997 (its flag from 1997 to 2006, for events in those years). Also in their own colours: chile, greece, honduras (the blue flown until 2022), new-zealand and hong-kong-1959 (the British colonial flag, for Hong Kong from 1959 until the handover in July 1997; hong-kong is the flag since then). Also china, ghana, senegal, djibouti, iran (since 1980), liechtenstein, bosnia (Bosnia and Herzegovina since 1998, not for the 1992 to 1995 war years), venezuela-1863 (Venezuela from 1863 to 1905), argentina and nicaragua. mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
     draw: (o, c) => (o.mound ? ellipse(0, -9, 28, 9, "#a7895c", { sw: 2 }) + path("M-16,-12 q6,-4 12,0 M4,-8 q6,-4 12,0", { stroke: "#7d6440", sw: 1.6 }) : "") +
       rect(-2.5, -106, 5, o.mound ? 100 : 106, c.pole, { rx: 2, sw: 1.6 }) + circle(0, -106, 3.5, "#d4a017", { sw: 1.2 }) + flagCloth(o.design, c),
   });
