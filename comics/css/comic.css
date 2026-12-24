@@ -339,6 +339,12 @@ header.cover .cite .nw{white-space:nowrap}
  :is(.app-title,.app-nav a,.theme-toggle,.subj-back,.subj-sets,.share-bar .btn,header.cover .source a,header.cover nav a,.swipe-row .swipe-arrow,.dg-head,.dg-all,.the-end .end-links a,.cc-player .pl-top button,.cc-player .pl-bottom button){position:relative}
  :is(.app-title,.app-nav a,.theme-toggle,.subj-back,.subj-sets,.share-bar .btn,header.cover .source a,header.cover nav a,.swipe-row .swipe-arrow,.dg-head,.dg-all,.the-end .end-links a,.cc-player .pl-top button,.cc-player .pl-bottom button)::after{content:"";position:absolute;left:50%;top:50%;width:100%;height:100%;min-width:44px;min-height:44px;transform:translate(-50%,-50%)}
  .app-nav{row-gap:12px}
+ /* the court's link grows down and sideways, never over the citation above it */
+ header.cover .source a::after{top:0;transform:translate(-50%,0)}
+ /* Play turned sideways: the slim bars sit on the screen's edge, so the reach grows inward */
+ .cc-player.pl-side .pl-top button{z-index:5}
+ .cc-player.pl-side .pl-top button::after{top:0;transform:translate(-50%,0)}
+ .cc-player.pl-side .pl-bottom button::after{top:auto;bottom:0;transform:translate(-50%,0)}
  .share-link{min-height:44px}
 }
 /* Transition motion: a little comic bounce. CC.animateIn adds these classes and takes them off when

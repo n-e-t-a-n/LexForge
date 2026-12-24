@@ -1459,8 +1459,9 @@
                 min-width: 44px; min-height: 44px; transform: translate(-50%, -50%);
             }
             .top-nav { row-gap: 12px; }
+            .lib-copy { margin: 5px 0; }   /* room of its own, so its reach takes nothing that opened the set */
             .type-chips { row-gap: 10px; }
-            .set-meta { min-height: 44px; line-height: 44px; margin: -10px 0 -6px; }
+            .set-meta { min-height: 44px; line-height: 44px; margin: -10px 0 0; }   /* never over the title below */
             .set-meta .lib-kind { line-height: 1.5; }
             #searchBar, #ansTime, .ans-why { min-height: 44px; }
             .mc-why summary { padding: 9px 0; margin: -5px 0; }
@@ -2761,7 +2762,10 @@
     // The address of the report form with its first box filled in: the names, then the first 80 characters
     // of the question, on one line. '' while the form or the box's number is not set.
     function reportUrl(form, entry, names, question) {
-        const base = String(form ?? '').trim().split(/[?#]/)[0], box = String(entry ?? '').replace(/\D/g, '');
+        const given = String(form ?? '').trim();
+        if (/^https:\/\/forms\.gle\//i.test(given)) return given;   // a short link can't carry a filled-in answer
+        // a pasted editing address (.../edit) would ask a student for permission
+        const base = given.split(/[?#]/)[0].replace(/\/edit(\/.*)?$/, '/viewform'), box = String(entry ?? '').replace(/\D/g, '');
         if (!base || !box) return '';
         const q = Array.from(String(question ?? '').replace(/\s+/g, ' ').trim());   // by character, so none is cut in two
         const said = [...names, q.slice(0, 80).join('') + (q.length > 80 ? '...' : '')].filter(Boolean).join(' \u00b7 ');
