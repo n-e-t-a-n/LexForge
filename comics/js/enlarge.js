@@ -1,27 +1,28 @@
-/* Tap to enlarge: on a touch screen, a tap on a panel's picture opens a copy of it over the whole screen,
-   larger, to be dragged around. A tap, Close, Esc and the phone's Back close it. The size is set by the
-   bubbles and cards, which are what people came to read: their words are readable, and where that allows,
-   the widest of them fits the screen. Small words on a prop in the drawing don't push a card off it.
+/* Tap to zoom: on a touch screen, a tap on a panel's picture zooms it inside its own frame, to be dragged
+   around, and a tap again zooms it back out. Nothing around it moves. The size is set by the bubbles and
+   cards, which are what people came to read: their words are readable, and where that allows, the widest of
+   them fits the frame. Small words on a prop in the drawing don't push a card out of it.
    Loads harmlessly in Node (the tests load every script); it touches the page only when tapped. */
 var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   ((typeof window !== "undefined" ? window : globalThis).CC = {});
 
 (function (CC) {
   const READ = 13;      // px: words this big can be read
-  const GROW = 1.6;     // how many times its size on the page a picture opens at, where the cards allow it,
+  const GROW = 1.6;     // how many times its size on the page a picture zooms to, where the cards allow it,
   const LEAST = 1.25;   // and the least it ever does
-  const SIDE = 8;       // px: the box's padding at each side (comic.css .zm-scroll),
-  const SHADOW = 3;     // and a card's shadow
-  const KEEP = 24;      // px inside the screen's sides that the tapped spot stays, when the view slides
+  const SIDE = 8;       // px a bubble or card slid into view stays clear of the frame's edge
+  const SHADOW = 3;     // px: a card's shadow
+  const KEEP = 24;      // px inside the frame's edges that the tapped spot stays, when the view slides
   const FINEST = 5;     // panel units: the library's smallest words. A still smaller speck doesn't get its own zoom
   const SLIP = 10;      // px a finger may move, and
   const HOLD = 500;     // ms it may rest, and still be a tap (longer is a long press, which selects text)
-  const DOUBLE = 350;   // ms after opening or closing in which a second tap is the end of a double tap
-  const PINCHED = 1.05; // a page zoomed past this is being read already, and Close could be off the screen
+  const DOUBLE = 350;   // ms after zooming in or out in which a second tap there is the end of a double tap
+  const PINCHED = 1.05; // a page pinched past this is being read already
+  const GLIDE = { duration: 250, easing: "cubic-bezier(.3,0,.2,1)" };
 
   // How wide to draw a panel of W units. page: its width on the page, px. words and drawn: the smallest words
   // in its bubbles and cards, and in its drawing, in units. widest: its widest bubble or card, in units.
-  // room: the screen's width for the picture, px. 13 px bubble words come first, then fitting the widest card.
+  // room: the frame's width for the picture, px. 13 px bubble words come first, then fitting the widest card.
   CC.zoomWidth = function ({ page, W, words, drawn, widest, room }) {
     const reads = (units) => (units > 0 && Number.isFinite(units) ? (READ * W) / Math.max(FINEST, units) : 0);
     const need = reads(words) || reads(drawn);
@@ -45,150 +46,162 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return { W, words, drawn, widest };
   }
 
-  let Z = null;  // the open view
-  let closedAt = 0;
-  const reduced = () => !CC.motionOk();
-  const clamp01 = (v) => Math.max(0, Math.min(1, v));
+  let Z = null;                       // the zoomed panel
+  let last = { stage: null, t: 0 };   // the panel zoomed in or out most lately, and when
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const clamp01 = (v) => clamp(v, 0, 1);
+  const frameOf = (stage) => stage.closest(".stage-scroll") || stage;
 
-  // draws the copy at the size the panel on the page asks for, and puts the spot (fractions of the
-  // picture) in the middle of the screen, or as near as the edges allow
-  function size(fx, fy) {
-    const { stage, copy, box } = Z;
-    const page = stage.getBoundingClientRect().width;
-    if (!page) return;
-    const panel = Object.assign({ page }, measure(stage));
-    // twice: a computer's scroll bar, once the picture brings one, takes some of the screen's width
-    for (let i = 0; i < 2; i++) copy.style.width = CC.zoomWidth(Object.assign(panel, { room: box.clientWidth - 2 * SIDE - SHADOW })) + "px";
-    CC.drawTails(box);
-    box.scrollLeft = copy.offsetLeft + fx * copy.offsetWidth - box.clientWidth / 2;
-    box.scrollTop = copy.offsetTop + fy * copy.offsetHeight - box.clientHeight / 2;
+  // the part of the zoomed box that is on the screen: a panel can hang over the top or bottom edge
+  function view(box) {
+    const r = box.getBoundingClientRect();
+    const top = Math.max(r.top, 0), bottom = Math.min(r.bottom, window.innerHeight);
+    return { left: r.left, top, right: r.left + box.clientWidth, bottom: Math.max(top, bottom) };
   }
 
-  // slides sideways so that all of a bubble or card is on the screen, when it is narrow enough to be
+  // Lays the box over the panel's frame, draws the copy at its zoomed size, and puts the spot (fractions of
+  // the picture) in the middle of what shows (seen), or of the whole box, or as near as the edges allow. The
+  // copy keeps its size on the page and is magnified by a transform, so its lines break and its tails sit as
+  // they did.
+  function place(fx, fy, seen) {
+    const { fig, stage, box, copy } = Z;
+    const f = frameOf(stage).getBoundingClientRect(), g = fig.getBoundingClientRect(), r = stage.getBoundingClientRect();
+    if (!f.width || !r.width) return;   // another tab is showing
+    Z.at = geometry();
+    Object.assign(box.style, { left: f.left - g.left - fig.clientLeft + "px", top: f.top - g.top - fig.clientTop + "px", width: f.width + "px", height: f.height + "px" });
+    const wide = CC.zoomWidth(Object.assign({ page: r.width, room: f.width - SHADOW }, measure(stage)));
+    const k = wide / r.width;
+    copy.style.width = r.width + "px";
+    copy.style.transform = `scale(${k})`;
+    Object.assign(box.firstChild.style, { width: wide + "px", height: r.height * k + "px" });
+    CC.drawTails(box);
+    const b = box.getBoundingClientRect(), v = seen ? view(box) : b;
+    box.scrollLeft = fx * wide - ((v.left + v.right) / 2 - b.left);
+    box.scrollTop = fy * r.height * k - ((v.top + v.bottom) / 2 - b.top);
+  }
+
+  // where the frame is in its figure, and how big: the box is laid again only when this changes
+  function geometry() {
+    const f = frameOf(Z.stage).getBoundingClientRect(), g = Z.fig.getBoundingClientRect();
+    return [f.left - g.left, f.top - g.top, f.width, f.height, Z.stage.getBoundingClientRect().width].map(Math.round).join();
+  }
+
+  // how far to slide along one side so that from..to is inside lo..hi, a little clear of the edge if there is room
+  function into(from, to, lo, hi) {
+    const edge = Math.min(SIDE, Math.max(0, hi - lo - (to - from)) / 2);
+    return Math.min(0, from - lo - edge) || Math.max(0, to - hi + edge);
+  }
+
+  // slides so that all of the tapped bubble or card shows, along each side where it is small enough to
   function reveal(box, bub) {
-    const b = bub.getBoundingClientRect(), left = box.getBoundingClientRect().left;
-    const spare = box.clientWidth - b.width;
-    if (spare < 0) return;
-    const edge = Math.min(SIDE, spare / 2);
-    box.scrollLeft += Math.min(0, b.left - left - edge) || Math.max(0, b.right - left - box.clientWidth + edge);
+    const b = bub.getBoundingClientRect(), v = view(box);
+    if (b.width <= v.right - v.left) box.scrollLeft += into(b.left, b.right, v.left, v.right);
+    if (b.height <= v.bottom - v.top) box.scrollTop += into(b.top, b.bottom, v.top, v.bottom);
   }
 
   // The first view can cut through a bubble or card next to the tapped spot (fractions of the picture).
   // It slides to show the nearest such one whole, but never so far that the spot itself nears the edge.
   function revealNearest(box, copy, fx, fy) {
-    const s = copy.getBoundingClientRect(), x = s.left + fx * s.width, y = s.top + fy * s.height;
-    const left = box.getBoundingClientRect().left, width = box.clientWidth, right = left + width;
-    // how far the view may slide each way; a spot already near an edge may only move away from it
-    const low = Math.max(-box.scrollLeft, Math.min(0, x - (right - KEEP)));
-    const high = Math.min(box.scrollWidth - width - box.scrollLeft, Math.max(0, x - (left + KEEP)));
-    let slide = 0, least = Infinity;
+    const s = copy.getBoundingClientRect(), x = s.left + fx * s.width, y = s.top + fy * s.height, v = view(box);
+    // one side: how far to slide to show from..to whole, or null when the limits don't allow it
+    const side = (from, to, lo, hi, spot, at, max) => {
+      // how far the view may slide each way; a spot already near an edge may only move away from it
+      const low = Math.max(-at, Math.min(0, spot - (hi - KEEP))), high = Math.min(max - at, Math.max(0, spot - (lo + KEEP)));
+      const min = Math.ceil(Math.max(low, to - hi) - 0.01), most = Math.floor(Math.min(high, from - lo) + 0.01);
+      return to - from > hi - lo || min > most ? null : clamp(into(from, to, lo, hi), min, most);
+    };
+    let slide = null, least = Infinity;
     copy.querySelectorAll(".bub").forEach((bub) => {
-      const b = bub.getBoundingClientRect(), spare = width - b.width;
-      if (spare < 0 || !(b.left < right && b.right > left && (b.left < left || b.right > right))) return;
-      const from = Math.ceil(Math.max(low, b.right - right) - 0.01), to = Math.floor(Math.min(high, b.left - left) + 0.01);
+      const b = bub.getBoundingClientRect();
+      const meets = b.left < v.right && b.right > v.left && b.top < v.bottom && b.bottom > v.top;
+      if (!meets || (b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom)) return;
+      const dx = side(b.left, b.right, v.left, v.right, x, box.scrollLeft, box.scrollWidth - box.clientWidth);
+      const dy = side(b.top, b.bottom, v.top, v.bottom, y, box.scrollTop, box.scrollHeight - box.clientHeight);
       const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
-      if (from > to || d >= least) return;
-      // a little clear of the edge where the limits leave room for that
-      const edge = Math.min(SIDE, spare / 2);
-      const want = Math.min(0, b.left - left - edge) || Math.max(0, b.right - right + edge);
+      if (dx === null || dy === null || d >= least) return;
       least = d;
-      slide = Math.max(from, Math.min(to, want));
+      slide = [dx, dy];
     });
-    box.scrollLeft += slide;
+    if (slide) { box.scrollLeft += slide[0]; box.scrollTop += slide[1]; }
   }
+
+  // the copy's transform that lays it exactly over the picture on the page
+  function onPage() {
+    const r = Z.stage.getBoundingClientRect(), b = Z.box.getBoundingClientRect();
+    return `translate(${r.left - b.left + Z.box.scrollLeft}px, ${r.top - b.top + Z.box.scrollTop}px) scale(1)`;
+  }
+  const moves = () => CC.motionOk() && !!Z.copy.animate;
 
   function open(stage, x, y, hit) {
     const tapped = [...stage.querySelectorAll(".bub")].indexOf(hit);
-    document.querySelectorAll(".cc-zoom").forEach((n) => n.remove());  // one still fading away
-    const fig = stage.closest("figure.panel"), num = fig && fig.querySelector(".pnum");
-    const el = document.createElement("div");
-    el.className = "cc-zoom";
-    el.setAttribute("role", "dialog");
-    el.setAttribute("aria-modal", "true");
-    el.setAttribute("aria-label", (num ? "Panel " + num.textContent : "Panel") + ", larger");
-    el.innerHTML = '<div class="zm-scroll"></div><button type="button" class="zm-close"><span aria-hidden="true">✕</span> Close</button>';
-    const box = el.firstChild, close = el.lastChild;
-    const r = stage.getBoundingClientRect();
-    const fx = clamp01((x - r.left) / r.width), fy = clamp01((y - r.top) / r.height);
+    const fig = stage.closest("figure.panel");
+    fig.querySelectorAll(":scope > .cc-zoom").forEach((n) => n.remove());  // one still on its way out
+    const box = document.createElement("div");
+    box.className = "cc-zoom";
+    box.setAttribute("aria-hidden", "true");  // a screen reader reads the picture on the page
+    box.tabIndex = -1;
     const copy = stage.cloneNode(true);
     copy.querySelectorAll("[id]").forEach((n) => n.removeAttribute("id"));
-    copy.removeAttribute("id");
-    box.appendChild(copy);
-    // a tap leaves focus on the page's body; the panel then takes it back, so a screen reader stays there
-    const from = document.activeElement && document.activeElement !== document.body ? document.activeElement : fig;
-    document.body.appendChild(el);
-    document.documentElement.classList.add("cc-zoomed");
-    Z = { el, box, stage, copy, from, pushed: false, since: Date.now() };
-    Z.id = Z.since;  // marks this opening's own history entry
-    size(fx, fy);
+    box.appendChild(document.createElement("div")).appendChild(copy);  // the div holds the zoomed size for scrolling
+    fig.appendChild(box);
+    const r = stage.getBoundingClientRect();
+    const fx = clamp01((x - r.left) / r.width), fy = clamp01((y - r.top) / r.height);
+    Z = { fig, stage, box, copy, fx, fy, since: Date.now() };
+    last = { stage, t: Z.since };
+    place(fx, fy, true);
     if (tapped >= 0) reveal(box, copy.querySelectorAll(".bub")[tapped]);
     else revealNearest(box, copy, fx, fy);
-    close.addEventListener("click", shut);
-    watchTaps(box, () => { if (Z && Date.now() - Z.since > DOUBLE) shut(); });
-    document.addEventListener("keydown", onKey);
-    window.addEventListener("popstate", onPop);
-    window.addEventListener("resize", onResize);
-    // the browser's (or phone's) Back closes it and leaves the reader on the comic
-    try { history.pushState({ ccZoom: Z.id }, "", location.pathname + location.search + "#zoom"); Z.pushed = true; } catch (e) { /* file pages may refuse */ }
-    close.focus({ preventScroll: true });
-    if (!reduced() && el.animate) el.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
-  }
-
-  // whether the browser is on the entry this opening made (the address alone can be an older one's)
-  const onOwnEntry = () => !!history.state && history.state.ccZoom === Z.id;
-
-  function shut() {
-    if (!Z || Z.closing) return;  // a second Esc while the Back is on its way would go back a page
-    if (Z.pushed && onOwnEntry()) {
-      Z.closing = true;
-      history.back();  // popstate closes it
-      const was = Z;
-      setTimeout(() => { if (Z === was) teardown(); }, 500);
-    } else teardown();
-  }
-
-  function teardown() {
-    if (!Z) return;
-    const { el, from } = Z;
-    document.removeEventListener("keydown", onKey);
-    window.removeEventListener("popstate", onPop);
-    window.removeEventListener("resize", onResize);
-    document.documentElement.classList.remove("cc-zoomed");
-    Z = null;
-    closedAt = Date.now();
-    if (from && from.isConnected) {
-      if (from.matches("figure.panel")) from.tabIndex = -1;
-      from.focus({ preventScroll: true });
+    if (moves()) copy.animate([{ transform: onPage() }, { transform: copy.style.transform }], GLIDE);
+    box.addEventListener("mousedown", (e) => e.preventDefault());  // a tap here must not move focus
+    // the middle of what is being looked at, for when the phone turns
+    box.addEventListener("scroll", () => {
+      const s = box.firstChild;
+      if (!Z || Z.box !== box || !s.offsetWidth) return;
+      Z.fx = clamp01((box.scrollLeft + box.clientWidth / 2) / s.offsetWidth);
+      Z.fy = clamp01((box.scrollTop + box.clientHeight / 2) / s.offsetHeight);
+    }, { passive: true });
+    watchTaps(box, () => { if (Z && Z.box === box && Date.now() - Z.since > DOUBLE) shut(); });
+    if (window.ResizeObserver) {
+      Z.watch = new ResizeObserver(() => {
+        if (!box.isConnected) drop();   // the comic was left
+        else if (frameOf(stage).offsetWidth && geometry() !== Z.at) {
+          if (copy.getAnimations) copy.getAnimations().forEach((a) => a.cancel());
+          place(Z.fx, Z.fy);
+        }
+      });
+      Z.watch.observe(fig);
+      Z.watch.observe(frameOf(stage));
     }
-    if (reduced() || !el.animate) { el.remove(); return; }
-    el.classList.add("zm-leaving");  // deaf to taps while it fades
-    el.setAttribute("aria-hidden", "true");
-    el.inert = true;
-    const gone = () => el.remove();
-    el.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "scale(.96)" }], { duration: 140, easing: "ease-in", fill: "forwards" }).finished.then(gone, gone);
-    setTimeout(gone, 400);  // in case the animation never runs (a background tab)
   }
 
-  function onPop() { if (Z && !onOwnEntry()) teardown(); }
-  // after a reload, or Forward, the address can still say #zoom with nothing open
-  function tidy() {
-    if (Z || location.hash !== "#zoom") return;
-    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file pages may refuse */ }
+  // forgets the zoomed panel and hands back its box
+  function release() {
+    const { box, watch } = Z;
+    if (watch) watch.disconnect();
+    last = { stage: Z.stage, t: Date.now() };
+    Z = null;
+    return box;
   }
-  if (typeof window !== "undefined" && window.addEventListener) {
-    tidy();
-    window.addEventListener("popstate", tidy);
-  }
-  // the phone turned: the same spot stays in the middle at the new size
-  function onResize() {
+  function drop() { if (Z) release().remove(); }
+
+  // zooms out, back the way it came
+  function shut() {
     if (!Z) return;
     const { box, copy } = Z;
-    size(clamp01((box.scrollLeft + box.clientWidth / 2 - copy.offsetLeft) / copy.offsetWidth),
-      clamp01((box.scrollTop + box.clientHeight / 2 - copy.offsetTop) / copy.offsetHeight));
+    if (!moves()) { drop(); return; }
+    // from wherever it is, also part of the way in
+    const from = getComputedStyle(copy).transform, to = onPage();
+    copy.getAnimations().forEach((a) => a.cancel());
+    release();
+    box.classList.add("zm-leaving");  // deaf to taps on its way out
+    const gone = () => box.remove();
+    copy.animate([{ transform: from }, { transform: to }], Object.assign({ fill: "forwards" }, GLIDE)).finished.then(gone, gone);
+    setTimeout(gone, 600);  // in case the animation never runs (a background tab)
   }
-  function onKey(e) {
-    if (e.key === "Escape") { e.preventDefault(); shut(); }
-    else if (e.key === "Tab") { e.preventDefault(); Z.el.querySelector(".zm-close").focus(); }  // Close is the only stop
+
+  // Play copies the panels, a tab hides them and an arrow moves one: each puts the zoom away first
+  function onClick(e) {
+    if (Z && (e.target.closest("[data-play],[data-tab]") || (e.target.closest(".swipe-arrow") && Z.fig.contains(e.target)))) drop();
   }
 
   // calls tapped(x, y, the bubble or card under it) for a finger's or pen's tap on el: not a swipe, not a long press, not two fingers,
@@ -215,9 +228,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   CC.enlarge = {
     // the comic page's pictures (Play's are its own: a tap there turns the page on)
     wire(root) {
+      root.addEventListener("click", onClick, true);
       root.querySelectorAll("main.grid .stage").forEach((stage) => watchTaps(stage, (x, y, bub) => {
-        const zoomed = window.visualViewport && window.visualViewport.scale > PINCHED;
-        if (!Z && !zoomed && Date.now() - closedAt > DOUBLE) open(stage, x, y, bub);
+        const pinched = window.visualViewport && window.visualViewport.scale > PINCHED;
+        if (pinched || (last.stage === stage && Date.now() - last.t <= DOUBLE)) return;
+        if (Z && !Z.box.isConnected) drop();
+        shut();
+        open(stage, x, y, bub);
       }));
     },
   };

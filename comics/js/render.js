@@ -309,11 +309,11 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     // Play gets a big button of its own, between the short version and the tabs
     const play = panelList.length ? '<button type="button" class="play-btn" data-play hidden>▶ Play the comic</button>' : "";
     // CSS shows each sentence where it is true: wide panels swipe on an upright phone, and a tap on a panel
-    // enlarges it on a touch screen (enlarge.js)
+    // zooms it on a touch screen (enlarge.js)
     const swipes = panelList.some((p) => isObj(p) && p.width === "full");
     const turnTip = !panelList.length ? "" : `<div class="turn-tip${swipes ? " wide" : ""}">` +
-      (swipes ? '<span class="swipe-tip">Tip: swipe the wide panels sideways, or tap the arrows under them.</span> <span class="tap-tip">Tap any panel to make it bigger.</span>'
-        : '<span class="tap-tip">Tip: tap any panel to make it bigger.</span>') + "</div>";
+      (swipes ? '<span class="swipe-tip">Tip: swipe the wide panels sideways, or tap the arrows under them.</span> <span class="tap-tip">Tap a panel to zoom in. Tap again to zoom out.</span>'
+        : '<span class="tap-tip">Tip: tap a panel to zoom in. Tap again to zoom out.</span>') + "</div>";
     const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
     const remember = rememberLines.length
       ? `<section class="remember cc-off" id="remember" data-section="remember"><h2>Remember this</h2><ol>${rememberLines.map((r) => `<li>${md(r)}</li>`).join("")}</ol></section>` : "";
