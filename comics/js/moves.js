@@ -30,6 +30,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const times = { times: { type: "number", min: 1, max: 5 } };
   const cycles = (ms) => (set) => ms * (set.times || 1);
   // arrows draw quickly (twice the pace of the first 600 ms); the whole page also plays at play.js's SPEED
+  CC.ZOOM_MS = 900;  // the camera's way in, and its way back out (play.js draws them)
   const APPEAR_MS = { fade: 400, pop: 350, draw: 300, slam: 450, slide: 600 };
 
   CC.registerMove("enter", { targets: "drawing", settings: { from: { type: "enum", values: ["left", "right", "top", "bottom"] } }, dur: 700,
@@ -49,7 +50,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   CC.registerMove("talk", { targets: "drawing", settings: times, dur: cycles(400), notes: "A small bounce, as when speaking. Ends where it started." });
   CC.registerMove("look", { targets: "person", dur: 900, notes: "The person turns to face the other way, then back." });
   CC.registerMove("focus", { targets: "drawing", settings: { zoom: { type: "number", min: 1.2, max: 3 }, hold: { type: "number", min: 0, max: 5 } },
-    dur: (set) => 1200 + 1000 * (set.hold === undefined ? 1.2 : set.hold),
+    dur: (set) => 2 * CC.ZOOM_MS + 1000 * (set.hold === undefined ? 1.2 : set.hold),
     notes: "The camera zooms in on the target (zoom 1.2 to 3, default 1.8), holds for hold seconds (default 1.2), then pulls back to the whole panel. Bubbles fade out while it is zoomed in." });
   CC.registerMove("wait", { targets: "none", dur: 500, notes: "A pause (seconds, default 0.5)." });
 
@@ -324,6 +325,73 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       steps.push(out);
     }
     return { steps, initial, total: Math.min(end, LIM.playMs), directed };
+  };
+
+  // ------------------------------------------------------------ the camera, where only part of a panel shows
+  // On a phone a wide panel sits in a frame that shows `view` of its W units. This plans where the frame looks
+  // while the page plays: [{ at, dur, x }], x being its left edge, one move at a time. It goes to whatever
+  // speaks, answers, is zoomed in on or comes in, but only when that is not in view already: a camera that
+  // keeps still, or takes its time, is easy to watch; a screen's width in a third of a second looks like jitter.
+  // One move takes in as many of the next moments as fit in the frame together, so a talk between two
+  // people side by side is watched from one spot.
+  const SEEN = 14;     // room an item needs at the frame's sides to count as in view
+  const LATE = 400;    // how late the camera may arrive when moments follow each other closely
+  const LINGER = 250;  // how long words stay before it leaves them
+  const SOON = 1200;   // drawings that pop up aren't worth a look when words elsewhere need the camera this soon after
+  const moveMs = (d) => Math.min(1350, 560 + 1.9 * d);
+  CC.cameraPath = function (steps, items, boxes, view, W) {
+    const last = Math.max(0, W - view), looks = [];
+    const span = (i) => {
+      const it = items[i], b = boxes[i];
+      if (it.kind !== "bubble" && it.kind !== "card") return b ? [b.x, b.x + b.w] : null;
+      const x = num(it.x) ? it.x : 0;
+      return [x, x + (num(it.w) ? it.w : 120)];
+    };
+    for (const s of steps.slice().sort((a, b) => a.start - b.start)) {
+      const item = s.target === null ? null : items[s.target];
+      if (!isObj(item)) continue;
+      const end = s.start + s.dur, zoom = s.move === "focus";
+      const said = s.move === "appear" && ["bubble", "card", "stamp", "burst"].includes(item.kind);
+      const comes = !said && !s.auto && ["enter", "walk", "appear"].includes(s.move);
+      let box = span(s.target);
+      if (!box || !(zoom || said || comes)) continue;
+      // someone who comes in brings their name along: show both, if both fit
+      for (const l of comes ? s.tied : []) {
+        const b = span(l), both = b && [Math.min(box[0], b[0]), Math.max(box[1], b[1])];
+        if (both && both[1] - both[0] <= view - 2 * SEEN) box = both;
+      }
+      const mid = (box[0] + box[1]) / 2;
+      if (box[1] - box[0] > view - 2 * SEEN) {
+        if (comes) continue;  // scenery
+        box = [mid - view / 4, mid + view / 4];  // too wide to fit: its middle
+      }
+      // from where it is in view: the frame's left edge between lo and hi (at the panel's own ends, no room is needed)
+      const lo = CC.clamp(box[1] - view + SEEN, 0, last), hi = CC.clamp(box[0] - SEEN, 0, last);
+      looks.push({ lo: Math.min(lo, hi), hi: Math.max(lo, hi), best: mid - view / 2, comes, pops: comes && s.move === "appear", start: s.start, end,
+        due: zoom ? s.start : said ? s.start + 150 : end,
+        // it stays with a zoom until that pulls back, and with words for a moment
+        leave: zoom ? end - Math.min(CC.ZOOM_MS, s.dur / 2) : said ? end + LINGER : 0 });
+    }
+    const path = [];
+    let x = 0, free = 0;  // where it looks, and from when it may leave
+    looks.forEach((k, i) => {
+      if (x < k.lo || x > k.hi) {
+        let { lo, hi } = k, n = i + 1;
+        for (; n < looks.length && Math.max(lo, looks[n].lo) <= Math.min(hi, looks[n].hi); n++) { lo = Math.max(lo, looks[n].lo); hi = Math.min(hi, looks[n].hi); }
+        const to = CC.clamp(k.best, lo, hi), far = Math.abs(to - x), at = Math.max(free, k.due - moveMs(far));
+        const next = looks[n];  // the first one that needs another spot
+        const passing = (k.comes && at > (k.start + k.end) / 2) ||
+          (next && !next.comes && next.due - looks[n - 1].end < SOON && looks.slice(i, n).every((l) => l.pops));
+        if (!passing && far > SEEN) {
+          const dur = Math.max(0.7 * moveMs(far), Math.min(moveMs(far), k.due + LATE - at));
+          path.push({ at, dur, x: to });
+          x = to;
+          free = at + dur;
+        }
+      }
+      free = Math.max(free, k.leave);
+    });
+    return path;
   };
 })(CC);
 
