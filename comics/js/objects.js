@@ -881,6 +881,25 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         `<path d="M${cx - 4},${cy + 2} l0.8,-1.6 l0.8,1.6 l0.8,-1.8 l0.8,1.8 l0.8,-2 l0.8,2 l0.8,-1.8 l0.8,1.8 l0.8,-1.6 l0.8,1.6 Z" fill="#2e7d46"/>` +
         rect(cx - 4.4, cy + 2, 8.8, 0.8, "#0067c6", { rx: 0, sw: 0 }) + "</g>";
     },
+    // the Philippines: an equilateral triangle at the pole, a sun of eight rays (three beams each) and three stars,
+    // each star with a point towards its corner of the triangle
+    philippines: ({ x, y, w, h }, r) => {
+      const gold = "#fcd116", apex = [x + h * 0.866, y + h / 2], sx = x + h * 0.2887, sy = y + h / 2;
+      const at = (cx, cy, a, d) => [CC.r2(cx + d * Math.cos(a)), CC.r2(cy + d * Math.sin(a))];
+      const flat = { sw: 0, stroke: "none" };
+      let g = r(x, y, w, h / 2, "#0038a8") + r(x, y + h / 2, w, h / 2, "#ce1126") + poly([[x, y], [CC.r2(apex[0]), apex[1]], [x, y + h]], "#ffffff", flat);
+      for (let i = 0; i < 8; i++) {
+        const a = (i * Math.PI) / 4;
+        g += `<g data-ray="1">` + poly([[-0.3, 3.4], [-0.17, 7.9], [-0.085, 7], [0, 9.7], [0.085, 7], [0.17, 7.9], [0.3, 3.4]].map(([da, d]) => at(sx, sy, a + da, d)), gold, flat) + "</g>";
+      }
+      g += circle(CC.r2(sx), sy, 4, gold, flat);
+      return g + [[x, y], [x, y + h], apex].map(([vx, vy]) => {
+        const to = Math.atan2(vy - sy, vx - sx), [cx, cy] = at(vx, vy, to + Math.PI, 7.4);
+        return `<g data-star="1">` + poly(Array.from({ length: 10 }, (_, i) => at(cx, cy, to + (i * Math.PI) / 5, i % 2 ? 1.3 : 3.2)), gold, flat) + "</g>";
+      }).join("");
+    },
+    // Spain, without the arms: the yellow band is twice as high as each red one
+    spain: ({ x, y, w, h }, r) => r(x, y, w, h / 4, "#aa151b") + r(x, y + h / 4, w, h / 2, "#f1bf00") + r(x, y + (3 * h) / 4, w, h / 4, "#aa151b"),
   };
   // the Union Jack at half size in the top corner by the pole, for the ensigns
   const unionCanton = () => `<g data-canton="1" transform="translate(${FLAG.x / 2},${FLAG.y / 2}) scale(0.5)">` +
@@ -927,12 +946,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return g + rect(x, y, w, h, "none", { sw: 2 });
   }
   CC.register("flag", {
-    category: "objects", label: "Flag on a pole (10 designs in any colours, plus 28 national flags)", size: [96, 110], anchor: [30, 110],
+    category: "objects", label: "Flag on a pole (10 designs in any colours, plus 30 national flags)", size: [96, 110], anchor: [30, 110],
     points: { top: [0, -108], cloth: [33, -80], base: [0, 0] },
-    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union", "israel", "mexico", "hong-kong", "saudi-arabia", "kuwait", "sudan", "jordan", "california", "canada", "dr-congo", "dr-congo-1997", "north-korea", "un", "chile", "greece", "honduras", "new-zealand", "hong-kong-1959", "china", "ghana", "senegal", "djibouti", "iran", "liechtenstein", "bosnia", "venezuela-1863", "argentina", "nicaragua"], mound: [false, true] },
+    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union", "israel", "mexico", "hong-kong", "saudi-arabia", "kuwait", "sudan", "jordan", "california", "canada", "dr-congo", "dr-congo-1997", "north-korea", "un", "chile", "greece", "honduras", "new-zealand", "hong-kong-1959", "china", "ghana", "senegal", "djibouti", "iran", "liechtenstein", "bosnia", "venezuela-1863", "argentina", "nicaragua", "philippines", "spain"], mound: [false, true] },
     defaults: { design: "tricolor-h", mound: false },
     colors: { field: "#2e6db4", second: "#ffffff", third: "#c62828", emblem: "#f5c518", pole: "#9aa0a8" },
-    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. The designs israel, mexico and hong-kong are those flags, drawn in their own colours (the colour settings other than pole are ignored). So are saudi-arabia (never flip this flag: its sword would point the wrong way), kuwait, sudan, jordan, california (the US state), canada, north-korea (the DPRK), un (the United Nations), dr-congo (the Democratic Republic of the Congo since 2006) and dr-congo-1997 (its flag from 1997 to 2006, for events in those years). Also in their own colours: chile, greece, honduras (the blue flown until 2022), new-zealand and hong-kong-1959 (the British colonial flag, for Hong Kong from 1959 until the handover in July 1997; hong-kong is the flag since then). Also china, ghana, senegal, djibouti, iran (since 1980), liechtenstein, bosnia (Bosnia and Herzegovina since 1998, not for the 1992 to 1995 war years), venezuela-1863 (Venezuela from 1863 to 1905), argentina and nicaragua. mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
+    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design philippines, never triangle; for Spain: design spain; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. The designs israel, mexico and hong-kong are those flags, drawn in their own colours (the colour settings other than pole are ignored). So are saudi-arabia (never flip this flag: its sword would point the wrong way), kuwait, sudan, jordan, california (the US state), canada, north-korea (the DPRK), un (the United Nations), dr-congo (the Democratic Republic of the Congo since 2006) and dr-congo-1997 (its flag from 1997 to 2006, for events in those years). Also in their own colours: chile, greece, honduras (the blue flown until 2022), new-zealand and hong-kong-1959 (the British colonial flag, for Hong Kong from 1959 until the handover in July 1997; hong-kong is the flag since then). Also china, ghana, senegal, djibouti, iran (since 1980), liechtenstein, bosnia (Bosnia and Herzegovina since 1998, not for the 1992 to 1995 war years), venezuela-1863 (Venezuela from 1863 to 1905), argentina and nicaragua. mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
     draw: (o, c) => (o.mound ? ellipse(0, -9, 28, 9, "#a7895c", { sw: 2 }) + path("M-16,-12 q6,-4 12,0 M4,-8 q6,-4 12,0", { stroke: "#7d6440", sw: 1.6 }) : "") +
       rect(-2.5, -106, 5, o.mound ? 100 : 106, c.pole, { rx: 2, sw: 1.6 }) + circle(0, -106, 3.5, "#d4a017", { sw: 1.2 }) + flagCloth(o.design, c),
   });
