@@ -365,12 +365,18 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       // a bare dead tree, or a leafy one, at the back left
       g += path("M-62,-40 V-84 M-62,-62 L-78,-80 M-62,-70 L-46,-90 M-72,-74 L-74,-90", { stroke: c.wood, sw: 5 });
       if (!bad) g += circle(-70, -78, 12, c.green, { sw: 2 }) + circle(-52, -80, 12, c.green, { sw: 2 }) + circle(-61, -86, 12, c.green, { sw: 2 });
-      for (const [y, s, xs] of [[-32, 0.75, [-30, -2, 26, 50]], [-16, 0.9, [-52, -20, 12, 44]], [0, 1.05, [-68, -34, 2, 36, 68]]])
-        for (const x of xs) {
-          g += bad
-            ? path(`M${x},${y} q${-1 * s},${-14 * s} ${8 * s},${-16 * s} q${6 * s},${1 * s} ${6 * s},${10 * s} M${x},${y - 7 * s} q${-8 * s},${-6 * s} ${-12 * s},${4 * s}`, { stroke: c.dead, sw: 3.2 })
-            : path(`M${x},${y} V${y - 20 * s} M${x},${y - 6 * s} q${-10 * s},${-2 * s} ${-11 * s},${-12 * s} M${x},${y - 8 * s} q${10 * s},${-2 * s} ${11 * s},${-12 * s}`, { stroke: c.green, sw: 3.6 });
-        }
+      // a corn plant: thin stalk, long drooping leaves, an ear and a tassel; damaged, the same plant bent over and brown
+      const plant = (x, y, s) => {
+        const col = bad ? c.dead : c.green, at = (d) => d.replace(/(-?[\d.]+),(-?[\d.]+)/g, (m, px, py) => `${CC.r2(x + px * s)},${CC.r2(y + py * s)}`);
+        const leaf = (d) => ink(at(d), col, 1.1);
+        if (bad) return path(at("M0,0 L1,-13 Q3,-22 13,-17"), { stroke: col, sw: 2.6 * s }) +
+          leaf("M0,-6 Q-10,-10 -13,1 Q-8,-5 0,-3 Z") + leaf("M1,-11 Q10,-11 11,-1 Q7,-8 1,-8 Z") + leaf("M13,-17 Q20,-13 17,-5 Q15,-12 11,-14 Z");
+        return path(at("M0,0 V-27"), { stroke: col, sw: 2.4 * s }) +
+          leaf("M0,-5 Q-11,-17 -17,-5 Q-10,-11 0,-1 Z") + leaf("M0,-9 Q11,-22 17,-10 Q10,-15 0,-5 Z") + leaf("M0,-16 Q-9,-27 -14,-17 Q-8,-21 0,-12 Z") +
+          ellipse(x + 3 * s, y - 17 * s, 2.6 * s, 6 * s, "#f2c230", { sw: 1.1 }) + path(at("M0,-27 L-5,-33 M0,-27 V-35 M0,-27 L5,-33"), { stroke: "#d9a520", sw: 1.6 * s });
+      };
+      for (const [y, s, xs] of [[-24, 0.95, [-38, -8, 22, 52]], [0, 1.3, [-58, -20, 20, 58]]])
+        for (const x of xs) g += plant(x, y, s);
       if (o.sign) g += path("M56,-42 V-56", { stroke: c.wood, sw: 3 }) + CC.art.signBoard(32, -66, 100, 20, o.sign);
       return g;
     },
