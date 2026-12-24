@@ -148,6 +148,79 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       S.path("M35,-70 h3 M35,-58 h3 M35,-46 h3", { sw: 1.6 }) +
       (o.text ? S.txt(0, -3, o.text, { size: 16, font: "head", fill: c.heat, maxw: 76 }) : ""),
   });
+
+  // ------------------------------------------------------------ second round: rubble, rocks, a broken chain, puppet strings
+  const chunk = (pts, fill) => S.poly(pts, fill, { sw: 2.2 });
+  const stone = (x, y, r, fill) => chunk([[x - r, y + r * 0.25], [x - r * 0.6, y - r * 0.65], [x + r * 0.2, y - r * 0.8], [x + r, y - r * 0.15], [x + r * 0.6, y + r * 0.7], [x - r * 0.45, y + r * 0.7]], fill) +
+    S.path(`M${x - r * 0.35},${y - r * 0.3} l${r * 0.45},${-r * 0.12}`, { stroke: "#ffffff", sw: 1.6 });
+
+  CC.register("rubble", {
+    category: "effects", label: "Rubble (a bombed or collapsed building)", size: [150, 110], anchor: [75, 108], points: { top: [0, -108], center: [0, -40] },
+    options: { kind: ["building", "heap"] }, defaults: { kind: "building" },
+    colors: { main: "#c9b9a0", concrete: "#a9aeb6", window: "#2f3e5c", smoke: "#8a8f98" },
+    notes: "Anchor is the ground. kind building (a broken wall with smoke over a heap of debris) or heap (debris only): a bombing, a demolition, an earthquake or collapse. For the blast itself use explosion.",
+    draw(o, c) {
+      let g = "";
+      if (o.kind === "building") g += `<g data-building="1">` + [[24, -80, 13], [38, -92, 14], [52, -84, 11]].map(([x, y, r]) => S.circle(x, y, r, c.smoke, { sw: 1.8 })).join("") +
+        chunk([[-58, -8], [-58, -94], [-44, -84], [-32, -102], [-20, -78], [-6, -86], [4, -56], [16, -62], [18, -8]], c.main) +
+        [[-48, -68], [-22, -64], [-48, -42], [-22, -40]].map(([x, y]) => S.rect(x, y, 16, 17, c.window, { sw: 2 })).join("") +
+        S.path("M-6,-76 l-6,14 l8,8 l-5,12 M-56,-22 l12,4 l4,-8", { sw: 2 }) + S.path("M4,-56 q10,-16 20,-10 M16,-62 q14,-4 18,8 M-32,-102 l4,-5", { stroke: "#7a4b2a", sw: 2.6 }) + "</g>";
+      g += chunk([[-72, 0], [-54, -18], [-30, -12], [-6, -30], [16, -18], [40, -34], [58, -16], [72, 0]], c.concrete);
+      g += chunk([[-60, -2], [-52, -22], [-32, -16], [-38, -2]], c.main) + chunk([[-20, -4], [-8, -26], [14, -20], [6, -2]], "#c0622b") +
+        chunk([[24, -6], [30, -26], [52, -30], [56, -12], [40, -2]], c.main) + chunk([[-44, -20], [-28, -34], [-18, -22], [-32, -12]], c.concrete) + stone(62, -6, 8, c.concrete) + stone(4, -5, 7, c.main);
+      return g + S.path("M40,-34 q4,-18 16,-18 M-54,-18 q-12,-8 -14,-18", { stroke: "#7a4b2a", sw: 2.6 }) + S.path("M-74,0 H74", { sw: 2.4 });
+    },
+  });
+
+  CC.register("rocks", {
+    category: "effects", label: "Rocks and stones (a pile, or stones being thrown)", size: [90, 52], anchor: [45, 50],
+    sizeFor: (o) => (o.kind === "thrown" ? [96, 68] : [90, 52]), anchorFor: (o) => (o.kind === "thrown" ? [48, 34] : [45, 50]),
+    pointsFor: (o) => ({ center: [0, o.kind === "thrown" ? 0 : -20] }), points: { center: [0, -20] },
+    options: { kind: ["pile", "thrown"] }, defaults: { kind: "pile" },
+    colors: { main: "#9aa0a8", second: "#8a7f70" },
+    notes: "kind pile (stones lying on the ground, x y = the ground) or thrown (stones flying left to right, anchored at its centre; flip for leftward): stoning, violence on a picket line, a quarry.",
+    draw(o, c) {
+      if (o.kind === "thrown") return `<g data-thrown="1">` + S.path("M-46,-22 H-12 M-38,-12 H-16 M-46,14 H-14 M-30,26 H4 M-20,-2 H-2", { sw: 2.6 }) + stone(12, -18, 14, c.main) + stone(32, 8, 12, c.second) + stone(8, 18, 10, c.main) + "</g>";
+      return stone(-24, -13, 18, c.main) + stone(20, -15, 21, c.second) + stone(0, -34, 14, c.main) + stone(-2, -7, 10, c.second) + stone(36, -5, 7, c.main) + stone(-40, -4, 5, c.second);
+    },
+  });
+
+  const link = (x, y, rot, col) => `<g transform="translate(${x},${y}) rotate(${rot})"><rect x="-15" y="-10" width="30" height="20" rx="10" fill="none" stroke="${INK4}" stroke-width="10"/><rect x="-15" y="-10" width="30" height="20" rx="10" fill="none" stroke="${col}" stroke-width="5.5"/></g>`;
+  CC.register("broken-chain", {
+    category: "effects", label: "Broken chain (a tie that is cut)", size: [140, 68], anchor: [70, 34], points: { center: [0, 0], left: [-70, 0], right: [70, 0] },
+    options: { state: ["broken", "whole"] }, defaults: { state: "broken" },
+    colors: { main: "#b9bec6", spark: "#ffd23f" },
+    notes: "Anchored at its centre, between two parties. state broken (snapped in the middle: an agency ended, an adoption or other legal tie rescinded, a causal link broken) or whole (the tie still holds).",
+    draw(o, c) {
+      if (o.state === "whole") return [-44, 0, 44].map((x) => link(x, 0, 0, c.main)).join("") +
+        [-22, 22].map((x) => S.rect(x - 14, -4, 28, 8, c.main, { rx: 4, sw: 2.4 })).join("");  // every other link is seen edge on
+      // the two halves sag away from the break, each ending in a link torn open
+      const torn = (d) => S.path(d, { sw: 10 }) + S.path(d, { stroke: c.main, sw: 5.5 });
+      return `<g data-broken="1">` + link(-50, 9, 14, c.main) + link(-30, 4, 14, c.main) + torn("M-10,-10 Q-22,-13 -24,-3 Q-25,9 -10,7") +
+        link(50, 9, -14, c.main) + link(30, 4, -14, c.main) + torn("M10,-10 Q22,-13 24,-3 Q25,9 10,7") +
+        S.poly([[-3, -30], [4, -16], [-1, -15], [5, -2], [-6, -18], [0, -19]], c.spark, { sw: 1.6 }) + S.path("M-14,-20 l-6,-9 M14,-20 l6,-9 M-12,18 l-5,9 M12,18 l5,9 M0,14 V28", { sw: 2.8 }) + "</g>";
+    },
+  });
+
+  const PUP = (o) => [Math.max(40, o.width), Math.max(40, o.height), Math.max(0, o.drop)];
+  CC.register("puppet-strings", {
+    category: "effects", label: "Puppet strings (someone controls this one)", size: [76, 146], anchor: [38, 90],
+    sizeFor: (o) => { const [w, h, d] = PUP(o); return [w, h + d]; }, anchorFor: (o) => { const [w, h] = PUP(o); return [w / 2, h]; },
+    pointsFor: (o) => { const [w, h, d] = PUP(o); return { hand: [0, -h], end: [0, 0], left_end: [-w / 2 + 8, d], right_end: [w / 2 - 8, d] }; },
+    points: { hand: [0, -90], end: [0, 0] },
+    options: { width: "number", height: "number", drop: "number", hand: [true, false] }, defaults: { width: 76, height: 90, drop: 56, hand: true },
+    colors: { wood: "#a0703f", string: "#c62828", skin: "#eabf96", sleeve: "#2f3e5c" },
+    notes: "Control, direction, a State or company acting through another. Put it after the puppet in the list; x = the puppet's middle, y = its top (a person's point top). height is how far above the hand is, width the spread, drop how far below y the two side strings reach (about 60 for a person's hands, 0 for a building). hand false leaves only the control bar.",
+    draw(o, c) {
+      const [w, h, d] = PUP(o), x = w / 2 - 8, y = -h + 34;
+      const string = (x1, y1, x2, y2) => S.path(`M${x1},${y1} L${x2},${y2}`, { sw: 4 }) + S.path(`M${x1},${y1} L${x2},${y2}`, { stroke: c.string, sw: 2 }) + S.circle(x2, y2, 3.4, c.string, { sw: 1.4 });
+      // the middle string reaches a little past y, to touch the hair under a person's "top" point
+      let g = string(0, y + 4, 0, Math.min(8, d) - 4) + string(-x, y, -x, d - 4) + string(x, y, x, d - 4);
+      g += S.rect(-w / 2 + 1, y - 7, w - 2, 9, c.wood, { rx: 3, sw: 2.2 }) + S.rect(-5, y - 16, 10, 25, c.wood, { rx: 3, sw: 2.2 });
+      if (o.hand) g += `<g data-hand="1">` + S.rect(-11, -h + 1, 22, 9, c.sleeve, { sw: 2 }) + S.rect(-12, -h + 9, 24, 14, c.skin, { rx: 6, sw: 2 }) + [-9, -3, 3, 9].map((fx) => S.rect(fx - 3, y - 17, 6, 12, c.skin, { rx: 3, sw: 1.6 })).join("") + "</g>";
+      return g;
+    },
+  });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

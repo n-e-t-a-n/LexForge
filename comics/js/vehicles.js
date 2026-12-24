@@ -100,6 +100,20 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       points: { top: [41, -128], deck: [-80, -48], bow: [120, -48] },
       note: "Anchor is the waterline at the middle of the hull; set y to the sea backdrop's water point. sign writes the ship's name on the hull. design: survey trails cables that send sound into the sea (oil and gas exploration), dredger digs the seabed and sprays sand (island building, reclamation), pirate is for piracy or the piracy analogy." });
 
+  // a flat barge carrying a power plant: generator house, two stacks and the lines that take the power away
+  veh("power-barge", "Power barge (floating power plant)", [244, 140], { main: "#c0392b", hull: "#2f3e5c", cabin: "#f4f6f8", funnel: "#f2b134" }, (o, c) =>
+    `<g data-power-barge="1">` +
+      [-74, -46].map((x) => rect(x, -124, 18, 50, c.funnel) + rect(x, -124, 18, 9, INK, { sw: 1 })).join("") +
+      circle(-52, -131, 7, "#e4e4e8", { sw: 1.6 }) + circle(-38, -136, 4, "#e4e4e8", { sw: 1.4 }) +
+      rect(-92, -86, 116, 38, c.cabin) + [-82, -68, -54].map((x) => path(`M${x},-78 V-56 M${x + 6},-78 V-56`, { sw: 1.8 })).join("") +
+      poly([[2, -82], [-18, -62], [-8, -62], [-16, -46], [10, -68], [-1, -68], [10, -82]], "#ffd23f", { sw: 1.8 }) +
+      // transmission mast and cables
+      path("M50,-48 L66,-128 L82,-48 M55,-72 L76,-92 M77,-72 L56,-92 M46,-112 H86 M52,-128 H80", { sw: 2.6 }) +
+      [46, 86].map((x) => circle(x, -106, 4, c.main, { sw: 1.4 })).join("") + path("M24,-78 Q40,-92 46,-106 M86,-106 Q104,-86 120,-86", { sw: 1.6 }) +
+      rect(-120, -48, 240, 48, c.hull, { rx: 3 }) + path("M-116,-30 H116", { stroke: c.main, sw: 5 }) + "</g>" + hullName(o, 0, -14, 180),
+    { anchor: [122, 140], points: { top: [-65, -133], deck: [-100, -48], bow: [120, -48] },
+      note: "A barge that generates electricity, or a company that owns one. Anchor is the waterline; it can also sit on a ground line. sign writes its name on the hull." });
+
   veh("boat", "Boat (banca with outriggers)", [126, 70], { main: "#e9d8a6", trim: "#2e6db4", sail: "#ffffff" }, (o, c) =>
     path("M0,-24 V-68", { sw: 2.4 }) + poly([[2, -66], [2, -30], [34, -30]], c.sail, { sw: 1.8 }) +
     path("M-60,-12 H60", { stroke: "#8a6a3d", sw: 3 }) + path("M-40,-22 L-56,-12 M40,-22 L56,-12", { stroke: "#8a6a3d", sw: 2.4 }) +
@@ -145,6 +159,60 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     [-92, 92].map((x) => path(`M${x - 14},-34 H${x + 12} M${x + 2},-44 L${x + 14},-34 L${x + 2},-24`, { stroke: "#ffffff", sw: 5 })).join(""),
     { options: {}, defaults: {}, points: { top: [0, -140], bikes: [-70, -34], cars: [-80, -102], center: [0, -68] },
       notes: "A road seen from the side, half for motor vehicles (top, grey) and half for bicycles (bottom, green). Use it for road sharing, bike lanes or a demand to give up road space." });
+
+  // ------------------------------------------------------------ train, bulldozer, steering wheel
+  const railway = (c) => Array.from({ length: 11 }, (_, i) => rect(-108 + i * 21, -5, 10, 5, "#8a6a3d", { sw: 1.2 })).join("") + path("M-109,-6 H109", { stroke: "#4b4f56", sw: 3.5 });
+  // the track alone, running away from the viewer
+  const trackArt = () => `<g data-track="1">` + poly([[-72, -1], [-22, -86], [22, -86], [72, -1]], "#c9bda6", { sw: 1.8 }) +
+    [[-8, 58, 9], [-27, 47, 8], [-43, 37, 6], [-57, 29, 5], [-69, 22, 4], [-79, 17, 3.5]].map(([y, w, h]) => rect(-w, y - h / 2, w * 2, h, "#8a6a3d", { sw: 1.4 })).join("") +
+    [-1, 1].map((s) => path(`M${s * 42},-2 L${s * 10},-85`, { sw: 8 }) + path(`M${s * 42},-3 L${s * 10},-84`, { stroke: "#b8bec7", sw: 4 })).join("") + "</g>";
+  veh("train", "Train (or railway track)", [224, 92], { main: "#2e6db4", coach: "#e8e1d0", stripe: "#f5c518", window: GLASS }, (o, c) => {
+    if (o.design === "track") return trackArt();
+    return railway(c) + `<g data-loco="1">` +
+      // coach
+      rect(-106, -64, 92, 46, c.coach, { rx: 5 }) + [0, 1, 2, 3].map((i) => rect(-98 + i * 21, -56, 15, 16, c.window, { sw: 1.6 })).join("") +
+      path("M-106,-30 H-14", { stroke: c.main, sw: 4 }) + path("M-14,-26 H-6", { sw: 4 }) +
+      // locomotive
+      rect(-6, -76, 46, 58, c.main, { rx: 5 }) + rect(0, -68, 14, 18, c.window, { sw: 1.6 }) + rect(20, -68, 14, 18, c.window, { sw: 1.6 }) +
+      path("M40,-54 H86 Q106,-50 106,-32 V-18 H40 Z", { fill: c.main, sw: 2.4 }) + rect(56, -68, 12, 14, "#4b4f56", { sw: 2 }) +
+      path("M-6,-32 H105", { stroke: c.stripe, sw: 5 }) + circle(98, -42, 4, "#ffe9a8", { sw: 1.4 }) + "</g>" +
+      [-90, -68, -46, -28, 8, 30, 66, 90].map((x) => wheel(x, -15, 8)).join("") + sign(-60, -72, 80, 14, o.sign);
+  },
+    { anchor: [112, 92], options: { sign: "text", design: ["train", "track"] }, defaults: { sign: "", design: "train" },
+      sizeFor: (o) => (o.design === "track" ? [150, 90] : [224, 92]), anchorFor: (o) => (o.design === "track" ? [75, 90] : [112, 92]),
+      pointsFor: (o) => (o.design === "track" ? { top: [0, -86], center: [0, -43] } : { top: [17, -76], driver: [17, -59], front: [106, -30] }),
+      note: "A railway or train project. sign names the line. design track is only the rails and sleepers, for a track or right of way." });
+
+  veh("bulldozer", "Bulldozer", [164, 94], { main: "#f2b134", blade: "#8a939e", soil: "#a8794a", window: GLASS }, (o, c) =>
+    path("M6,-72 V-48", { sw: 8 }) + circle(8, -82, 5, "#d5d8de", { sw: 1.4 }) + circle(17, -87, 3.5, "#d5d8de", { sw: 1.2 }) +
+    rect(-62, -84, 44, 58, c.main, { rx: 4 }) + rect(-55, -77, 30, 26, c.window, { sw: 1.8 }) + rect(-67, -90, 54, 9, c.main, { rx: 3, sw: 2 }) +
+    rect(-20, -52, 52, 28, c.main, { rx: 4 }) + [-2, 6, 14, 22].map((x) => path(`M${x},-45 V-33`, { sw: 1.8 })).join("") +
+    rect(-72, -28, 108, 26, "#3a3a32", { rx: 13, sw: 2.4 }) + [-56, -34, -12, 10, 24].map((x) => circle(x, -15, 8, "#8a939e", { sw: 1.8 })).join("") +
+    path("M12,-30 L50,-20", { sw: 9 }) + path("M12,-30 L50,-20", { stroke: c.main, sw: 4.5 }) +
+    `<path d="M46,-56 Q62,-30 52,-1 L64,-1 Q74,-30 56,-56 Z" fill="${c.blade}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` +
+    // earth and debris pushed ahead of the blade
+    (o.rubble ? `<g data-rubble="1">` + path("M62,-1 Q66,-30 74,-28 Q80,-24 81,-1 Z", { fill: c.soil, sw: 2 }) +
+      poly([[68, -36], [76, -40], [79, -33], [71, -30]], c.soil, { sw: 1.6 }) + poly([[72, -52], [78, -55], [80, -48], [74, -46]], c.soil, { sw: 1.4 }) + "</g>" : ""),
+    { anchor: [82, 93], options: { rubble: [true, false] }, defaults: { rubble: true },
+      points: { top: [-40, -90], driver: [-40, -52], blade: [60, -28] },
+      note: "Demolition, clearing or bulldozing of land, earthmoving. rubble false leaves out the pushed earth." });
+
+  const ringArt = (c) => circle(0, 0, 29, "none", { sw: 13 }) + circle(0, 0, 29, "none", { stroke: c.main, sw: 8 }) +
+    path("M-28,-3 L0,0 L28,-3 M0,0 V28", { sw: 9 }) + path("M-27,-3 L0,0 L27,-3 M0,0 V27", { stroke: c.main, sw: 4.5 }) + circle(0, 0, 9, c.hub, { sw: 2.2 });
+  veh("steering-wheel", "Steering wheel (whole or come off)", [88, 100], { main: "#3b3f46", hub: "#b8bec7" }, (o, c) => {
+    if (o.state !== "detached") {
+      return path("M0,-50 V-2", { sw: 12 }) + path("M0,-50 V-3", { stroke: c.hub, sw: 7 }) + rect(-16, -8, 32, 8, c.hub, { rx: 3, sw: 2 }) +
+        `<g transform="translate(0,-58)">${ringArt(c)}</g>`;
+    }
+    // the wheel has jumped off its column
+    return `<g data-detached="1">` + path("M0,-24 V-2", { sw: 12, cap: "butt" }) + path("M0,-23 V-3", { stroke: c.hub, sw: 7, cap: "butt" }) + rect(-16, -8, 32, 8, c.hub, { rx: 3, sw: 2 }) +
+      poly([[-6, -24], [-3, -30], [0, -25], [3, -29], [6, -24]], c.hub, { sw: 1.8 }) +
+      `<g transform="translate(6,-64) rotate(24)">${ringArt(c)}</g>` +
+      path("M-30,-26 L-18,-32 M-34,-42 L-24,-44 M24,-18 L14,-24", { stroke: "#e0392b", sw: 3.5 }) + "</g>";
+  },
+    { anchor: [44, 100], options: { state: ["whole", "detached"] }, defaults: { state: "whole" },
+      points: { top: [0, -96], center: [0, -58] },
+      note: "A vehicle's steering: a driver's control, or with state detached a steering defect or a part that came off." });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;
