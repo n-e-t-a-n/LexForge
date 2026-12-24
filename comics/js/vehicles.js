@@ -54,11 +54,51 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     path("M24,-32 L30,-50 M26,-50 H38", { sw: 3 }) + circle(36, -40, 4, "#ffe9a8", { sw: 1.2 }) + wheel(-30, -13, 13) + wheel(32, -13, 13),
     { points: { top: [0, -60], seat: [-10, -44] }, options: {}, defaults: {} });
 
-  veh("ship", "Ship (hull, cabin, funnel)", [244, 140], { main: "#c0392b", hull: "#2f3e5c", cabin: "#f4f6f8", window: GLASS, funnel: "#f2b134" }, (o, c) =>
-    rect(30, -128, 22, 42, c.funnel) + rect(30, -128, 22, 8, INK, { sw: 1 }) + rect(-40, -90, 96, 44, c.cabin) + [0, 1, 2, 3, 4].map((i) => circle(-26 + i * 18, -68, 5, c.window, { sw: 1.4 })).join("") +
-    poly([[-120, -48], [120, -48], [102, 0], [-104, 0]], c.hull) + path("M-112,-30 H110", { stroke: c.main, sw: 5 }) +
-    (o.sign ? txt(-40, -14, o.sign, { size: Math.min(13, 120 / Math.max(o.sign.length, 1) / 0.56), fill: "#ffffff" }) : ""),
-    { points: { top: [41, -128], deck: [-80, -48], bow: [120, -48] }, note: "Anchor is the waterline at the middle of the hull; set y to the sea backdrop's water point. sign writes the ship's name on the hull." });
+  // the name on the hull, shrunk to fit
+  const hullName = (o, x, y, w) => (o.sign ? txt(x, y, o.sign, { size: Math.min(13, w / Math.max(o.sign.length, 1) / 0.56), fill: "#ffffff" }) : "");
+  const hull = (c) => poly([[-120, -48], [120, -48], [102, 0], [-104, 0]], c.hull) + path("M-112,-30 H110", { stroke: c.main, sw: 5 });
+  const SHIPS = {
+    cargo: (o, c) => rect(30, -128, 22, 42, c.funnel) + rect(30, -128, 22, 8, INK, { sw: 1 }) + rect(-40, -90, 96, 44, c.cabin) +
+      [0, 1, 2, 3, 4].map((i) => circle(-26 + i * 18, -68, 5, c.window, { sw: 1.4 })).join("") + hull(c) + hullName(o, -40, -14, 120),
+    // bridge forward, a big cable reel aft, and cables in the water sending sound down
+    survey: (o, c) => path("M62,-94 V-134 M48,-124 H76", { sw: 3 }) + circle(62, -134, 6, c.cabin, { sw: 2 }) +
+      rect(30, -94, 62, 46, c.cabin) + [0, 1, 2].map((i) => rect(38 + i * 18, -84, 11, 12, c.window, { sw: 1.4 })).join("") +
+      circle(-64, -70, 22, c.funnel) + circle(-64, -70, 12, "none", { sw: 2 }) + circle(-64, -70, 3, INK, { sw: 1 }) +
+      path("M-78,-48 L-64,-70 L-50,-48", { sw: 3.5 }) + hull(c) + hullName(o, 10, -14, 110) +
+      `<g data-survey="1">` + path("M-72,-86 Q-118,-70 -112,-20 Q-108,12 -70,12 H96", { sw: 2.8 }) +
+      [-56, -8, 40, 88].map((x) => circle(x, 12, 5, c.funnel, { sw: 1.8 }) +
+        path(`M${x - 8},20 Q${x},27 ${x + 8},20 M${x - 14},27 Q${x},40 ${x + 14},27`, { stroke: "#0b4f8a", sw: 2.6 })).join("") + "</g>",
+    // a cutter arm into the seabed at the back, a pipe spraying sand out the front
+    dredger: (o, c) => rect(-52, -86, 46, 38, c.cabin) + [0, 1].map((i) => rect(-44 + i * 18, -78, 12, 12, c.window, { sw: 1.4 })).join("") +
+      path("M14,-48 L34,-108 L54,-48 M34,-108 L-100,-52", { sw: 3 }) +
+      `<g data-dredger="1">` + path("M58,-48 V-84 L92,-106", { sw: 12, cap: "butt" }) + path("M58,-49 V-84 L91,-105", { stroke: c.funnel, sw: 7, cap: "butt" }) +
+      // the jet of sand and water, and the new land it piles up ahead of the bow
+      path("M91,-112 Q146,-134 164,-14 L130,-14 Q132,-92 93,-99 Z", { fill: "#d9b36c", sw: 1.8 }) +
+      path("M100,-108 Q138,-108 146,-30 M112,-112 Q150,-100 156,-28", { stroke: "#8a6a3d", sw: 2, dash: true }) +
+      [[126, -54], [168, -46], [138, -36], [158, -120]].map(([x, y]) => circle(x, y, 3, "#d9b36c", { sw: 1.2 })).join("") +
+      path("M112,0 Q128,-20 146,-24 Q166,-20 178,0 Z", { fill: "#d9b36c", sw: 2.2 }) + "</g>" +
+      hull(c) + hullName(o, 0, -14, 120) + path("M-88,-42 L-112,18", { sw: 12 }) + path("M-88,-42 L-112,18", { stroke: c.funnel, sw: 7 }) +
+      circle(-111, 18, 9, "#6b7078", { sw: 2 }) + path("M-118,13 L-104,23 M-115,25 L-107,11", { sw: 2 }),
+    // a wooden hull, a high stern, square sails and a skull flag
+    pirate: (o, c) => `<g data-pirate="1">` + path("M-46,-40 V-126 M40,-40 V-122", { sw: 4 }) +
+      [[-46, -110, 40, 52], [40, -104, 34, 46]].map(([x, y, w, h]) =>
+        `<path d="M${x - w},${y} H${x + w} Q${x + w + 16},${y + h / 2} ${x + w},${y + h} H${x - w} Q${x - w + 16},${y + h / 2} ${x - w},${y} Z" fill="${c.cabin}" stroke="${INK}" stroke-width="2.4"/>`).join("") +
+      rect(-46, -140, 42, 28, "#1b1b1f", { sw: 1.6 }) + circle(-25, -130, 7, "#ffffff", { sw: 0, stroke: "none" }) + rect(-29.5, -126, 9, 5, "#ffffff", { sw: 0, stroke: "none", rx: 1 }) +
+      circle(-27.8, -131, 1.8, "#1b1b1f", { sw: 0, stroke: "none" }) + circle(-22.2, -131, 1.8, "#1b1b1f", { sw: 0, stroke: "none" }) +
+      path("M-36,-121 L-14,-115 M-14,-121 L-36,-115", { stroke: "#ffffff", sw: 2.4 }) +
+      path("M84,-44 L120,-68", { sw: 3.5 }) +
+      path("M-118,-76 H-78 V-46 H76 L120,-54 Q108,-8 80,0 H-92 Q-112,-30 -118,-76 Z", { fill: "#8a5a32", sw: 2.6 }) +
+      path("M-106,-24 H100", { stroke: c.main, sw: 5 }) + [-104, -90].map((x) => rect(x - 4, -68, 9, 10, "#ffe9a8", { sw: 1.4 })).join("") +
+      [-56, -24, 8, 40].map((x) => circle(x, -36, 5, "#2b1c10", { sw: 1.4 })).join("") + "</g>" + hullName(o, 0, -8, 120),
+  };
+  veh("ship", "Ship (cargo, seismic survey, dredger or pirate)", [244, 140], { main: "#c0392b", hull: "#2f3e5c", cabin: "#f4f6f8", window: GLASS, funnel: "#f2b134" },
+    (o, c) => (SHIPS[o.design] || SHIPS.cargo)(o, c),
+    { options: { sign: "text", design: ["cargo", "survey", "dredger", "pirate"] }, defaults: { sign: "", design: "cargo" },
+      // the survey cables and the dredger's cutter hang below the waterline, and the dredger sprays sand past its bow;
+      // the anchor stays where it was
+      sizeFor: (o) => [o.design === "dredger" ? 302 : 244, o.design === "survey" ? 176 : o.design === "dredger" ? 170 : 140], anchorFor: () => [122, 140],
+      points: { top: [41, -128], deck: [-80, -48], bow: [120, -48] },
+      note: "Anchor is the waterline at the middle of the hull; set y to the sea backdrop's water point. sign writes the ship's name on the hull. design: survey trails cables that send sound into the sea (oil and gas exploration), dredger digs the seabed and sprays sand (island building, reclamation), pirate is for piracy or the piracy analogy." });
 
   veh("boat", "Boat (banca with outriggers)", [126, 70], { main: "#e9d8a6", trim: "#2e6db4", sail: "#ffffff" }, (o, c) =>
     path("M0,-24 V-68", { sw: 2.4 }) + poly([[2, -66], [2, -30], [34, -30]], c.sail, { sw: 1.8 }) +
@@ -87,6 +127,24 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     poly([[-60, -24], [-52, -42], [56, -42], [64, -24]], c.main) + rect(-30, -60, 54, 20, c.main, { rx: 7, sw: 2.2 }) + path("M24,-52 H74", { sw: 5 }) +
     path("M24,-52 H72", { stroke: c.main, sw: 2.5 }) + circle(-14, -50, 3, "#3f4a28", { sw: 1 }),
     { points: { top: [-3, -60], gun: [74, -52] }, note: "Armed forces, invasion, occupation, use of force. Pair with troops and an explosion for armed conflict." });
+
+  // ------------------------------------------------------------ bicycles
+  veh("bicycle", "Bicycle", [92, 60], { main: "#2f8f5b", seat: "#2b2b2b" }, (o, c) => {
+    const tyre = (x) => circle(x, -20, 18, "none", { sw: 4 }) + path(`M${x - 15},-20 H${x + 15} M${x},-35 V-5`, { stroke: "#8a939e", sw: 1.2 }) + circle(x, -20, 2.6, INK, { sw: 1 });
+    const frame = "M-26,-20 L-10,-43 H19 L2,-20 Z M2,-20 L-12,-47 M26,-20 L17,-51";
+    return tyre(-26) + tyre(26) + path(frame, { sw: 6 }) + path(frame, { stroke: c.main, sw: 3 }) +
+      rect(-20, -52, 16, 6, c.seat, { rx: 3, sw: 1.4 }) + path("M17,-51 L15,-57 H26", { sw: 3 }) + circle(2, -20, 5, "#b8bec7", { sw: 1.8 });
+  }, { options: {}, defaults: {}, points: { top: [0, -58], seat: [-12, -52], handle: [24, -57] } });
+
+  veh("shared-road", "Road split between bicycles and motor vehicles", [240, 140],
+    { road: "#8a8f98", lane: "#5cb985", car: "#2e6db4", window: GLASS }, (o, c) =>
+    rect(-119, -138, 238, 137, c.road, { sw: 2.4 }) + rect(-119, -68, 238, 67, c.lane, { sw: 2.4 }) +
+    path("M-116,-68 H116", { stroke: "#ffffff", sw: 6, cap: "butt" }) +
+    `<g transform="translate(0,-78)">${CC.get("car").draw({ sign: "" }, { main: c.car, window: c.window })}</g>` +
+    `<g transform="translate(0,-5)">${CC.get("bicycle").draw({}, { main: "#ffffff", seat: "#2b2b2b" })}</g>` +
+    [-92, 92].map((x) => path(`M${x - 14},-34 H${x + 12} M${x + 2},-44 L${x + 14},-34 L${x + 2},-24`, { stroke: "#ffffff", sw: 5 })).join(""),
+    { options: {}, defaults: {}, points: { top: [0, -140], bikes: [-70, -34], cars: [-80, -102], center: [0, -68] },
+      notes: "A road seen from the side, half for motor vehicles (top, grey) and half for bicycles (bottom, green). Use it for road sharing, bike lanes or a demand to give up road space." });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;
