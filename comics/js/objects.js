@@ -239,9 +239,19 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     { options: { title: "text" }, defaults: { title: "LEDGER" },
       notes: "A book of accounts: a ledger, books of account, an audit trail, a customer's charge account, records that do not add up. title is written on the cover label. Put a magnifying-glass beside it for an audit and a stamp on top for DISCREPANCIES." });
 
+  // a sheet of ice with icicles and a snowflake, inside the passbook's box
+  const ice = () => {
+    const flake = [0, 60, 120].map((deg) => { const a = (deg * Math.PI) / 180, dx = CC.r2(9 * Math.cos(a)), dy = CC.r2(9 * Math.sin(a));
+      return `M${-dx},${-11 - dy} L${dx},${-11 + dy}`; }).join(" ");
+    return `<g data-ice="1"><rect x="-29" y="-42" width="58" height="42" rx="6" fill="#bfe9ff" fill-opacity="0.45" stroke="#2f86c8" stroke-width="2.6"/>` +
+      `<path d="M-28,-41 H28 V-37 L24,-37 L21,-30 L18,-37 L8,-37 L5,-33 L2,-37 L-12,-37 L-16,-29 L-20,-37 L-28,-37 Z" fill="#eafaff" stroke="#2f86c8" stroke-width="1.2" stroke-linejoin="round"/>` +
+      circle(0, -11, 10.5, "#2f86c8", { sw: 1.6 }) + path(flake, { stroke: "#ffffff", sw: 2.2 }) + "</g>";
+  };
   obj("passbook", "Bank passbook", [58, 42], { main: "#1f5fa8", band: "#f2c230" }, (o, c) =>
     rect(-29, -42, 58, 42, c.main, { rx: 4, sw: 2.2 }) + rect(-29, -14, 58, 6, c.band, { sw: 1.2 }) +
-    (o.text ? txt(0, -24, o.text, { size: fit(o.text, 48, 10, 0.56), fill: "#ffffff", maxw: 52 }) : ""), Object.assign(textOpt("PASSBOOK"), { notes: "A bank passbook: a savings or joint account, a deposit, money one person put in another's name. text is printed on the cover. Small enough to hold; set holds_scale to about 1.4 so the word can be read." }));
+    (o.text ? txt(0, -24, o.text, { size: fit(o.text, 48, 10, 0.56), fill: "#ffffff", maxw: 52 }) : "") + (o.frozen === true ? ice() : ""),
+    { options: { text: "text", frozen: [false, true] }, defaults: { text: "PASSBOOK", frozen: false },
+      notes: "A bank passbook: a savings or joint account, a deposit, money one person put in another's name. text is printed on the cover. frozen true encases it in ice with a snowflake: a frozen account, a freeze order. Small enough to hold; set holds_scale to about 1.4 so the word can be read." });
 
   obj("safe", "Safe or safety deposit box", [72, 80], { main: "#6b7280", door: "#9aa3ad", dial: "#e5e7eb" }, (o, c) =>
     rect(-30, -8, 12, 8, "#3f4650", { sw: 1.6 }) + rect(18, -8, 12, 8, "#3f4650", { sw: 1.6 }) + rect(-36, -80, 72, 74, c.main, { rx: 5, sw: 2.4 }) +
@@ -337,6 +347,30 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     poly([[-12, -50], [-16, -64], [0, -56], [16, -64], [12, -50]], c.main, { sw: 2 }) + path("M-12,-50 H12", { stroke: c.tie, sw: 3 }) +
     txt(0, -16, o.text, { size: fit(o.text, 34, 22, 0.56), maxw: 44 }), textOpt("₱"));
 
+  // batch 7 (2026-12-24)
+  obj("milk-can", "Milk or infant formula tin", [48, 64], { main: "#4f93d2", label: "#ffffff", lid: "#d7dbe0", skin: "#f6d7b8" }, (o, c) =>
+    rect(-21, -55, 42, 55, c.main, { rx: 4, sw: 2.2 }) + rect(-23, -61, 46, 8, c.lid, { rx: 3, sw: 2 }) + path("M-10,-61 Q0,-65 10,-61", { sw: 2 }) + path("M-21,-5 H21", { sw: 1.4 }) +
+    rect(-21, -46, 42, 37, c.label, { sw: 1.6 }) + circle(0, -33, 9, c.skin, { sw: 1.6 }) + path("M-1,-42 q5,-2 3,3", { sw: 1.4 }) +
+    circle(-3, -34, 1.2, INK, { sw: 0 }) + circle(3, -34, 1.2, INK, { sw: 0 }) + path("M-3,-29.5 Q0,-27 3,-29.5", { sw: 1.3 }) +
+    (o.text ? txt(0, -13, o.text, { size: fit(o.text, 36, 12, 0.43), font: "head", maxw: 40 }) : ""),
+    Object.assign(textOpt("MILK"), { notes: "A tin of powdered milk or infant formula: breastmilk substitutes, a milk code, a food product in dispute. text is on the label; keep it to one short word. A person can hold it." }));
+
+  obj("thermometer", "Thermometer with a figure", [100, 112], { main: "#c62828", glass: "#ffffff", tag: "#fff3c4" }, (o, c) =>
+    `<rect x="-40" y="-108" width="18" height="90" rx="9" fill="${c.glass}" stroke="${INK}" stroke-width="2.4"/>` +
+    circle(-31, -18, 16, c.glass, { sw: 2.4 }) + circle(-31, -18, 11, c.main, { sw: 0, stroke: "none" }) + rect(-35, -72, 8, 50, c.main, { sw: 0, stroke: "none" }) +
+    [-98, -85, -72, -59, -46].map((y) => path(`M-22,${y} H-15`, { sw: 2 })).join("") +
+    poly([[-13, -72], [-3, -84], [48, -84], [48, -60], [-3, -60]], c.tag, { sw: 2.2 }) +
+    txt(22, -64, o.text, { size: fit(o.text, 44, 21, 0.45), font: "head", maxw: 48 }),
+    Object.assign(textOpt("1.5\u00b0C"), { notes: "A temperature or a warming limit: climate change, a fever, a heat standard. text is the figure beside the reading (the red column does not change with it)." }));
+
+  obj("weather-station", "Weather instruments (wind gauge, vane, recorder)", [84, 108], { main: "#8a93a0", cup: "#c0392b", box: "#ffffff" }, (o, c) =>
+    path("M0,-90 V-3 M0,-24 L-18,-2 M0,-24 L18,-2", { sw: 6 }) + path("M0,-90 V-3 M0,-24 L-18,-2 M0,-24 L18,-2", { stroke: c.main, sw: 3 }) +
+    path("M-28,-95 H28", { sw: 3.4 }) + circle(0, -95, 4, c.main, { sw: 1.8 }) +
+    `<path d="M-28,-105 A10,10 0 0 0 -28,-85 Z M28,-105 A10,10 0 0 0 28,-85 Z" fill="${c.cup}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+    path("M-28,-68 H30", { sw: 3.4 }) + poly([[26, -75], [40, -68], [26, -61]], c.cup, { sw: 1.8 }) + poly([[-28, -68], [-40, -80], [-24, -80], [-14, -68], [-24, -56], [-40, -56]], c.cup, { sw: 1.8 }) +
+    rect(-19, -52, 38, 26, c.box, { rx: 3, sw: 2.2 }) + path("M-14,-38 l5,-6 l5,9 l6,-11 l5,7 l7,-4", { stroke: "#2b5797", sw: 1.8 }),
+    { notes: "Weather and monitoring instruments: wind direction and speed, recorders, air quality monitoring, a technical study or a regime of measurements." });
+
   // legal
   obj("gavel", "Gavel and sound block", [78, 59], { main: "#7a4b2a", block: "#a0703f" }, (o, c) =>
     rect(-30, -10, 44, 10, c.block, { rx: 2, sw: 2 }) + `<g transform="rotate(-25 0 -26)">${rect(-4, -30, 46, 6, c.main, { rx: 2, sw: 1.8 })}${rect(-18, -40, 18, 26, c.main, { rx: 3, sw: 2 })}</g>`,
@@ -357,14 +391,31 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     CC.svg.poly([[26, -30], [28, -36], [14, -36], [12, -30]], c.main, { sw: 1.8 }) + path("M-10,-16 h20", { stroke: "#8a6a44", sw: 2 }),
     { notes: "An employee's things in a box: walking out after dismissal or resignation (a person with pose 'walk' holding 'box')." });
 
-  obj("scales", "Scales of justice", [86, 78], { main: "#d4a017" }, (o, c) =>
-    path("M0,-70 V-6 M-16,-4 H16", { sw: 3 }) + path("M0,-70 V-6", { stroke: c.main, sw: 2 }) + path("M-34,-62 H34", { stroke: c.main, sw: 3 }) + circle(0, -72, 4, c.main, { sw: 1.4 }) +
-    path("M-34,-62 L-42,-34 M-34,-62 L-26,-34 M34,-62 L26,-34 M34,-62 L42,-34", { sw: 1.2 }) +
-    `<path d="M-44,-34 Q-34,-24 -24,-34 Z M24,-34 Q34,-24 44,-34 Z" fill="${c.main}" stroke="${INK}" stroke-width="1.8"/>` + rect(-18, -8, 36, 8, c.main, { rx: 2, sw: 1.8 }));
+  obj("scales", "Scales of justice", [86, 78], { main: "#d4a017" }, (o, c) => {
+    const post = path("M0,-70 V-6 M-16,-4 H16", { sw: 3 }) + path("M0,-70 V-6", { stroke: c.main, sw: 2 });
+    const knob = circle(0, -72, 4, c.main, { sw: 1.4 }), foot = rect(-18, -8, 36, 8, c.main, { rx: 2, sw: 1.8 });
+    if (o.tip !== "left" && o.tip !== "right") return post + path("M-34,-62 H34", { stroke: c.main, sw: 3 }) + knob +
+      path("M-34,-62 L-42,-34 M-34,-62 L-26,-34 M34,-62 L26,-34 M34,-62 L42,-34", { sw: 1.2 }) +
+      `<path d="M-44,-34 Q-34,-24 -24,-34 Z M24,-34 Q34,-24 44,-34 Z" fill="${c.main}" stroke="${INK}" stroke-width="1.8"/>` + foot;
+    // tipped: the beam leans, and the pan on the named side hangs low with a weight in it
+    const d = o.tip === "left" ? 11 : -11;
+    const pan = (x, y, heavy) => path(`M${x},${y} L${x - 8},${y + 28} M${x},${y} L${x + 8},${y + 28}`, { sw: 1.2 }) +
+      (heavy ? rect(x - 6, y + 19, 12, 9, "#5b6270", { rx: 1.5, sw: 1.4 }) : "") +
+      `<path d="M${x - 10},${y + 28} Q${x},${y + 38} ${x + 10},${y + 28} Z" fill="${c.main}" stroke="${INK}" stroke-width="1.8"/>`;
+    return `<g data-tip="${o.tip}">` + post + path(`M-32,${-62 + d} L32,${-62 - d}`, { sw: 5 }) + path(`M-32,${-62 + d} L32,${-62 - d}`, { stroke: c.main, sw: 3 }) + knob +
+      pan(-32, -62 + d, d > 0) + pan(32, -62 - d, d < 0) + foot + "</g>";
+  }, { options: { tip: ["level", "left", "right"] }, defaults: { tip: "level" },
+    notes: "Justice, weighing two sides. tip left or right drops that pan (with a weight in it): one side outweighs the other. level is balanced." });
 
-  obj("law-book", "Law book (spine label)", [50, 66], { main: "#7a1f2b", band: "#d4a017", pages: "#f6f0e2" }, (o, c) =>
-    rect(-20, -64, 44, 62, c.pages, { rx: 2, sw: 1.8 }) + rect(-24, -64, 42, 62, c.main, { rx: 3, sw: 2.2 }) + rect(-24, -54, 42, 6, c.band, { sw: 1 }) + rect(-24, -18, 42, 6, c.band, { sw: 1 }) +
-    txt(-3, -30, o.text, { size: fit(o.text, 36, 12, 0.43), font: "head", fill: "#ffffff", maxw: 40 }), textOpt("LAW"));
+  obj("law-book", "Law book (spine label)", [50, 66], { main: "#7a1f2b", band: "#d4a017", pages: "#f6f0e2" }, (o, c) => {
+    const cover = rect(-20, -64, 44, 62, c.pages, { rx: 2, sw: 1.8 }) + rect(-24, -64, 42, 62, c.main, { rx: 3, sw: 2.2 });
+    if (o.design !== "constitution") return cover + rect(-24, -54, 42, 6, c.band, { sw: 1 }) + rect(-24, -18, 42, 6, c.band, { sw: 1 }) +
+      txt(-3, -30, o.text, { size: fit(o.text, 36, 12, 0.43), font: "head", fill: "#ffffff", maxw: 40 });
+    const t = o.text && o.text !== "LAW" ? o.text : "CONSTITUTION";
+    return cover + rect(-21, -61, 36, 56, "none", { stroke: c.band, sw: 1.4 }) + circle(-3, -43, 11, c.band, { sw: 1.4 }) + star5(-3, -43, 7.5, "#fff6d0") +
+      rect(-23.5, -25, 41, 13, c.band, { sw: 1.2 }) + txt(-3, -15.5, t, { size: fit(t, 38, 10, 0.43), font: "head", maxw: 39 });
+  }, { options: { text: "text", design: ["code", "constitution"] }, defaults: { text: "LAW", design: "code" },
+    notes: "A code or statute, with a short label in text. design constitution is the Constitution: a sealed cover lettered CONSTITUTION (text replaces the word)." });
 
   obj("handcuffs", "Handcuffs", [80, 34], { main: "#b8bec7" }, (o, c) => {
     const cuff = (x) => `<path d="M${x - 4},-28 A13,13 0 1 0 ${x + 9},-17" fill="none" stroke="${INK}" stroke-width="7" stroke-linecap="round"/>` +
@@ -396,8 +447,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     { points: { top: [0, -64], top_left: [-50, -64], top_right: [50, -64] } });
 
   obj("chair", "Chair (seat faces right)", [58, 86], { main: "#7a4b2a" }, (o, c) =>
-    rect(-24, -84, 8, 84, c.main, { sw: 1.8 }) + rect(-24, -40, 50, 8, c.main, { sw: 1.8 }) + rect(20, -34, 6, 34, c.main, { sw: 1.6 }),
-    { points: { seat: [2, -40], top: [-20, -84] }, notes: "A person with pose sit sits on it: put the person's feet near x+12, at the chair's own y." });
+    o.absent !== true ? rect(-24, -84, 8, 84, c.main, { sw: 1.8 }) + rect(-24, -40, 50, 8, c.main, { sw: 1.8 }) + rect(20, -34, 6, 34, c.main, { sw: 1.6 })
+      // an empty seat seen from the front, with the outline of whoever should be in it
+      : rect(-23, -30, 6, 30, c.main, { sw: 1.6 }) + rect(17, -30, 6, 30, c.main, { sw: 1.6 }) + rect(-23, -84, 46, 48, c.main, { rx: 8, sw: 2 }) + rect(-27, -38, 54, 10, c.main, { rx: 3, sw: 2 }) +
+        `<g data-absent="1" fill="#ffffff" stroke="#3d3d4a" stroke-width="2.2" stroke-dasharray="4 3" stroke-linejoin="round"><circle cx="0" cy="-67" r="11"/><path d="M-17,-38 Q-17,-55 0,-55 Q17,-55 17,-38 Z"/></g>`,
+    { options: { absent: [false, true] }, defaults: { absent: false }, points: { seat: [2, -40], top: [-20, -84] },
+      notes: "A person with pose sit sits on it: put the person's feet near x+12, at the chair's own y. absent true is an empty seat with a dashed outline: a party that did not appear or was left out." });
 
   obj("table", "Table", [124, 58], { main: "#a0703f" }, (o, c) =>
     rect(-54, -50, 8, 50, c.main, { sw: 1.8 }) + rect(46, -50, 8, 50, c.main, { sw: 1.8 }) + rect(-62, -58, 124, 10, c.main, { rx: 2, sw: 2 }),
@@ -442,10 +497,28 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     path("M-16,-58 Q-30,-58 -24,-44 Q-20,-36 -12,-38 M16,-58 Q30,-58 24,-44 Q20,-36 12,-38", { stroke: c.main, sw: 3.5 }) +
     `<path d="M-18,-66 H18 Q18,-36 0,-30 Q-18,-36 -18,-66 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.2"/>` + rect(-4, -30, 8, 14, c.main, { sw: 1.6 }) + rect(-16, -16, 32, 16, c.base, { rx: 2, sw: 2 }));
 
+  // a row of robed judges seen behind the bench, drawn with the person drawing so they match
+  const benchCount = (o) => Math.max(0, Math.min(7, Math.round(CC.num(o.judges, 0))));
+  const benchHeight = (o) => (benchCount(o) ? 146 : 96);
+  function benchJudges(o) {
+    const n = benchCount(o), def = CC.get("person");
+    if (!n || !def) return "";
+    const gap = Math.min(52, 196 / n), k = n > 5 ? 0.7 : 0.85;
+    return Array.from({ length: n }, (_, i) => {
+      const po = CC.resolveOpts(def, { outfit: "judge", face: "neutral", skin: ["t2", "t4", "t3", "t1", "t5", "t2", "t3"][i], hair: ["short", "bun", "bald", "short", "wavy", "short", "curly"][i],
+        accessories: i % 3 === 1 ? ["glasses"] : [] });
+      const pc = CC.resolveColors(def, { hair: ["#2b2118", "#9a9a9a", "#2b2118", "#5a3a22", "#1d1d22", "#c8c8c8", "#2b2118"][i] });
+      return `<g data-judge="${i + 1}" transform="translate(${CC.r2((i - (n - 1) / 2) * gap)},${CC.r2(-108 + 70 * k)}) scale(${k})">${def.draw(po, pc)}</g>`;
+    }).join("");
+  }
+
   obj("judge-bench", "Judge's bench (front panel, draw after the judge)", [224, 96], { main: "#8b5a2b", top: "#a0703f", seal: "#d4a017" }, (o, c) =>
-    rect(-104, -86, 208, 86, c.main) + rect(-112, -96, 224, 12, c.top, { rx: 2, sw: 2 }) + rect(-90, -72, 180, 58, "none", { stroke: "#6b4420", sw: 2 }) +
+    benchJudges(o) + rect(-104, -86, 208, 86, c.main) + rect(-112, -96, 224, 12, c.top, { rx: 2, sw: 2 }) + rect(-90, -72, 180, 58, "none", { stroke: "#6b4420", sw: 2 }) +
     circle(0, -44, 16, c.seal, { sw: 2 }) + path("M-8,-44 H8 M0,-52 V-36", { sw: 1.4 }) + (o.text ? txt(0, -18, o.text, { size: fit(o.text, 160, 12, 0.56), fill: "#f6e7d0", maxw: 190 }) : ""),
-    Object.assign(textOpt(""), { points: { top: [0, -96], judge_feet: [0, -40] }, notes: "Put the judge (pose stand) with feet at judge_feet, then this bench later in the items list so it hides the judge's legs." }));
+    { options: { text: "text", judges: "number" }, defaults: { text: "", judges: 0 },
+      sizeFor: (o) => [224, benchHeight(o)], anchorFor: (o) => [112, benchHeight(o)],
+      points: { top: [0, -96], judge_feet: [0, -40] }, pointsFor: (o) => ({ top: [0, -benchHeight(o)], judge_feet: [0, -40] }),
+      notes: "Put the judge (pose stand) with feet at judge_feet, then this bench later in the items list so it hides the judge's legs. For a court of several members set judges (2 to 7): they are drawn behind the bench, so add no judge of your own. For a large court use tribunal-hall." });
 
   // ------------------------------------------------------------ batch 3: states and territory
   const star = (cx, cy, r, fill) => poly(Array.from({ length: 10 }, (_, i) => {
@@ -453,9 +526,34 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return [cx + rr * Math.cos(a), cy + rr * Math.sin(a)];
   }), fill, { sw: 0, stroke: "none" });
   const FLAG = { x: 2, y: -100, w: 62, h: 40 };
+  // National flags drawn in their own colours: a writer cannot get one wrong by recolouring it.
+  // The Hong Kong petal and star follow the official construction, one petal turned five times.
+  const HK_PETAL = "M492.94,125.2a27.92,27.92 0 0 0-14.9,41.79a45.17,45.17 0 0 1-20.29,66.2a38.65,38.65 0 0 0-10.82,64.32a68.37,68.37 0 0 1-17.07-93.92a15.81,15.81 0 0 1-1.11-1.05a69.88,69.88 0 0 0 16.75,95.8a90.34,90.34 0 0 1 47.44-173.14Z";
+  const HK_STAR = "M451.98,181.1l-27.56,12.02l29.37,6.48l-19.96-22.5l2.92,29.93Z";
+  const NATIONAL = {
+    israel: ({ x, y, w, h }, r) => r(x, y, w, h, "#ffffff") +
+      [75, 600].map((top) => `<g data-stripe="1">${r(x, y + (h * top) / 800, w, (h * 125) / 800, "#0038b8")}</g>`).join("") +
+      `<path transform="translate(${x + w / 2},${y + h / 2}) scale(${h / 800}) translate(-550,-400)" d="M423.8,472.85H676.18L550,254.29Z M550,545.7L676.18,327.15H423.82Z" fill="none" stroke="#0038b8" stroke-width="32"/>`,
+    "hong-kong": ({ x, y, w, h }, r) => r(x, y, w, h, "#ee1c25") +
+      `<g transform="translate(${x + w / 2},${y + h / 2}) scale(${CC.r2(h / 6) / 100}) translate(-450,-300)">` +
+      [0, 72, 144, 216, 288].map((a) => `<g data-petal="1" transform="rotate(${a} 450 300)"><path d="${HK_PETAL}" fill="#ffffff"/><path d="${HK_STAR}" fill="#ee1c25"/></g>`).join("") + "</g>",
+    mexico: ({ x, y, w, h }, r) => r(x, y, w / 3, h, "#006847") + r(x + w / 3, y, w / 3, h, "#ffffff") + r(x + (2 * w) / 3, y, w / 3, h, "#ce1126") +
+      // the arms in a simple form: an eagle holding a snake, on a cactus, inside a half wreath
+      `<g transform="translate(${x + w / 2},${y + h / 2}) scale(1.25)">` +
+      path("M-10,-1 Q-10,10 0,11 Q10,10 10,-1", { stroke: "#5c7a2a", sw: 1.8 }) + [[-10, 2], [-8, 7], [-4, 10], [4, 10], [8, 7], [10, 2]].map(([px, py]) => ellipse(px, py, 1.8, 1.2, "#5c7a2a", { sw: 0, stroke: "none" })).join("") +
+      [[-4, 6, 3.4, 2], [3.5, 6, 3.4, 2], [0, 7.5, 2.4, 2.8]].map(([px, py, rx, ry]) => ellipse(px, py, rx, ry, "#0f7a5c", { sw: 0.7 })).join("") +
+      // far wing raised behind, then the body, the near head with a hooked beak, and the snake it holds
+      `<path d="M-1,-3 Q0,-12 10,-13 L8.5,-10 L12,-9.5 L9.5,-7 L12.5,-5 L9.5,-3.5 L11.5,-0.5 Q7,1 3,1 Z" fill="#6e3516" stroke="${INK}" stroke-width="0.8" stroke-linejoin="round"/>` +
+      `<path d="M-4,-5 Q1,-6 3,-2 L10,4 L7,4 L8,7 L3,4.5 Q-3,5 -4,0 Z" fill="#8f4620" stroke="${INK}" stroke-width="0.8" stroke-linejoin="round"/>` +
+      path("M0,-2 Q3,-7 7,-9 M2,0 Q5,-3 8,-5", { stroke: "#d2a567", sw: 0.8 }) +
+      circle(-3.5, -6, 2.8, "#a85a28", { sw: 0.8 }) + `<path d="M-5.6,-7.8 Q-10,-8 -9.4,-3.4 L-8,-5.2 L-5.6,-4.6 Z" fill="#f2b521" stroke="${INK}" stroke-width="0.6" stroke-linejoin="round"/>` +
+      circle(-3.8, -6.6, 0.7, INK, { sw: 0 }) +
+      path("M-8,-4.5 C-14,-4 -6,0 -11,1.5 Q-11,5 -4,3.5", { stroke: "#4e8a2e", sw: 1.6 }) + path("M-1,3 V6 M3,3 V6", { stroke: "#d4a017", sw: 1.2 }) + "</g>",
+  };
   function flagCloth(design, c) {
     const { x, y, w, h } = FLAG, flat = { sw: 0, stroke: "none" };
     const r = (xx, yy, ww, hh, col) => rect(xx, yy, ww, hh, col, flat);
+    if (Object.prototype.hasOwnProperty.call(NATIONAL, design)) return `<g data-flag="${design}">${NATIONAL[design](FLAG, r)}</g>` + rect(x, y, w, h, "none", { sw: 2 });
     let g;
     switch (design) {
       case "bicolor": g = r(x, y, w, h / 2, c.field) + r(x, y + h / 2, w, h / 2, c.second); break;
@@ -494,12 +592,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return g + rect(x, y, w, h, "none", { sw: 2 });
   }
   CC.register("flag", {
-    category: "objects", label: "Flag on a pole (10 designs, any colours)", size: [96, 110], anchor: [30, 110],
+    category: "objects", label: "Flag on a pole (10 designs in any colours, plus three national flags)", size: [96, 110], anchor: [30, 110],
     points: { top: [0, -108], cloth: [33, -80], base: [0, 0] },
-    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union"], mound: [false, true] },
+    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union", "israel", "mexico", "hong-kong"], mound: [false, true] },
     defaults: { design: "tricolor-h", mound: false },
     colors: { field: "#2e6db4", second: "#ffffff", third: "#c62828", emblem: "#f5c518", pole: "#9aa0a8" },
-    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
+    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. The designs israel, mexico and hong-kong are those flags, drawn in their own colours (the colour settings other than pole are ignored). mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
     draw: (o, c) => (o.mound ? ellipse(0, -9, 28, 9, "#a7895c", { sw: 2 }) + path("M-16,-12 q6,-4 12,0 M4,-8 q6,-4 12,0", { stroke: "#7d6440", sw: 1.6 }) : "") +
       rect(-2.5, -106, 5, o.mound ? 100 : 106, c.pole, { rx: 2, sw: 1.6 }) + circle(0, -106, 3.5, "#d4a017", { sw: 1.2 }) + flagCloth(o.design, c),
   });
