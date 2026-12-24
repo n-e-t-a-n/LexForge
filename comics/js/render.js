@@ -308,8 +308,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     // Play mode's button stays hidden until play.js is there to answer it (CC.renderComic shows it)
     // Play gets a big button of its own, between the short version and the tabs
     const play = panelList.length ? '<button type="button" class="play-btn" data-play hidden>▶ Play the comic</button>' : "";
-    // wide panels swipe sideways on an upright phone (CSS shows the tip only there)
-    const turnTip = panelList.some((p) => isObj(p) && p.width === "full") ? '<div class="turn-tip">Tip: swipe the wide panels sideways, or tap the arrows under them.</div>' : "";
+    // CSS shows each sentence where it is true: wide panels swipe on an upright phone, and a tap on a panel
+    // enlarges it on a touch screen (enlarge.js)
+    const swipes = panelList.some((p) => isObj(p) && p.width === "full");
+    const turnTip = !panelList.length ? "" : `<div class="turn-tip${swipes ? " wide" : ""}">` +
+      (swipes ? '<span class="swipe-tip">Tip: swipe the wide panels sideways, or tap the arrows under them.</span> <span class="tap-tip">Tap any panel to make it bigger.</span>'
+        : '<span class="tap-tip">Tip: tap any panel to make it bigger.</span>') + "</div>";
     const rememberLines = Array.isArray(data.remember) ? data.remember.filter((r) => typeof r === "string") : [];
     const remember = rememberLines.length
       ? `<section class="remember cc-off" id="remember" data-section="remember"><h2>Remember this</h2><ol>${rememberLines.map((r) => `<li>${md(r)}</li>`).join("")}</ol></section>` : "";
@@ -636,6 +640,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       try { history.replaceState(null, "", key === "comic" ? location.pathname + location.search : `#${key}`); } catch (err) { /* file pages may refuse */ }
     }));
     CC.foldDigest(root);
+    if (CC.enlarge) CC.enlarge.wire(root);
     // Play mode (play.js), where the page has it
     const play = root.querySelector("[data-play]");
     if (play && CC.play) {
