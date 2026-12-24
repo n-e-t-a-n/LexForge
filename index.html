@@ -1443,6 +1443,11 @@
             .modal-actions .btn-secondary { width: 100%; }
         }
 
+        /* "Report a mistake" (nothing until its form is set): quiet, and still a thumb tall */
+        .report-line { margin: 4px 0 0; font-size: 0.85rem; }
+        .report-link { display: inline-flex; align-items: center; min-height: 44px; min-width: 44px; color: var(--text-muted); }
+        #setReport .report-line { margin: -12px 0 6px; }
+
         /* A finger's reach: on a phone or any touch screen, every control answers across at least 44 x 44 px.
            Most keep their drawing and get an unseen area around it; the gaps keep two areas apart. */
         @media (max-width: 600px), (pointer: coarse) {
@@ -1530,6 +1535,7 @@
     <div id="mainUI" class="hidden">
         <div id="setMeta" class="set-meta"></div>
         <h2 id="setTitle" class="set-title"></h2>
+        <div id="setReport"></div>
         <div id="missedBar" class="missed-bar hidden"></div>
         <div class="toolbar">
             <button type="button" class="btn-secondary btn-fc-back" id="fcExit">&larr; Back</button>
@@ -1586,6 +1592,12 @@
     if (!sb) {
         console.warn('Supabase not configured — share links disabled. Set SUPABASE_URL and SUPABASE_ANON_KEY in index.html.');
     }
+
+    // === "Report a mistake" ===
+    // A Google Form with "Which set or comic?" first, then "What is wrong?". While either line is empty,
+    // no link shows. The comics have their own two lines in comics/js/config.js.
+    const REPORT_FORM  = '';   // the form's address: https://docs.google.com/forms/d/e/.../viewform
+    const REPORT_ENTRY = '';   // the number after "entry." for "Which set or comic?" (Get pre-filled link shows it)
 
     let currentData = [];
     // The open set's name, and the key its Answering Mode sitting is saved under on this device.
@@ -2746,6 +2758,16 @@
         };
     }
 
+    // The address of the report form with its first box filled in: the names, then the first 80 characters
+    // of the question, on one line. '' while the form or the box's number is not set.
+    function reportUrl(form, entry, names, question) {
+        const base = String(form ?? '').trim().split(/[?#]/)[0], box = String(entry ?? '').replace(/\D/g, '');
+        if (!base || !box) return '';
+        const q = Array.from(String(question ?? '').replace(/\s+/g, ' ').trim());   // by character, so none is cut in two
+        const said = [...names, q.slice(0, 80).join('') + (q.length > 80 ? '...' : '')].filter(Boolean).join(' \u00b7 ');
+        return `${base}?usp=pp_url&entry.${box}=${encodeURIComponent(said.replace(/[\ud800-\udfff]/gu, '\ufffd'))}`;
+    }
+
     /* === Answering core: end === */
 
     // Everything below that writes a set's text into the page escapes it first (escapeHtml), so a
@@ -2827,6 +2849,17 @@
             ${basis ? `<span class="ala-title title-l">Legal Basis</span><p>${escapeHtml(basis)}</p>` : ''}
             ${comicsHtml(q)}
         </div>`;
+    }
+
+    // A quiet link to the report form, for the open set or, given a question, for the set it came from.
+    function reportHtml(q) {
+        const set = q?._set ?? (currentSetId && { id: currentSetId, name: currentSetName });
+        if (!set) return '';
+        const link = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(set.id)}`;
+        // a bare "True or false?" says nothing: the statement is in the facts then
+        const asked = q && (/^true or false\??$/i.test(String(q.question ?? '').trim()) ? q.scenario : q.question);
+        const url = reportUrl(REPORT_FORM, REPORT_ENTRY, [set.name, link], asked);
+        return url ? `<p class="report-line"><a class="report-link" href="${escapeHtml(url)}" target="_blank" rel="noopener">Report a mistake</a></p>` : '';
     }
 
     async function copyText(text) {
@@ -2931,6 +2964,7 @@
         document.body.classList.toggle('answering', viewMode === 'answer');
         document.getElementById('fcCounter').textContent = '';
         paintMissedBar();
+        document.getElementById('setReport').innerHTML = viewMode === 'list' ? reportHtml() : '';
         if (viewMode === 'answer') {
             renderAnswering();
             return;
@@ -3693,7 +3727,7 @@
                     <div class="ans-q">
                     ${askHtml(q)}
                     ${input}
-                    ${locked && mc ? `<div class="ans-suggested">${reasonsHtml(q, order, e.pick)}${fromHtml(q)}</div>` : locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q, tf ? '' : selfMarkHtml(e, i))}${fromHtml(q)}</div>` : ''}
+                    ${locked && mc ? `<div class="ans-suggested">${reasonsHtml(q, order, e.pick)}${fromHtml(q)}${reportHtml(q)}</div>` : locked ? `<div class="ans-suggested">${tf ? tfMarkHtml(q, e) : ''}<span class="label-heading">Suggested answer</span>${suggestedHtml(q, tf ? '' : selfMarkHtml(e, i))}${fromHtml(q)}${reportHtml(q)}</div>` : ''}
                     </div>
                     <div class="ans-nav">
                         <button type="button" class="btn-secondary" id="ansPrev"${i === 0 ? ' disabled' : ''}>Previous</button>
@@ -3914,10 +3948,10 @@
                     <h3 class="ans-result-title">Question ${i + 1}${e.flagged ? ' <span class="ans-flagged">(flagged)</span>' : ''}</h3>
                     ${askHtml(q)}
                     ${mc ? `${choicesHtml(q, order, e.pick, true)}
-                    <div class="ans-suggested">${reasonsHtml(q, order, e.pick, 'No answer. ')}${fromHtml(q)}</div>` : `<span class="label-heading">Your answer</span>
+                    <div class="ans-suggested">${reasonsHtml(q, order, e.pick, 'No answer. ')}${fromHtml(q)}${reportHtml(q)}</div>` : `<span class="label-heading">Your answer</span>
                     ${yours}
                     <span class="label-heading">Suggested answer</span>
-                    ${suggestedHtml(q, tf ? '' : selfMarkHtml(e, i))}${fromHtml(q)}`}
+                    ${suggestedHtml(q, tf ? '' : selfMarkHtml(e, i))}${fromHtml(q)}${reportHtml(q)}`}
                 </div>`;
         }).join('');
 

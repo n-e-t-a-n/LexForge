@@ -148,6 +148,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return Object.values(sets).reduce((n, keys) => n + (Array.isArray(keys) ? new Set(keys.filter((k) => typeof k === "string" && k)).size : 0), 0);
   };
 
+  // The report form's address with its first box holding the comic's name and link; '' while it is not set up.
+  app.reportUrl = function (form, entry, name, link) {
+    const base = String(form || "").trim().split(/[?#]/)[0], box = String(entry || "").replace(/\D/g, "");
+    if (!base || !box) return "";
+    return `${base}?${new URLSearchParams({ usp: "pp_url", [`entry.${box}`]: `${name} \u00b7 ${link}` })}`;
+  };
+
   // ------------------------------------------------------------ the library API (Supabase functions over fetch)
   CC.makeApi = function (url, key, fetchImpl, opts) {
     const f = fetchImpl || (typeof fetch !== "undefined" ? fetch.bind(globalThis) : null);
@@ -397,7 +404,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     let failure = null;
     try {
       const link = app.shareLink(id);
-      body.insertAdjacentHTML("beforeend", `<div id="comic-ready" class="cc-drawing"><div class="share-bar">Share link: <input readonly class="share-link" value="${esc(link)}"> <button type="button" class="btn copy-btn" data-copy="${esc(link)}">Copy link</button></div><div id="comic-root"></div></div>`);
+      const report = app.reportUrl(CC.config.reportForm, CC.config.reportEntry, row.name || "Comic", link);
+      body.insertAdjacentHTML("beforeend", `<div id="comic-ready" class="cc-drawing"><div class="share-bar">Share link: <input readonly class="share-link" value="${esc(link)}"> <button type="button" class="btn copy-btn" data-copy="${esc(link)}">Copy link</button>${report ? `<a class="report-link" href="${esc(report)}" target="_blank" rel="noopener">Report a mistake</a>` : ""}</div><div id="comic-root"></div></div>`);
       wireCopy(body);
       await CC.renderComic(row.data, $("#comic-root"));
       const c = row.data && row.data.case;
