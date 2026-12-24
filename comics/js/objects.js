@@ -760,7 +760,44 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         g += `<ellipse cx="${CC.r2(cx + s * (dx + 0.8))}" cy="${CC.r2(cy + dy)}" rx="1.5" ry="2.9" fill="#ffffff" transform="rotate(${s * turn} ${CC.r2(cx + s * (dx + 0.8))} ${CC.r2(cy + dy)})"/>`;
       return g;
     },
+    // Chile: a square blue canton as tall as the white band, with one star in its middle
+    chile: ({ x, y, w, h }, r) => r(x, y, w, h / 2, "#ffffff") + r(x, y + h / 2, w, h / 2, "#d52b1e") + r(x, y, h / 2, h / 2, "#0039a6") +
+      star(x + h / 4, y + h / 4, h / 8, "#ffffff"),
+    // Greece: nine stripes, blue first, and a white cross on a blue square five stripes high
+    greece: ({ x, y, w, h }, r) => {
+      const s = h / 9, blue = "#0d5eaf";
+      let g = "";
+      for (let k = 0; k < 9; k++) g += r(x, CC.r2(y + k * s), w, CC.r2(s), k % 2 ? "#ffffff" : blue);
+      return g + r(x, y, CC.r2(5 * s), CC.r2(5 * s), blue) + r(CC.r2(x + 2 * s), y, CC.r2(s), CC.r2(5 * s), "#ffffff") + r(x, CC.r2(y + 2 * s), CC.r2(5 * s), CC.r2(s), "#ffffff");
+    },
+    // Honduras, in the darker blue flown until 2022: five stars in an X in the middle of the white band
+    honduras: ({ x, y, w, h }, r) => r(x, y, w, h, "#0073cf") + r(x, CC.r2(y + h / 3), w, CC.r2(h / 3), "#ffffff") +
+      [[0, 0], [-10, -3.6], [10, -3.6], [-10, 3.6], [10, 3.6]].map(([dx, dy]) => `<g data-star="1">${star(x + w / 2 + dx, CC.r2(y + h / 2 + dy), 3.2, "#0073cf")}</g>`).join(""),
+    // New Zealand: the Union Jack in the top quarter by the pole, and four red stars edged white (the Southern Cross)
+    "new-zealand": ({ x, y, w, h }, r) => r(x, y, w, h, "#012169") + unionCanton() +
+      [[0.75, 0.2, 3.6], [0.75, 0.8, 4.1], [0.635, 0.47, 3.6], [0.855, 0.39, 3.1]].map(([fx, fy, rr]) => {
+        const cx = CC.r2(x + w * fx), cy = CC.r2(y + h * fy);
+        return `<g data-star="1">${star(cx, cy, rr + 1.3, "#ffffff")}${star(cx, cy, rr, "#c8102e")}</g>`;
+      }).join(""),
+    // Hong Kong under British rule, 1959 to 1997: the blue ensign with the colony's arms (much simplified) on a white disc
+    "hong-kong-1959": ({ x, y, w, h }, r) => {
+      const cx = x + w * 0.75, cy = y + h / 2, flat = { sw: 0, stroke: "none" };
+      // the junks on the shield
+      const junk = (jx, jy) => path(`M${jx - 2.2},${jy} h4.4 l-1,1.5 h-2.4 Z`, { stroke: "#5a3a22", sw: 0.6 }) + poly([[jx - 1.4, jy - 0.4], [jx - 0.8, jy - 3], [jx + 1.6, jy - 2.4], [jx + 1.2, jy - 0.4]], "#8b5a2b", flat);
+      return r(x, y, w, h, "#012169") + unionCanton() + circle(cx, cy, 11.5, "#ffffff", flat) +
+        ellipse(cx, cy + 7.6, 8, 1.6, "#3f8f5b", flat) +
+        // lion and dragon holding the shield
+        path(`M${cx - 6},${cy + 7} q-4,-4 -1.5,-7 q-2.5,-3 1,-4.5`, { stroke: "#d4a017", sw: 2.2 }) + path(`M${cx + 6},${cy + 7} q4,-4 1.5,-7 q2.5,-3 -1,-4.5`, { stroke: "#c8102e", sw: 2.2 }) +
+        `<path data-shield="1" d="M${cx - 4.6},${cy - 4} h9.2 v5 q0,4.5 -4.6,6 q-4.6,-1.5 -4.6,-6 Z" fill="#dbe9f6" stroke="#333333" stroke-width="0.7"/>` +
+        rect(cx - 4.6, cy - 4, 9.2, 3, "#c8102e", { rx: 0, sw: 0.5 }) + path(`M${cx - 2},${cy - 2} h4`, { stroke: "#f5c518", sw: 1.2 }) +
+        junk(cx - 1.9, cy + 2.4) + junk(cx + 2, cy + 3.8) +
+        // the crest: a lion with a pearl
+        ellipse(cx, cy - 6.6, 3, 1.7, "#d4a017", flat) + circle(cx + 2.6, cy - 7.6, 1.4, "#d4a017", flat) + circle(cx - 2.8, cy - 6, 1, "#9aa0a8", flat);
+    },
   };
+  // the Union Jack at half size in the top corner by the pole, for the ensigns
+  const unionCanton = () => `<g data-canton="1" transform="translate(${FLAG.x / 2},${FLAG.y / 2}) scale(0.5)">` +
+    flagCloth("union", { field: "#012169", second: "#ffffff", third: "#c8102e" }) + "</g>";
   function flagCloth(design, c) {
     const { x, y, w, h } = FLAG, flat = { sw: 0, stroke: "none" };
     const r = (xx, yy, ww, hh, col) => rect(xx, yy, ww, hh, col, flat);
@@ -803,12 +840,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return g + rect(x, y, w, h, "none", { sw: 2 });
   }
   CC.register("flag", {
-    category: "objects", label: "Flag on a pole (10 designs in any colours, plus 13 national flags)", size: [96, 110], anchor: [30, 110],
+    category: "objects", label: "Flag on a pole (10 designs in any colours, plus 18 national flags)", size: [96, 110], anchor: [30, 110],
     points: { top: [0, -108], cloth: [33, -80], base: [0, 0] },
-    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union", "israel", "mexico", "hong-kong", "saudi-arabia", "kuwait", "sudan", "jordan", "california", "canada", "dr-congo", "dr-congo-1997", "north-korea", "un"], mound: [false, true] },
+    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union", "israel", "mexico", "hong-kong", "saudi-arabia", "kuwait", "sudan", "jordan", "california", "canada", "dr-congo", "dr-congo-1997", "north-korea", "un", "chile", "greece", "honduras", "new-zealand", "hong-kong-1959"], mound: [false, true] },
     defaults: { design: "tricolor-h", mound: false },
     colors: { field: "#2e6db4", second: "#ffffff", third: "#c62828", emblem: "#f5c518", pole: "#9aa0a8" },
-    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. The designs israel, mexico and hong-kong are those flags, drawn in their own colours (the colour settings other than pole are ignored). So are saudi-arabia (never flip this flag: its sword would point the wrong way), kuwait, sudan, jordan, california (the US state), canada, north-korea (the DPRK), un (the United Nations), dr-congo (the Democratic Republic of the Congo since 2006) and dr-congo-1997 (its flag from 1997 to 2006, for events in those years). mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
+    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. The designs israel, mexico and hong-kong are those flags, drawn in their own colours (the colour settings other than pole are ignored). So are saudi-arabia (never flip this flag: its sword would point the wrong way), kuwait, sudan, jordan, california (the US state), canada, north-korea (the DPRK), un (the United Nations), dr-congo (the Democratic Republic of the Congo since 2006) and dr-congo-1997 (its flag from 1997 to 2006, for events in those years). Also in their own colours: chile, greece, honduras (the blue flown until 2022), new-zealand and hong-kong-1959 (the British colonial flag, for Hong Kong from 1959 until the handover in July 1997; hong-kong is the flag since then). mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
     draw: (o, c) => (o.mound ? ellipse(0, -9, 28, 9, "#a7895c", { sw: 2 }) + path("M-16,-12 q6,-4 12,0 M4,-8 q6,-4 12,0", { stroke: "#7d6440", sw: 1.6 }) : "") +
       rect(-2.5, -106, 5, o.mound ? 100 : 106, c.pole, { rx: 2, sw: 1.6 }) + circle(0, -106, 3.5, "#d4a017", { sw: 1.2 }) + flagCloth(o.design, c),
   });
