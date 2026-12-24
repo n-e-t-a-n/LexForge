@@ -30,7 +30,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const times = { times: { type: "number", min: 1, max: 5 } };
   const cycles = (ms) => (set) => ms * (set.times || 1);
   // arrows draw quickly (twice the pace of the first 600 ms); the whole page also plays at play.js's SPEED
-  CC.ZOOM_MS = 900;  // the camera's way in, and its way back out (play.js draws them)
+  CC.ZOOM_MS = 700;  // the camera's way in, and its way back out (play.js draws them)
   const APPEAR_MS = { fade: 400, pop: 350, draw: 300, slam: 450, slide: 600 };
 
   CC.registerMove("enter", { targets: "drawing", settings: { from: { type: "enum", values: ["left", "right", "top", "bottom"] } }, dur: 700,
