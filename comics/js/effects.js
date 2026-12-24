@@ -116,6 +116,38 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         S.circle(40, -20, 3, "#ffffff", { sw: 1 }) + S.circle(52, -14, 2.4, "#ffffff", { sw: 1 });
     },
   });
+
+  CC.register("fumes", {
+    category: "effects", label: "Fumes drifting (across a border)", size: [240, 90], anchor: [120, 45],
+    sizeFor: (o) => [Math.max(100, o.width), 90], anchorFor: (o) => [Math.max(100, o.width) / 2, 45],
+    pointsFor: (o) => ({ center: [0, 0], start: [CC.r2(-Math.max(100, o.width) / 2), 8], end: [CC.r2(Math.max(100, o.width) / 2), 0] }),
+    options: { width: "number", border: [true, false] }, defaults: { width: 240, border: true },
+    colors: { smoke: "#8a8f98", line: "#c62828" },
+    notes: "Anchored at its centre. Smoke drifting left to right (flip for leftward), from a stack to the harm it does. border draws a dashed boundary it crosses; false when the panel already has a border or divider.",
+    draw: (o, c) => {
+      const W = Math.max(100, o.width), l = -W / 2, n = Math.max(3, Math.round(W / 30));
+      let g = o.border ? `<g data-border="1">` + S.path("M0,-43 V43", { stroke: c.line, sw: 4, dash: "9 6" }) + "</g>" : "";
+      for (let i = 0; i < n; i++) {
+        const r = 8 + (16 * i) / (n - 1), x = l + 14 + ((W - 46) * i) / (n - 1), y = (i % 2 ? -5 : 5) - i / 2;
+        g += `<g opacity="0.9">` + S.circle(x - r * 0.6, y + 3, r * 0.7, c.smoke, { sw: 1.8 }) + S.circle(x + r * 0.6, y + 2, r * 0.75, c.smoke, { sw: 1.8 }) + S.circle(x, y - 3, r, c.smoke, { sw: 1.8 }) + "</g>";
+      }
+      return g + S.path(`M${l + 6},30 q12,-7 24,0 t24,0 M${l + 24},40 q10,-5 20,0 t20,0`, { sw: 2.4 });
+    },
+  });
+
+  CC.register("warming", {
+    category: "effects", label: "Warming globe (a hot Earth with a thermometer)", size: [80, 100], anchor: [40, 100], points: { top: [0, -96], center: [-7, -50] },
+    options: { text: "text" }, defaults: { text: "" },
+    colors: { sea: "#f2a03d", land: "#c0492b", heat: "#c62828" },
+    notes: "Global warming, climate change, greenhouse gas emissions. Anchored at the bottom like the globe, so it can take its place. text writes a short figure under it, such as 1.5°C.",
+    draw: (o, c) =>
+      S.path("M-24,-83 q-6,-4 0,-7 q6,-3 0,-7 M-7,-84 q-6,-4 0,-7 q6,-3 0,-6 M10,-83 q-6,-4 0,-7 q6,-3 0,-7", { stroke: c.heat, sw: 2.6 }) +
+      S.circle(-7, -50, 30, c.sea, { sw: 2.4 }) +
+      `<path d="M-27,-66 q8,-8 16,-2 q4,10 -6,14 q-8,6 -12,-2 Z M-3,-58 q10,-6 16,4 q2,12 -8,14 q-10,-4 -8,-18 Z M-19,-40 q8,-2 10,8 q-4,8 -10,4 Z" fill="${c.land}" stroke="${INK4}" stroke-width="1.4"/>` +
+      S.rect(26, -80, 9, 56, "#ffffff", { rx: 4.5, sw: 2 }) + S.circle(30.5, -23, 8, c.heat, { sw: 2 }) + S.rect(28.5, -70, 4, 44, c.heat, { sw: 0, stroke: "none" }) +
+      S.path("M35,-70 h3 M35,-58 h3 M35,-46 h3", { sw: 1.6 }) +
+      (o.text ? S.txt(0, -3, o.text, { size: 16, font: "head", fill: c.heat, maxw: 76 }) : ""),
+  });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

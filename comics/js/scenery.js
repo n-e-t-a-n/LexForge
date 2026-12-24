@@ -203,12 +203,29 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   CC.register("island", {
     category: "scenery", label: "Island, rock, reef or atoll (sits on the water)", size: [150, 90], anchor: [75, 76],
     points: { top: [0, -76], center: [0, -10], water: [0, 0] },
-    options: { kind: ["island", "rock", "reef", "atoll"] }, defaults: { kind: "island" },
+    options: { kind: ["island", "rock", "reef", "atoll"], design: ["natural", "artificial", "low-tide", "rising"], high_text: "text", low_text: "text" },
+    defaults: { kind: "island", design: "natural", high_text: "HIGH TIDE", low_text: "LOW TIDE" },
     colors: { sand: "#f2d49b", grass: "#7fb069", rock: "#9aa0a8", water: "#9fd0ee", reef: "#e8836b" },
-    notes: "Anchor is the waterline; put it on a sea backdrop's water point or a maritime-zones zone point. kind: island (sand and a palm tree), rock (bare rock above water), reef (mostly under water) or atoll (a ring of sand around a lagoon). For territory, maritime features and features in dispute.",
+    notes: "Anchor is the waterline; put it on a sea backdrop's water point or a maritime-zones zone point. kind: island (sand and a palm tree), rock (bare rock above water), reef (mostly under water), atoll (a ring of sand around a lagoon). design (replaces the kind): artificial (a platform built on a reef, with buildings and a crane), low-tide (a low-tide elevation: dry at the LOW TIDE line, covered at the HIGH TIDE line; use size 1.2 or more) or rising (the sea swallowing an inhabited island). For territory, maritime features and features in dispute.",
     draw(o, c) {
       const ring = ellipse(0, 2, 72, 11, c.water, { sw: 1.6 });
-      switch (o.kind) {
+      switch (o.design !== "natural" ? o.design : o.kind) {
+        case "artificial": return ring + `<g data-artificial="1">` + ellipse(0, 4, 68, 8, c.reef, { sw: 1.4 }) +
+          poly([[-64, 4], [-56, -16], [56, -16], [64, 4]], "#c9ccd2", { sw: 2.4 }) + path("M-48,-6 H46", { stroke: "#5a5f66", sw: 5 }) + path("M-44,-6 H42", { stroke: "#ffffff", sw: 1.4, dash: "6 5" }) +
+          rect(-48, -40, 34, 24, "#f2f2f2", { sw: 2 }) + [-43, -33, -23].map((x) => rect(x, -34, 6, 7, "#5aa9e6", { sw: 1 })).join("") +
+          path("M-2,-16 V-34", { sw: 3 }) + `<path d="M-14,-34 A12,12 0 0 1 10,-34 Z" fill="#ffffff" stroke="${INK}" stroke-width="2"/>` +
+          path("M34,-16 V-70 M34,-70 H4 M34,-70 H46 M34,-60 L22,-70", { stroke: "#e0a800", sw: 4 }) + path("M10,-70 V-54", { sw: 1.6 }) + rect(5, -54, 10, 7, "#8b5a2b", { sw: 1.4 }) + "</g>";
+        case "low-tide": return `<g data-low-tide="1">` + rect(-72, -48, 144, 60, "#cfe8f7", { sw: 0, stroke: "none" }) + rect(-72, -15, 144, 27, c.water, { sw: 0, stroke: "none" }) +
+          poly([[-58, 12], [-36, -14], [-20, -36], [-6, -30], [8, -34], [24, -12], [42, 12]], c.rock, { sw: 2.2 }) +
+          `<rect x="-58" y="-15" width="100" height="27" fill="${c.water}" fill-opacity="0.45"/>` +
+          path("M-72,-48 H72", { stroke: "#1f5f99", sw: 2.4, dash: "7 4" }) + path("M-72,-15 H-35 M25,-15 H72", { stroke: "#1f5f99", sw: 2.4 }) +
+          CC.svg.txt(0, -54, o.high_text, { size: 12, font: "head", fill: "#1f5f99", maxw: 140 }) + CC.svg.txt(51, -20, o.low_text, { size: 11, font: "head", fill: "#1f5f99", maxw: 48 }) + "</g>";
+        case "rising": return `<g data-rising="1">` + ellipse(0, -2, 56, 10, c.sand, { sw: 2.2 }) +
+          rect(-34, -34, 30, 28, "#f3e3c3", { sw: 2 }) + poly([[-40, -34], [-19, -54], [2, -34]], "#c0622b", { sw: 2 }) + rect(-26, -28, 9, 10, "#5aa9e6", { sw: 1.4 }) +
+          path("M24,-4 Q20,-38 30,-60", { stroke: "#6b4f35", sw: 4 }) +
+          [[-22, -6], [-8, -14], [8, -14], [22, -4]].map(([dx, dy]) => `<path d="M30,-60 q${dx / 2},${dy - 2} ${dx},${dy + 4}" fill="none" stroke="${c.grass}" stroke-width="5" stroke-linecap="round"/>`).join("") +
+          `<path d="M-72,-18 q9,-6 18,0 t18,0 t18,0 t18,0 t18,0 t18,0 t18,0 t18,0 V12 H-72 Z" fill="${c.water}" fill-opacity="0.82" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+          [-58, 58].map((x) => path(`M${x},-20 V-46 M${x - 8},-37 L${x},-46 L${x + 8},-37`, { stroke: "#c62828", sw: 4 })).join("") + "</g>";
         case "rock": return ring + poly([[-40, 0], [-30, -26], [-12, -36], [4, -30], [20, -44], [34, -22], [44, 0]], c.rock, { sw: 2.2 }) +
           path("M-20,-20 l8,-6 M14,-28 l6,8", { stroke: "#6b7078", sw: 1.6 });
         case "reef": return ring + ellipse(0, 0, 58, 9, "#6fb5d9", { sw: 1.4 }) +
@@ -289,6 +306,114 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     },
     "Inside a cell: detention, imprisonment, habeas corpus, a detainee. For the bars in front of the prisoner, add cell-bars after them.",
     (w, h) => ({ cot: [w * 0.21, h - 30 - 44], window: [w * 0.62 + 35, 80] }));
+
+  // ------------------------------------------------------------ nature: forest, logs, farmland, river, empty land
+  const ink = (d, fill, sw = 2) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round"/>`;
+  const stump = (x, y, s, c) => `<g data-stump="1">` + ink(`M${x - 14 * s},${y} Q${x - 9 * s},${y - 4 * s} ${x - 10 * s},${y - 20 * s} H${x + 10 * s} Q${x + 9 * s},${y - 4 * s} ${x + 14 * s},${y} Z`, c.trunk) +
+    ellipse(x, y - 20 * s, 10 * s, 4 * s, c.wood, { sw: 1.8 }) + ellipse(x, y - 20 * s, 5 * s, 2 * s, "none", { stroke: c.trunk, sw: 1.2 }) + "</g>";
+  // a log lying down, its sawn end toward the right
+  const lyingLog = (x, y, len, r, c) => rect(x, y - r * 2, len, r * 2, c.trunk, { rx: r * 0.7, sw: 2 }) + ellipse(x + len - r * 0.6, y - r, r * 0.7, r, c.wood, { sw: 1.8 }) +
+    ellipse(x + len - r * 0.6, y - r, r * 0.3, r * 0.45, "none", { stroke: c.trunk, sw: 1.2 });
+  const tree = (x, y, h, r, leaf, c) => rect(x - r * 0.18, y - h, r * 0.36, h, c.trunk, { sw: 1.6 }) +
+    ink(`M${x - r},${y - h} q${-r * 0.35},${-r * 0.7} ${r * 0.45},${-r * 0.8} q${r * 0.1},${-r * 0.75} ${r * 0.75},${-r * 0.45} q${r * 0.6},${-r * 0.35} ${r * 0.6},${r * 0.45} q${r * 0.65},${r * 0.2} ${r * 0.2},${r * 0.8} q${-r * 0.3},${r * 0.5} ${-r},${r * 0.2} q${-r * 0.55},${r * 0.35} ${-r},${-r * 0.2} Z`, leaf);
+
+  backdrop("forest", "Forest or rainforest (standing or logged)",
+    { sky: "#cfe8f7", far: "#6f9f78", leaf: "#3f8f4e", leaf2: "#5cab4f", trunk: "#7a5230", wood: "#e2c08c", ground: "#7fae4f", soil: "#c29a6b" },
+    (w, h) => h - 30,
+    (w, h, o, c) => {
+      const f = h - 30, logged = o.state === "logged", hz = f - Math.min(f * 0.3, 70);
+      let g = rect(0, 0, w, h, c.sky, none);
+      let far = `M0,${hz}`;
+      for (let x = 0; x < w; x += 40) far += ` Q${Math.min(w, x + 20)},${hz - (logged ? 22 : 46)} ${Math.min(w, x + 40)},${hz}`;
+      g += ink(`${far} V${f} H0 Z`, c.far);
+      if (logged) {
+        g += rect(0, hz, w, f - hz, c.soil, none) + path(`M0,${hz} H${w}`, { sw: 2 });
+        for (let i = 0, x = 26; x < w - 16; x += 52, i++) g += stump(x, i % 2 ? f - 4 : hz + 22, i % 2 ? 1.1 : 0.75, c);
+        for (let x = 60; x + 70 < w; x += 190) g += lyingLog(x, f - 26, 66, 8, c);
+      } else {
+        for (let i = 0, x = 38; x < w - 36; x += 46, i++) g += tree(x, hz + 16, Math.min(f * 0.4, 66 + (i % 3) * 16), 26, c.leaf, c);
+        for (let i = 0, x = 46; x < w - 42; x += 62, i++) g += tree(x, f, Math.min(f * 0.25, 28 + (i % 2) * 14), 30, c.leaf2, c);
+      }
+      return g + rect(0, f, w, h - f, logged ? c.soil : c.ground, none) + path(`M0,${f} H${w}`, { sw: 2 });
+    },
+    "state: standing (a dense forest) or logged (stumps and felled logs): timber licences, deforestation, the right to a balanced ecology.");
+  CC.get("forest").options.state = ["standing", "logged"];
+  CC.get("forest").defaults.state = "standing";
+
+  CC.register("logs", {
+    category: "scenery", label: "Cut logs or stumps (logging)", size: [112, 66], anchor: [56, 64], points: { top: [0, -62], center: [0, -30] },
+    options: { kind: ["pile", "stumps"] }, defaults: { kind: "pile" },
+    colors: { trunk: "#8b5a2b", wood: "#e2c08c", steel: "#c9ccd2" },
+    notes: "Feet-level like a person. kind pile (a stack of cut logs, seen from the sawn ends) or stumps (tree stumps with an axe): logging, timber, a logging licence, illegal cutting.",
+    draw(o, c) {
+      if (o.kind === "stumps") return stump(-30, 0, 1.3, c) + stump(26, 0, 1.6, c) + path("M24,-34 L48,-58", { sw: 7 }) + path("M24,-34 L48,-58", { stroke: c.trunk, sw: 4 }) +
+        ink("M22,-44 L12,-34 Q18,-24 30,-28 L32,-34 Z", c.steel);
+      const end = (x, y) => circle(x, y, 13, c.trunk, { sw: 2.2 }) + circle(x, y, 9, c.wood, { sw: 1.4 }) + circle(x, y, 4.5, "none", { stroke: c.trunk, sw: 1.4 }) + circle(x, y, 1.2, c.trunk, { sw: 0 });
+      return rect(-30, -26, 82, 24, c.trunk, { rx: 8, sw: 2 }) + [[-39, -13], [-13, -13], [13, -13], [39, -13], [-26, -34], [0, -34], [26, -34], [-13, -49], [13, -49]].map(([x, y]) => end(x, y)).join("");
+    },
+  });
+
+  CC.register("crop-field", {
+    category: "scenery", label: "Crop field (damaged or healthy)", size: [176, 100], anchor: [88, 96], points: { top: [0, -96], center: [0, -30], sign: [56, -56] },
+    options: { state: ["damaged", "healthy"], sign: "text" }, defaults: { state: "damaged", sign: "" },
+    colors: { soil: "#b98a5a", green: "#4f9e3f", dead: "#a8842c", wood: "#6b5138" },
+    notes: "Farmland with rows of crops, anchored like a farm. state damaged (withered crops and a bare tree: fumes, drought, pollution) or healthy. sign writes a place on a board.",
+    draw(o, c) {
+      const bad = o.state !== "healthy";
+      let g = poly([[-86, 2], [86, 2], [66, -44], [-66, -44]], c.soil, { sw: 2.4 });
+      g += path("M-52,0 L-40,-42 M-18,0 L-14,-42 M18,0 L14,-42 M52,0 L40,-42", { stroke: "#8f6840", sw: 2 });
+      // a bare dead tree, or a leafy one, at the back left
+      g += path("M-62,-40 V-84 M-62,-62 L-78,-80 M-62,-70 L-46,-90 M-72,-74 L-74,-90", { stroke: c.wood, sw: 5 });
+      if (!bad) g += circle(-70, -78, 12, c.green, { sw: 2 }) + circle(-52, -80, 12, c.green, { sw: 2 }) + circle(-61, -86, 12, c.green, { sw: 2 });
+      for (const [y, s, xs] of [[-32, 0.75, [-30, -2, 26, 50]], [-16, 0.9, [-52, -20, 12, 44]], [0, 1.05, [-68, -34, 2, 36, 68]]])
+        for (const x of xs) {
+          g += bad
+            ? path(`M${x},${y} q${-1 * s},${-14 * s} ${8 * s},${-16 * s} q${6 * s},${1 * s} ${6 * s},${10 * s} M${x},${y - 7 * s} q${-8 * s},${-6 * s} ${-12 * s},${4 * s}`, { stroke: c.dead, sw: 3.2 })
+            : path(`M${x},${y} V${y - 20 * s} M${x},${y - 6 * s} q${-10 * s},${-2 * s} ${-11 * s},${-12 * s} M${x},${y - 8 * s} q${10 * s},${-2 * s} ${11 * s},${-12 * s}`, { stroke: c.green, sw: 3.6 });
+        }
+      if (o.sign) g += path("M56,-42 V-56", { stroke: c.wood, sw: 3 }) + CC.art.signBoard(32, -66, 100, 20, o.sign);
+      return g;
+    },
+  });
+
+  CC.register("river", {
+    category: "scenery", label: "River (winding between two banks)", size: [154, 112], anchor: [77, 106], points: { top: [0, -106], center: [0, -44], left_bank: [-52, -30], right_bank: [52, -30] },
+    options: { state: ["clean", "polluted"] }, defaults: { state: "clean" },
+    colors: { bank: "#8cc63f", water: "#5aa9e6", sludge: "#7a6234", hills: "#7fa88c" },
+    notes: "A named river (label it with a pill). Same size as pollution. state polluted turns the water brown with litter and a dead fish. A river as the border of two States is the map drawing with river true.",
+    draw(o, c) {
+      const bad = o.state === "polluted";
+      const water = "M-8,-78 C24,-66 -40,-46 -20,-30 C-2,-16 -40,-6 -52,4 L40,4 C26,-12 52,-22 24,-38 C2,-50 34,-66 6,-78 Z";
+      let g = ink("M-75,4 V-64 Q-52,-88 -26,-76 Q0,-96 30,-78 Q54,-90 75,-66 V4 Z", c.bank) +
+        ink("M-60,-72 Q-36,-106 -12,-80 M6,-80 Q34,-104 58,-74", c.hills) + ink(water, bad ? c.sludge : c.water);
+      if (bad) return g + `<g data-sludge="1">` + rect(-6, -54, 12, 8, "#e8e1cf", { sw: 1.4 }) + circle(20, -18, 4, "#c62828", { sw: 1.4 }) + circle(-26, -4, 3, "#d7dbe0", { sw: 1.2 }) +
+        ink("M-8,-14 q9,-10 20,0 q-11,10 -20,0 l-8,6 v-12 Z", "#c9ccd2", 1.6) + path("M4,-16 l4,4 M8,-16 l-4,4", { sw: 1.4 }) + "</g>";
+      return g + path("M-4,-62 q6,-4 12,0 M-18,-38 q6,-4 12,0 M2,-20 q6,-4 12,0 M-30,-4 q6,-4 12,0 t12,0", { stroke: "#ffffff", sw: 2 });
+    },
+  });
+
+  // a mushroom cloud standing on a far horizon at (x, y), h tall
+  const mushroom = (x, y, h, c) => {
+    const k = h / 100, P = (px, py) => `${CC.r2(x + px * k)},${CC.r2(y + py * k)}`;
+    return `<g data-mushroom="1">` + ink(`M${P(-30, 0)} Q${P(-10, -6)} ${P(-9, -30)} L${P(-7, -60)} H${CC.r2(x + 7 * k)} L${P(9, -30)} Q${P(10, -6)} ${P(30, 0)} Z`, c.stem) +
+      ink(`M${P(-22, -57)} C${P(-52, -50)} ${P(-56, -82)} ${P(-34, -84)} C${P(-36, -104)} ${P(-6, -108)} ${P(0, -96)} C${P(12, -110)} ${P(40, -100)} ${P(34, -84)} C${P(58, -82)} ${P(52, -50)} ${P(22, -57)} Q${P(0, -66)} ${P(-22, -57)} Z`, c.cloud, 2.4) +
+      ink(`M${P(-30, -70)} Q${P(-14, -60)} ${P(0, -72)} Q${P(16, -60)} ${P(32, -72)}`, "none", 1.8) +
+      ellipse(x, y - 40 * k, 19 * k, 4 * k, "none", { sw: 1.8 }) + ellipse(x, y, 42 * k, 5 * k, c.stem, { sw: 1.8 }) + "</g>";
+  };
+  backdrop("wasteland", "Empty land with a mushroom cloud far off",
+    { sky: "#f6d9a8", land: "#b9a583", crack: "#8d7a5c", cloud: "#f28c28", stem: "#c9a06a" },
+    (w, h) => h - 30,
+    (w, h, o, c) => {
+      const hz = h * 0.66;
+      let g = rect(0, 0, w, hz, c.sky, none) + rect(0, hz, w, h - hz, c.land, none) + path(`M0,${hz} H${w}`, { sw: 2 });
+      if (o.cloud !== false) g += mushroom(w / 2, hz, Math.min(h * 0.46, w * 0.6), c);
+      for (let i = 0, x = 20; x + 46 < w; x += 76, i++) { const y = hz + 16 + (i % 3) * ((h - hz - 30) / 3); g += path(`M${x},${y} l14,5 l10,-3 l16,7 M${x + 24},${y + 2} l-4,9`, { stroke: c.crack, sw: 2 }); }
+      return g;
+    },
+    "A nuclear weapon or its effects, shown far off. cloud false leaves the land empty.",
+    (w, h) => ({ cloud: [w / 2, h * 0.66 - Math.min(h * 0.46, w * 0.6) * 0.8], horizon: [w / 2, h * 0.66] }));
+  CC.get("wasteland").options.cloud = [true, false];
+  CC.get("wasteland").defaults.cloud = true;
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;

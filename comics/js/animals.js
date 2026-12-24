@@ -65,6 +65,56 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     poly([[16, -35], [22, -33], [16, -31]], c.beak, { sw: 1.2 }) + eye(11, -36),
     { head: [10, -34], top: [10, -44] },
     { options: { kind: ["hen", "rooster"] }, defaults: { kind: "hen" }, notes: "Faces right; flip to face left. kind rooster gives a fighting cock (sabong)." });
+
+  // ------------------------------------------------------------ sea life
+  // a thick branch or flipper: an ink line under a slightly thinner colour line
+  const limb = (d, col, w) => path(d, { sw: w + 3.5 }) + path(d, { stroke: col, sw: w });
+
+  animal("giant-clam", "Giant clam", [92, 62], { main: "#e9dcc3", ridge: "#b59f7a", mantle: "#2f8fc4", spot: "#7b52ab" }, (o, c) =>
+    `<path d="M-42,-30 Q-46,-60 -30,-52 Q-24,-66 -10,-54 Q0,-68 12,-54 Q26,-66 32,-52 Q46,-60 42,-30 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` +
+    path("M-26,-50 L-18,-32 M-6,-56 L-3,-33 M16,-55 L11,-33 M31,-49 L23,-32", { stroke: c.ridge, sw: 2.4 }) +
+    `<path d="M-42,-28 Q-32,-42 -22,-30 Q-11,-44 0,-30 Q11,-44 22,-30 Q32,-42 42,-28 Q20,-14 0,-20 Q-20,-14 -42,-28 Z" fill="${c.mantle}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+    [[-24, -26], [-8, -30], [8, -25], [24, -29]].map(([x, y]) => circle(x, y, 2.6, c.spot, { sw: 1 })).join("") +
+    `<path d="M-44,-28 Q-32,-10 -22,-22 Q-11,-8 0,-20 Q11,-8 22,-22 Q32,-10 44,-28 Q42,-2 0,-2 Q-42,-2 -44,-28 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` +
+    path("M-22,-20 L-10,-5 M0,-18 V-5 M22,-20 L10,-5", { stroke: c.ridge, sw: 2.4 }),
+    { head: [0, -30], top: [0, -60] },
+    { notes: "A giant clam, for endangered marine life, poaching and harm to the reef. A person can hold it (holds: giant-clam)." });
+
+  animal("coral", "Coral", [96, 84], { main: "#ef6f6c", second: "#f2a03d", bleached: "#d9d5cc", rock: "#8d8f96" }, (o, c) => {
+    const rock = `<path d="M-46,-1 Q-40,-18 -20,-14 Q0,-22 20,-14 Q42,-18 46,-1 Z" fill="${c.rock}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+    if (o.state === "damaged") return `<g data-broken="1">` + limb("M-22,-12 V-34 M-22,-24 L-34,-34", c.bleached, 8) + limb("M6,-14 V-28 L16,-38", c.bleached, 9) +
+      limb("M28,-12 L32,-26", c.bleached, 7) + path("M-28,-37 l5,4 l4,-5 l4,4 M11,-37 l4,4 l3,-5", { sw: 2 }) + "</g>" + rock +
+      limb("M-44,-6 L-30,-4 M34,-5 L44,-10 M-8,-5 L8,-8", c.bleached, 5);
+    return limb("M22,-12 V-44 L12,-58 M22,-36 L38,-50 V-66 M22,-48 L26,-70", c.second, 8) +
+      limb("M-18,-12 V-48 L-36,-62 V-72 M-18,-38 L-4,-54 V-76 M-28,-55 L-40,-52 M-4,-60 L6,-68", c.main, 9) + rock;
+  }, { top: [0, -80], center: [0, -40] },
+  { options: { state: ["alive", "damaged"] }, defaults: { state: "alive" },
+    notes: "Coral on a rock. state damaged draws it broken and bleached: a destroyed reef, dredging, blast or cyanide fishing. Put several for a reef." });
+
+  animal("sea-turtle", "Sea turtle", [108, 80], { main: "#4f9a5c", shell: "#8a6a32", plate: "#b08d47" }, (o, c) => {
+    const skin = (d) => `<path d="${d}" fill="${c.main}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+    return skin("M8,-58 Q22,-82 44,-76 Q34,-62 22,-52 Z") + skin("M8,-22 Q22,2 44,-4 Q34,-18 22,-28 Z") +
+      skin("M-22,-56 Q-34,-72 -46,-68 Q-44,-56 -30,-48 Z") + skin("M-22,-24 Q-34,-8 -46,-12 Q-44,-24 -30,-32 Z") + skin("M-36,-44 L-52,-40 L-36,-36 Z") +
+      ellipse(38, -40, 15, 11, c.main, { sw: 2.2 }) + eye(43, -45) + eye(43, -35) +
+      ellipse(-6, -40, 34, 25, c.shell, { sw: 2.6 }) +
+      poly([[-18, -48], [-6, -54], [6, -48], [6, -32], [-6, -26], [-18, -32]], c.plate, { sw: 1.8 }) +
+      path("M-6,-54 V-65 M6,-48 L18,-57 M6,-32 L18,-23 M-6,-26 V-15 M-18,-32 L-31,-23 M-18,-48 L-31,-57", { sw: 1.8 });
+  }, { head: [38, -40], top: [0, -76], center: [-6, -40] },
+  { notes: "A sea turtle seen from above, for endangered species, poaching and marine life. Faces right; flip to face left. A person can hold it." });
+
+  animal("dolphin", "Dolphin or whale (in the water)", [124, 84], { main: "#6f8fae", belly: "#e8eef3", water: "#5aa9e6" }, (o, c) => {
+    const skin = (d, fill = c.main) => `<path d="${d}" fill="${fill}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>`;
+    const sea = skin("M-60,-2 Q-60,-14 -48,-14 Q-38,-22 -26,-13 Q-12,-20 0,-13 Q14,-20 28,-13 Q40,-22 50,-13 Q60,-14 60,-2 Z", c.water);
+    if (o.kind === "whale") return `<g data-spout="1">` + limb("M22,-58 Q22,-76 8,-78 M22,-58 Q22,-76 36,-78 M22,-58 V-74", c.water, 4) + "</g>" +
+      skin("M-38,-20 Q-54,-32 -48,-48 Q-60,-52 -60,-66 Q-48,-66 -42,-56 Q-36,-68 -24,-66 Q-26,-52 -40,-48 Q-36,-36 -24,-34 Q-10,-60 22,-58 Q58,-54 56,-20 Q50,-6 10,-8 Q-22,-8 -38,-20 Z") +
+      skin("M-8,-14 Q20,-28 55,-24 Q50,-6 10,-8 Q-2,-9 -8,-14 Z", c.belly) + path("M32,-30 Q42,-26 54,-30", { sw: 2 }) + eye(36, -40) +
+      skin("M2,-18 Q-4,-4 -16,-4 Q-12,-14 -6,-20 Z") + sea;
+    return skin("M-40,-14 Q-48,-10 -58,-14 Q-52,-22 -44,-22 Q-46,-30 -56,-34 Q-42,-38 -36,-28 Q-28,-60 4,-66 Q10,-78 -2,-82 Q22,-82 24,-65 Q34,-61 40,-52 Q48,-46 59,-38 Q58,-32 50,-34 Q42,-34 36,-32 Q18,-44 -4,-38 Q-24,-32 -34,-18 Z") +
+      skin("M36,-32 Q18,-44 -4,-38 Q-24,-32 -34,-18 Q-22,-44 4,-47 Q24,-50 36,-40 Q44,-35 59,-38 Q58,-32 50,-34 Z", c.belly) +
+      skin("M10,-41 Q10,-26 -4,-22 Q-2,-32 0,-39 Z") + eye(35, -48) + sea;
+  }, { head: [36, -46], top: [6, -80], center: [0, -40] },
+  { options: { kind: ["dolphin", "whale"] }, defaults: { kind: "dolphin" },
+    notes: "A dolphin leaping, or a whale with a spout: marine mammals, their protection or standing to sue for them. Faces right; flip to face left." });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;
