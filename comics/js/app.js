@@ -150,7 +150,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
 
   // The report form's address with its first box holding the comic's name and link; '' while it is not set up.
   app.reportUrl = function (form, entry, name, link) {
-    const base = String(form || "").trim().split(/[?#]/)[0], box = String(entry || "").replace(/\D/g, "");
+    const given = String(form || "").trim();
+    if (/^https:\/\/forms\.gle\//i.test(given)) return given;  // a short link can't carry a filled-in answer
+    // a pasted editing address (.../edit) would ask a student for permission
+    const base = given.split(/[?#]/)[0].replace(/\/edit(\/.*)?$/, "/viewform"), box = String(entry || "").replace(/\D/g, "");
     if (!base || !box) return "";
     return `${base}?${new URLSearchParams({ usp: "pp_url", [`entry.${box}`]: `${name} \u00b7 ${link}` })}`;
   };
