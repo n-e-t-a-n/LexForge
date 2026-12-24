@@ -276,10 +276,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
         [-1, 1].map((s) => poly([[2 * s, -68], [11 * s, -70], [12 * s, -63], [3 * s, -62]], a, { sw: 1.3 })).join("") +
         path("M-14,-66 L11,-36", { stroke: "#5a4326", sw: 3.4 }) + rect(-17, -36, 34, 6, "#5a4326", { sw: 1.4 }) + rect(-4, -36, 8, 6, "#d4a017", { sw: 1 }) +
         rect(-15, -38, 8, 10, "#6b5132", { rx: 1.5, sw: 1.4 }) + rect(7, -38, 8, 10, "#6b5132", { rx: 1.5, sw: 1.4 });
-      // basketball jersey: a sleeveless top with a big number (the arms are drawn bare, the shorts with the legs)
+      // basketball jersey: a sleeveless top with a trimmed neckline and side stripes, no number (the arms are drawn bare, the shorts with the legs)
       case "basketball": return rect(-17, -70, 34, 42, c.skin, { rx: 11 }) +
         `<g data-jersey="1"><path d="M-13,-69 L-7,-70 Q0,-58 7,-70 L13,-69 Q11,-57 17,-53 V-29 H-17 V-53 Q-11,-57 -13,-69 Z" fill="${m}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>` +
-        path("M-16,-33 H16", { stroke: a, sw: 2.4 }) + txt(0, -39, "7", { size: 16, font: "head", fill: a }) + "</g>";
+        `<g data-trim="1">` + path("M-7,-66.5 Q0,-54.5 7,-66.5 M-13.5,-52 V-34 M13.5,-52 V-34 M-16,-33 H16", { stroke: a, sw: 2.4 }) + "</g></g>";
       // firefighter's turnout coat with reflective bands
       case "firefighter": return `<g data-turnout="1">` + rect(-19, -70, 38, 49, m, { rx: 9 }) + path("M0,-68 V-22", { sw: 1.8 }) +
         rect(-19, -49, 38, 6, a, { sw: 1.2 }) + rect(-19, -31, 38, 6, a, { sw: 1.2 }) + path("M-18,-46 H18 M-18,-28 H18", { stroke: "#c9ccd2", sw: 1.8 }) +
