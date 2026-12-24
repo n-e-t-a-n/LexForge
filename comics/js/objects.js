@@ -720,6 +720,171 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     `<circle cx="-8" cy="-42" r="22" fill="${c.lens}" fill-opacity="0.6" stroke="${INK}" stroke-width="7"/>` + circle(-8, -42, 22, "none", { stroke: c.rim, sw: 4 }) +
     path("M-20,-50 Q-16,-58 -6,-58", { stroke: "#ffffff", sw: 2.4 }),
     { notes: "Examining evidence, reading a contract or statute closely, interpretation, investigation, due diligence. Point the lens at a document or a person.", points: { top: [-8, -68], lens: [-8, -42] } });
+
+  // things the second round of writers asked for
+  const ropeLen = (o) => CC.clamp(CC.num(o.length, 160), 60, 500);
+  const label = (t, x, y, w, max, fill) => (t ? txt(x, y, t, { size: fit(t, w, max, 0.6), maxw: w + 2, fill: fill || INK }) : "");
+  const line2 = (d, col, w = 3) => path(d, { stroke: INK, sw: w + 3 }) + path(d, { stroke: col, sw: w });
+
+  obj("fax-machine", "Fax machine", [70, 58], { main: "#d9dde3", panel: "#4b5563" }, (o, c) =>
+    rect(-14, -58, 34, 30, "#ffffff", { sw: 2 }) + path("M-8,-50 H14 M-8,-43 H10 M-8,-36 H14", { stroke: "#8a8a94", sw: 2.4 }) +
+    poly([[-33, 0], [-30, -30], [30, -30], [33, 0]], c.main) + rect(-18, -33, 42, 7, c.panel, { rx: 2, sw: 1.8 }) +
+    rect(-30, -36, 12, 30, c.panel, { rx: 6, sw: 2 }) + rect(-32, -37, 16, 10, c.panel, { rx: 4, sw: 2 }) + rect(-32, -14, 16, 10, c.panel, { rx: 4, sw: 2 }) +
+    [-7, 3, 13].map((x) => [-19, -10].map((y) => rect(x, y, 6, 5, "#ffffff", { rx: 1, sw: 1.2 })).join("")).join("") + circle(26, -14, 3, "#c62828", { sw: 1.2 }),
+    { notes: "Something sent by fax: a faxed notice, request, order or trade instruction. Put an arrow from it to whoever received the message." });
+
+  obj("rifle", "Rifle (assault rifle, points right)", [92, 40], { main: "#3a3f47", wood: "#8a5a33" }, (o, c) =>
+    poly([[-44, -28], [-24, -32], [-22, -20], [-30, -18], [-43, -10]], c.wood, { sw: 2 }) +
+    rect(-24, -33, 40, 13, c.main, { rx: 2, sw: 2 }) + rect(16, -31, 18, 10, c.wood, { rx: 2, sw: 2 }) +
+    rect(34, -29, 11, 5, c.main, { sw: 1.6 }) + path("M38,-29 V-36 M-6,-33 V-37 H10 V-33", { sw: 3 }) +
+    poly([[-18, -20], [-9, -20], [-14, -3], [-23, -5]], c.wood, { sw: 2 }) + path("M-9,-20 Q-5,-12 0,-20", { sw: 2 }) +
+    `<path d="M3,-20 H14 Q16,-8 24,-2 L14,0 Q4,-8 3,-20 Z" fill="${c.main}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
+    { points: { muzzle: [45, -26], handle: [-15, -12], center: [0, -20] },
+      notes: "A soldier's, rebel's or hijacker's assault rifle: armed force, a hijacking, a shooting in an armed conflict. It points right (flip to point left). For a handgun use gun. A person holding it: holds_scale about 1.8." });
+
+  obj("rice-sack", "Sack of rice", [56, 66], { main: "#d8b878", tie: "#8a5a33" }, (o, c) =>
+    `<path d="M-12,-52 L-20,-66 Q-8,-60 0,-65 Q8,-60 20,-66 L12,-52 Q28,-44 27,-20 Q30,-2 18,0 H-18 Q-30,-2 -27,-20 Q-28,-44 -12,-52 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>` +
+    rect(-13, -55, 26, 6, c.tie, { rx: 3, sw: 1.8 }) + label(o.text, 0, -20, 44, 17) +
+    path("M-19,-9 h6 M13,-9 h6 M-18,-38 h5 M13,-38 h5", { stroke: "#00000040", sw: 1.6 }),
+    { options: { text: "text" }, defaults: { text: "RICE" },
+      notes: "A sack of rice or other grain or produce: palay, a harvest, a sale or delivery of rice, sugar, fertilizer. text is printed on the sack; keep it to one short word." });
+
+  const bloom = (x, y, col) => [0, 72, 144, 216, 288].map((d) => { const a = ((d - 90) * Math.PI) / 180;
+    return circle(x + 5.6 * Math.cos(a), y + 5.6 * Math.sin(a), 5, col, { sw: 1.6 }); }).join("") + circle(x, y, 3.6, "#f2c230", { sw: 1.4 });
+  obj("cut-flowers", "Cut flowers (a bunch in a pail)", [56, 72], { main: "#9aa3ad", flower: "#d1495b", flower2: "#8e6bb0", leaf: "#3f8f4f" }, (o, c) =>
+    line2("M-6,-28 L-15,-52 M0,-28 V-58 M6,-28 L15,-50", c.leaf, 2.6) + ellipse(-10, -34, 9, 4, c.leaf, { sw: 1.6 }) + ellipse(10, -34, 9, 4, c.leaf, { sw: 1.6 }) +
+    bloom(-16, -54, c.flower) + bloom(1, -61, c.flower2) + bloom(16, -51, c.flower) +
+    poly([[-17, -30], [17, -30], [13, 0], [-13, 0]], c.main) + rect(-19, -33, 38, 6, c.main, { rx: 2, sw: 2 }),
+    { notes: "Cut flowers: a backyard flower business, flowers sold on commission, a gift of flowers, a garden crop. A person can hold it." });
+
+  const gem = (x, y, r, fill) => poly([[x - r, y], [x - r * 0.5, y - r * 0.7], [x + r * 0.5, y - r * 0.7], [x + r, y], [x, y + r]], fill, { sw: 1.4 });
+  obj("jewelry", "Jewelry (ring, necklace or a tray of pieces)", [60, 56], { main: "#f2c230", gem: "#6fd0f0", tray: "#7a2e4a" }, (o, c) => {
+    const ring = (x, y, r) => circle(x, y, r, "none", { stroke: INK, sw: 7 }) + circle(x, y, r, "none", { stroke: c.main, sw: 4 }) + gem(x, y - r - 4, r * 0.55, c.gem);
+    const chain = (s, dy) => { const d = `M${-24 * s},${dy} Q${-22 * s},${dy + 34 * s} 0,${dy + 36 * s} Q${22 * s},${dy + 34 * s} ${24 * s},${dy}`;
+      return line2(d, c.main, 3 * Math.max(0.7, s)) + gem(0, dy + 40 * s, 10 * s, c.gem); };
+    if (o.design === "ring") return `<g data-ring="1">${ring(0, -19, 16)}</g>`;
+    if (o.design === "necklace") return `<g data-necklace="1">${chain(1, -51)}</g>`;
+    return `<g data-tray="1">` + rect(-29, -38, 58, 38, c.tray, { rx: 4, sw: 2.4 }) + rect(-24, -33, 48, 28, "#f6e7d0", { rx: 2, sw: 1.4 }) +
+      chain(0.45, -30) + circle(-16, -13, 5, "none", { stroke: c.main, sw: 3 }) + gem(-16, -20, 3.6, c.gem) + circle(16, -13, 5, "none", { stroke: c.main, sw: 3 }) + gem(16, -20, 3.6, "#e0392b") + "</g>";
+  }, { options: { design: ["tray", "ring", "necklace"] }, defaults: { design: "tray" },
+    notes: "Jewelry given to be sold, pledged or delivered: design tray (several pieces), ring or necklace. For a marriage bond use rings. A person can hold it." });
+
+  obj("gift-box", "Gift box (wrapped with a ribbon)", [56, 60], { main: "#3e8ed0", ribbon: "#d1495b" }, (o, c) =>
+    rect(-24, -38, 48, 38, c.main, { rx: 2, sw: 2.4 }) + rect(-28, -47, 56, 11, c.main, { rx: 2, sw: 2.4 }) + rect(-5, -47, 10, 47, c.ribbon, { sw: 1.8 }) +
+    `<path d="M0,-47 C-6,-62 -24,-60 -18,-50 Q-12,-45 0,-47 C12,-45 18,-50 18,-50 C24,-60 6,-62 0,-47 Z" fill="${c.ribbon}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>` +
+    circle(0, -48, 4, c.ribbon, { sw: 1.8 }) + (o.text ? rect(-22, -28, 44, 16, "#ffffff", { rx: 2, sw: 1.6 }) + label(o.text, 0, -16.5, 38, 11) : ""),
+    { options: { text: "text" }, defaults: { text: "" },
+      notes: "A gift or donation: a present to a child, a donation, a benefit given freely. text puts a short tag on the front. A person can hold it." });
+
+  obj("raffle-drum", "Raffle drum (drawing of lots)", [78, 74], { main: "#f2c230", stand: "#8a5a33" }, (o, c) =>
+    line2("M-28,-40 L-34,-2 M-28,-40 L-18,-2 M28,-40 L18,-2 M28,-40 L34,-2", c.stand, 4) +
+    poly([[-30, -40], [-18, -66], [18, -66], [30, -40], [18, -14], [-18, -14]], "#fff6d8", { sw: 3 }) +
+    [[-14, -28, -12], [0, -24, 15], [13, -30, -25], [-4, -36, 30], [8, -45, 8], [-15, -45, -30]].map(([x, y, a], i) =>
+      `<rect x="${x - 5}" y="${y - 3.5}" width="10" height="7" fill="${["#e0392b", "#3e8ed0", "#2f8f5b"][i % 3]}" stroke="${INK}" stroke-width="1.2" transform="rotate(${a} ${x} ${y})"/>`).join("") +
+    line2("M-30,-40 L-18,-66 H18 L30,-40 L18,-14 H-18 Z", c.main, 4) + circle(-30, -40, 4, c.stand, { sw: 1.8 }) + line2("M30,-40 H36 V-52", "#9aa3ad", 3) + circle(36, -54, 3.6, "#c62828", { sw: 1.4 }),
+    { notes: "A raffle or drawing of lots: the raffle of a case to a branch or a division, a lottery, a random selection." });
+
+  obj("wheelchair", "Wheelchair (empty, or with a seated person)", [76, 66], { main: "#2f3e5c", wheel: "#9aa3ad" }, (o, c) =>
+    line2("M-16,-64 H-9 V-20 H26 L34,-5 H44", "#9aa3ad", 3.4) + rect(-13, -58, 9, 34, c.main, { rx: 3, sw: 2 }) + rect(-9, -20, 34, 7, c.main, { rx: 3, sw: 2 }) +
+    circle(-3, -22, 21, "none", { stroke: INK, sw: 7 }) + circle(-3, -22, 21, "none", { stroke: c.wheel, sw: 3 }) +
+    path("M-3,-41 V-3 M-22,-22 H16 M-16,-35 L10,-9 M10,-35 L-16,-9", { stroke: INK, sw: 1.6 }) + circle(-3, -22, 4, c.wheel, { sw: 1.8 }) +
+    circle(31, -7, 6.5, c.wheel, { sw: 3 }),
+    { anchor: [28, 66], points: { seat: [12, -18], top: [10, -66], center: [10, -33] },
+      notes: "A wheelchair: paralysis, disability, a grave injury or illness. To seat someone, draw it first and then the person in pose 'sit' at the same y and 12 to the right, as with chair." });
+
+  obj("paint-cans", "Paint cans and solvent drum", [70, 62], { main: "#c9ced6", paint: "#e0392b", drum: "#2e6db4" }, (o, c) =>
+    rect(2, -60, 31, 60, c.drum, { rx: 3, sw: 2.4 }) + path("M2,-42 H33 M2,-18 H33", { sw: 2 }) + rect(8, -65 + 3, 8, 4, c.drum, { sw: 1.4 }) +
+    poly([[17.5, -40], [28, -30], [17.5, -20], [7, -30]], "#ffd23f", { sw: 1.8 }) + path("M17.5,-36 V-29 M17.5,-24.5 V-24", { sw: 2.6 }) +
+    rect(-35, -34, 40, 34, c.main, { rx: 2, sw: 2.4 }) + ellipse(-15, -34, 20, 5, c.paint, { sw: 2 }) +
+    `<path d="M-30,-33 Q-31,-20 -27,-20 Q-24,-20 -24,-27 Q-21,-30 -17,-29 V-31 Z" fill="${c.paint}" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/>` +
+    path("M-33,-34 Q-15,-56 3,-34", { sw: 2 }) + (o.text ? rect(-32, -18, 34, 13, "#ffffff", { sw: 1.4 }) + label(o.text, -15, -8.5, 30, 9) : ""),
+    { options: { text: "text" }, defaults: { text: "PAINT" },
+      notes: "Paint, thinner and solvents: exposure to chemicals at work, painting duties, hazardous substances. text is on the can label." });
+
+  obj("ear", "Ear (hearing, or hearing loss)", [56, 64], { main: "#eabf96", mark: "#c62828" }, (o, c) =>
+    `<path d="M-14,-30 C-24,-52 -8,-64 6,-61 C24,-57 26,-36 15,-25 C8,-18 12,-6 0,-3 C-10,-1 -15,-8 -14,-30 Z" fill="${c.main}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` +
+    path("M-6,-32 C-12,-48 0,-54 8,-51 C18,-46 15,-36 8,-31 C2,-27 6,-20 -1,-17 M-4,-36 Q3,-42 6,-36", { sw: 2.6 }) +
+    (o.state === "lost" ? `<g data-lost="1">${line2("M-24,-6 L24,-58", c.mark, 6)}</g>`
+      : `<g data-sound="1">${path("M-20,-44 Q-26,-33 -20,-22 M-24,-52 Q-32,-33 -24,-14", { stroke: "#2e6db4", sw: 2.6 })}</g>`),
+    { anchor: [30, 64], options: { state: ["hearing", "lost"] }, defaults: { state: "hearing" },
+      notes: "An ear: hearing, something overheard, a hearing test. state lost (red slash) for hearing loss or deafness." });
+
+  obj("gold-bars", "Gold bars (a stack)", [70, 46], { main: "#f2c230", shine: "#ffe680" }, (o, c) =>
+    [[-33, -14], [1, -14], [-16, -29]].map(([x, y]) => poly([[x, y + 14], [x + 6, y], [x + 26, y], [x + 32, y + 14]], c.main, { sw: 2.2 }) +
+      path(`M${x + 8},${y + 4} H${x + 19}`, { stroke: c.shine, sw: 3 })).join("") +
+    path("M20,-45 V-35 M15,-40 H25", { stroke: c.main, sw: 2.6 }),
+    { notes: "Gold bars or bullion: gold bought, sold or invested in, a gold trading scheme, buried treasure, great wealth." });
+
+  obj("news-camera", "News camera with microphone", [80, 66], { main: "#3a3f47", flag: "#c62828" }, (o, c) =>
+    line2("M-6,-26 L-18,-2 M-6,-26 V-2 M-6,-26 L8,-2", "#9aa3ad", 3) +
+    rect(-26, -52, 40, 27, c.main, { rx: 4, sw: 2.4 }) + poly([[14, -46], [28, -53], [28, -25], [14, -32]], c.main, { sw: 2.2 }) + ellipse(28, -39, 4, 14, "#9fd3ff", { sw: 2 }) +
+    path("M-20,-52 V-60 H4 V-52", { sw: 3.4 }) + circle(-18, -44, 3, "#ff4d4d", { sw: 1.2 }) + rect(-37, -48, 11, 12, c.main, { rx: 2, sw: 2 }) +
+    (o.text ? rect(-23, -40, 34, 12, c.flag, { rx: 2, sw: 1.4 }) + label(o.text, -6, -31, 30, 9, "#ffffff") : "") +
+    line2("M28,-2 V-14", "#9aa3ad", 3) + rect(22, -16, 12, 8, c.flag, { sw: 1.6 }) + ellipse(28, -21, 7, 8, "#4b5563", { sw: 2 }),
+    { options: { text: "text" }, defaults: { text: "NEWS" },
+      notes: "The press or a TV station: a news bureau, a reporter's work, media coverage, a broadcast. text is the label on the camera." });
+
+  obj("birthday-cake", "Birthday cake (with an age on top)", [70, 66], { main: "#f6d7b8", icing: "#f4a6c0", candle: "#3e8ed0" }, (o, c) => {
+    const flame = (x, y) => `<path d="M${x},${y - 9} Q${x + 5},${y - 2} ${x},${y} Q${x - 5},${y - 2} ${x},${y - 9} Z" fill="#ffb020" stroke="${INK}" stroke-width="1.3"/>`;
+    return rect(-33, -5, 66, 5, "#d9dde3", { rx: 2, sw: 1.8 }) + rect(-29, -32, 58, 27, c.main, { rx: 3, sw: 2.4 }) +
+      `<path d="M-29,-30 Q-29,-36 -23,-36 H23 Q29,-36 29,-30 V-24 Q24,-18 19,-24 Q14,-30 9,-24 Q4,-16 -2,-24 Q-8,-30 -13,-23 Q-19,-17 -23,-24 L-29,-24 Z" fill="${c.icing}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>` +
+      (o.text ? rect(-15, -57, 30, 21, "#ffffff", { rx: 4, sw: 2 }) + label(o.text, 0, -41, 26, 17) + flame(0, -57)
+        : [-16, 0, 16].map((x) => rect(x - 2.5, -52, 5, 16, c.candle, { sw: 1.4 }) + flame(x, -52)).join(""));
+  }, { options: { text: "text" }, defaults: { text: "" },
+    notes: "A birthday: reaching the retirement age, the age of majority, a minor turning 18. text puts that age on a topper (for example 60); leave it empty for plain candles." });
+
+  obj("gold-watch", "Gold watch (retirement gift)", [44, 70], { main: "#f2c230", face: "#ffffff" }, (o, c) =>
+    poly([[-9, -48], [-11, -68], [11, -68], [9, -48]], c.main, { sw: 2.2 }) + poly([[-9, -22], [-11, -2], [11, -2], [9, -22]], c.main, { sw: 2.2 }) +
+    path("M-10,-62 H10 M-10,-55 H10 M-10,-15 H10 M-10,-8 H10", { sw: 1.4 }) + rect(17, -39, 5, 8, c.main, { rx: 1.5, sw: 1.6 }) +
+    circle(0, -35, 19, c.main, { sw: 2.4 }) + circle(0, -35, 13, c.face, { sw: 1.8 }) + path("M0,-44 V-35 L7,-31", { sw: 2.4 }) + circle(0, -35, 1.8, INK, { sw: 0 }),
+    { notes: "A watch given at retirement: retirement, long service, a farewell. Also a watch as a valuable item. A person can hold it." });
+
+  obj("rope", "Rope (a coil, or pulled tight)", [62, 40], { main: "#d9b36c", ribbon: "#c62828" }, (o, c) => {
+    const twist = (x0, x1, y) => { let d = ""; for (let x = x0; x < x1; x += 9) d += `M${x},${y + 3} l5,-6 `; return path(d, { stroke: "#8a6a35", sw: 1.5 }); };
+    if (o.kind === "coil") return `<g data-coil="1">` + [[-8, 26], [-15, 24], [-22, 22], [-29, 19]].map(([y, rx]) =>
+      ellipse(0, y + 0, rx, 8, "none", { stroke: INK, sw: 8 }) + ellipse(0, y, rx, 8, "none", { stroke: c.main, sw: 5 })).join("") + line2("M19,-29 Q34,-24 30,-4", c.main, 5) + "</g>";
+    const h = ropeLen(o) / 2;
+    return `<g data-taut="1">` + line2(`M${-h + 5},-12 H${h - 5}`, c.main, 5) + twist(-h + 8, h - 12, -12) +
+      poly([[-7, -13], [7, -13], [10, 0], [0, -5], [-10, 0]], c.ribbon, { sw: 1.8 }) + rect(-5, -18, 10, 11, c.ribbon, { sw: 1.8 }) + "</g>";
+  }, { options: { kind: ["coil", "taut"], length: "number" }, defaults: { kind: "coil", length: 160 },
+    sizeFor: (o) => (o.kind === "coil" ? [62, 40] : [ropeLen(o), 24]), anchorFor: (o) => (o.kind === "coil" ? [31, 40] : [ropeLen(o) / 2, 24]),
+    pointsFor: (o) => (o.kind === "coil" ? { top: [0, -40], center: [0, -18] } : { left: [-ropeLen(o) / 2 + 5, -12], right: [ropeLen(o) / 2 - 5, -12], center: [0, -12] }),
+    anchor: [31, 40], notes: "Rope. kind taut is a tug of war (a fight over a child or property): length is 60 to 500; set its y about 34 above the people's feet so it runs through the hands of two people in pose 'pull'. kind coil is a rope lying ready: restraint, tying up. To tie a person up use the person accessory 'rope'." });
+
+  obj("ice-pack", "Ice pack (cooling off)", [58, 58], { main: "#6fb8ee", cap: "#2e6db4" }, (o, c) =>
+    `<path d="M-9,-42 Q-30,-36 -27,-18 Q-26,0 0,-1 Q26,0 27,-18 Q30,-36 9,-42 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
+    rect(-9, -47, 18, 7, c.main, { sw: 2 }) + rect(-13, -56, 26, 10, c.cap, { rx: 3, sw: 2 }) + path("M-6,-56 V-46 M0,-56 V-46 M6,-56 V-46", { sw: 1.2 }) +
+    [0, 60, 120].map((d) => { const a = (d * Math.PI) / 180, dx = CC.r2(12 * Math.cos(a)), dy = CC.r2(12 * Math.sin(a));
+      return path(`M${-dx},${-21 - dy} L${dx},${-21 + dy}`, { stroke: "#ffffff", sw: 3.4 }); }).join("") + path("M-19,-28 Q-16,-35 -10,-37", { stroke: "#ffffff", sw: 2.6 }),
+    { notes: "Cooling off: a cooling-off period before a case goes on, calming a quarrel. Also first aid for an injury." });
+
+  obj("school-bag", "School bag (backpack)", [52, 62], { main: "#e0392b", pocket: "#f2c230" }, (o, c) =>
+    path("M-9,-50 V-59 H9 V-50", { sw: 4 }) + line2("M-19,-40 Q-28,-24 -20,-6 M19,-40 Q28,-24 20,-6", c.main, 3) +
+    `<path d="M-21,0 V-34 Q-21,-53 0,-53 Q21,-53 21,-34 V0 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
+    rect(-15, -25, 30, 21, c.pocket, { rx: 5, sw: 2 }) + path("M-10,-18 H10 M-17,-35 Q0,-41 17,-35", { sw: 1.8 }) +
+    poly([[9, -46], [9, -57], [17, -57], [17, -46]], "#3e8ed0", { sw: 1.6 }) + poly([[9, -57], [13, -62], [17, -57]], "#f6d7b8", { sw: 1.6 }) + path("M11.5,-60 L13,-61.5 L14.5,-60", { sw: 2 }),
+    { notes: "A child's school bag: schooling, school needs, a child's support and education, a pupil. A person can hold it." });
+
+  obj("sea-mine", "Sea mine (naval mine)", [76, 96], { main: "#3f4650", water: "#4f9ed9" }, (o, c) => {
+    const horns = [-90, -45, 0, 45, 135, 180, 225].map((d) => { const a = (d * Math.PI) / 180, x = (r) => CC.r2(r * Math.cos(a)), y = (r) => CC.r2(-54 + r * Math.sin(a));
+      return path(`M${x(22)},${y(22)} L${x(32)},${y(32)}`, { stroke: INK, sw: 8 }) + circle(x(33), y(33), 4.4, c.main, { sw: 2 }); }).join("");
+    return path("M0,-30 V-4", { stroke: INK, sw: 3.6, dash: "5 3" }) + rect(-13, -7, 26, 7, c.main, { rx: 2, sw: 2 }) + horns +
+      circle(0, -54, 25, c.main, { sw: 2.8 }) + path("M-25,-54 Q0,-46 25,-54", { stroke: "#9aa3ad", sw: 2 }) + path("M-15,-64 Q-10,-72 -2,-73", { stroke: "#ffffff", sw: 3 }) +
+      path("M-34,-12 q6,-5 11,0 t11,0 M12,-12 q6,-5 11,0 t11,0", { stroke: c.water, sw: 3 });
+  }, { notes: "A naval mine: mining of ports or waters, a minefield in a strait, a blockade. Put it on or just below the sea." });
+
+  obj("wine-bottles", "Wine and liquor bottles", [62, 72], { main: "#2f6f3f", second: "#7a2e4a", third: "#c98a2e", label: "#fbf6e6" }, (o, c) => {
+    const bottle = (x, h, col) => `<path d="M${x - 9},0 V${-h + 28} Q${x - 9},${-h + 20} ${x - 3.5},${-h + 17} V${-h} H${x + 3.5} V${-h + 17} Q${x + 9},${-h + 20} ${x + 9},${-h + 28} V0 Z" fill="${col}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` +
+      rect(x - 3.5, -h, 7, 7, "#d4a017", { sw: 1.4 }) + rect(x - 9, -28, 18, 16, c.label, { sw: 1.6 }) + path(`M${x - 5},-22 H${x + 5} M${x - 5},-17 H${x + 3}`, { sw: 1.2 });
+    return bottle(-19, 58, c.second) + bottle(19, 54, c.third) + bottle(0, 72, c.main);
+  }, { notes: "Wine or liquor: imported bottles, a shipment of alcoholic drinks, a customs or tax case on liquor, drinking." });
+
+  obj("baptism-font", "Baptism font", [56, 70], { main: "#d9d4c7", water: "#8fd0f0" }, (o, c) =>
+    poly([[-18, 0], [-14, -8], [14, -8], [18, 0]], c.main, { sw: 2.2 }) + rect(-7, -38, 14, 30, c.main, { sw: 2.2 }) +
+    `<path d="M-27,-52 H27 Q24,-36 8,-34 H-8 Q-24,-36 -27,-52 Z" fill="${c.main}" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>` +
+    ellipse(0, -52, 27, 5.5, c.water, { sw: 2.4 }) + path("M0,-48 V-38 M-4,-45 H4", { sw: 2.4 }) +
+    [[-9, -63], [1, -68], [10, -62]].map(([x, y]) => `<path d="M${x},${y - 5} Q${x + 4},${y + 1} ${x},${y + 2} Q${x - 4},${y + 1} ${x},${y - 5} Z" fill="${c.water}" stroke="${INK}" stroke-width="1.2"/>`).join(""),
+    { notes: "A baptism: a christening, a baptismal record or certificate, a child's recognition. Stand a priest beside it and a parent carrying the baby." });
 })(CC);
 
 if (typeof module !== "undefined") module.exports = CC;
