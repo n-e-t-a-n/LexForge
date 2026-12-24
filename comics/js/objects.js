@@ -224,6 +224,172 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }, { options: { title: "text" }, defaults: { title: "WRIT" },
     notes: "A paper that comes from a court: a writ of execution, attachment, habeas corpus, amparo or injunction, a temporary restraining order, a summons, a subpoena, a hold departure order. title may use \\n for two lines (WRIT OF\\nEXECUTION). Same size as document. For a pleading a party files (petition, complaint, motion) use document." });
 
+  // second round (2026-12-24): papers and marks that must not be mistaken for a plain document
+  const sheet = (x, y, w, h, fill, rx = 1) => rect(x, y, w, h, fill, { rx, sw: 2.2 });
+  const oneLine = (t, x, y, w, max, o = {}) => (t ? txt(x, y, t, Object.assign({ size: fit(t, w, max, 0.6), maxw: w + 4 }, o)) : "");
+  // a round seal with a toothed edge
+  const toothed = (x, y, r, fill) => poly(Array.from({ length: 40 }, (_, i) => {
+    const a = (i * Math.PI) / 20, rr = i % 2 ? r * 0.87 : r;
+    return [CC.r2(x + rr * Math.cos(a)), CC.r2(y + rr * Math.sin(a))];
+  }), fill, { sw: 1.6 });
+
+  obj("telegram", "Telegram (a form with pasted tape strips)", [72, 50], { main: "#f6d87c", band: "#27496d", tape: "#fffdf4" }, (o, c) => {
+    const strip = (y, turn, words) => `<g data-tape="1" transform="rotate(${turn} 0 ${y})">` + rect(-31, y - 4, 62, 8, c.tape, { rx: 0, sw: 1 }) +
+      path(words, { stroke: INK, sw: 2.6 }) + "</g>";
+    return sheet(-36, -50, 72, 50, c.main, 2) + rect(-36, -50, 72, 15, c.band, { rx: 2, sw: 1.8 }) + oneLine(o.text, 0, -39, 62, 11, { fill: "#ffffff" }) +
+      strip(-27, -1.5, "M-27,-27 h9 m3,0 h15 m3,0 h6 m3,0 h13") + strip(-17, 1.2, "M-27,-17 h14 m3,0 h7 m3,0 h18 m3,0 h5") +
+      strip(-7, -0.8, "M-27,-7 h6 m3,0 h12 m3,0 h10");
+  }, Object.assign(textOpt("TELEGRAM"), { notes: "A telegram, cable, telex or wireless message: an urgent message sent by wire. text is the heading (TELEGRAM, CABLE, TELEX, WIRELESS, WIRE). Put its words in a box bubble. Same size as letter; a person can hold it (holds_scale about 1.5)." }));
+
+  obj("payslip", "Payslip or pay envelope", [70, 90], { main: "#ffffff", band: "#2f7d4f", edge: "#d9ecd9", envelope: "#c9a36a", minus: "#c62828" }, (o, c) => {
+    const less = o.deductions === true;
+    const minus = (x, y) => path(`M${x},${y} h6`, { stroke: c.minus, sw: 2.6 });
+    if (o.kind === "envelope") {
+      return `<g data-envelope="1">` + rect(-26, -88, 24, 44, "#7fc77a", { rx: 1, sw: 1.8 }) + circle(-14, -74, 6, "#ffffff77", { sw: 1.2 }) +
+        rect(-6, -80, 34, 40, c.main, { rx: 1, sw: 1.8 }) + [0, 1, 2].map((i) => path(`M-1,${-72 + i * 7} h13`, { stroke: "#9aa0a8", sw: 2 }) +
+          (less && i ? minus(15, -72 + i * 7) : path(`M16,${-72 + i * 7} h7`, { stroke: INK, sw: 2 }))).join("") +
+        sheet(-34, -56, 68, 56, c.envelope, 3) + path("M-34,-56 Q0,-38 34,-56", { sw: 1.8 }) +
+        oneLine(o.title, 0, -17, 56, 14) + (less ? circle(24, -38, 8, "#ffffff", { sw: 1.8 }) + path("M20,-38 h8", { stroke: c.minus, sw: 3 }) : "") + "</g>";
+    }
+    let g = sheet(-35, -90, 70, 90, c.main) + [-35, 27].map((x) => rect(x, -90, 8, 90, c.edge, { rx: 0, sw: 1.2 }) +
+      [-82, -66, -50, -34, -18, -7].map((y) => circle(x + 4, y, 2, "#ffffff", { sw: 1 })).join("")).join("") +
+      rect(-27, -90, 54, 17, c.band, { rx: 0, sw: 1.6 }) + oneLine(o.title, 0, -77.5, 46, 11, { fill: "#ffffff" }) +
+      path("M7,-70 V-27", { stroke: "#9aa0a8", sw: 1.2 });
+    [-64, -55, -46, -37].forEach((y, i) => {
+      const off = less && i > 0;
+      g += path(`M-22,${y} h${[22, 17, 24, 19][i]}`, { stroke: "#9aa0a8", sw: 2.6 }) +
+        (off ? `<g data-deduction="1">${minus(10, y)}${path(`M18,${y} h6`, { stroke: c.minus, sw: 2.6 })}</g>` : path(`M12,${y} h11`, { stroke: INK, sw: 2.6 }));
+    });
+    return g + rect(-23, -24, 46, 18, c.edge, { rx: 2, sw: 1.8 }) + txt(-10, -11, "₱", { size: 13 }) + path("M0,-15 h17", { sw: 4 });
+  }, { options: { kind: ["slip", "envelope"], deductions: [false, true], title: "text" }, defaults: { kind: "slip", deductions: false, title: "PAYSLIP" },
+    notes: "Wages: a payslip or payroll entry, backwages, salary, a missing wage. kind envelope is a pay envelope with cash (title PAY or SWELDO reads well). deductions true shows red minus lines: check-off, union dues, charges taken from pay. Same size as document." });
+
+  obj("notary-seal", "Notarized document or notary's seal", [70, 90], { main: "#ffffff", fold: "#d8d8de", seal: "#d4a017", ink: "#2b5797" }, (o, c) => {
+    const big = (x, y, r) => `<g data-notary="1">` + toothed(x, y, r, c.seal) + circle(x, y, r * 0.7, "#fff3c4", { sw: 1.4 }) +
+      txt(x, y - r * 0.04, "NOTARY", { size: CC.r2(r * 0.31), maxw: r * 1.4 }) + txt(x, y + r * 0.34, "PUBLIC", { size: CC.r2(r * 0.31), maxw: r * 1.4 }) + "</g>";
+    if (o.kind === "seal") return big(0, -32, 32);
+    return docDraw({ title: o.title, lines: 2 }, c) + path("M-28,-12 q3,-9 6,-1 t6,-2 q3,-6 6,1", { stroke: c.ink, sw: 1.8 }) + path("M-29,-7 H-6", { sw: 1.2 }) +
+      poly([[4, -14], [-1, -1], [9, -6]], "#c0392b", { sw: 1.2 }) + poly([[24, -14], [29, -1], [19, -6]], "#c0392b", { sw: 1.2 }) + big(14, -28, 20);
+  }, { options: { kind: ["document", "seal"], title: "text" }, defaults: { kind: "document", title: "" },
+    sizeFor: (o) => (o.kind === "seal" ? [64, 64] : [70, 90]), anchorFor: (o) => (o.kind === "seal" ? [32, 64] : [35, 90]),
+    points: { top: [0, -90], center: [0, -45] }, pointsFor: (o) => (o.kind === "seal" ? { top: [0, -64], center: [0, -32] } : { top: [0, -90], center: [0, -45] }),
+    notes: "Notarization: a notarized or public document (kind document, same size as document; title names it) or the notary's seal by itself (kind seal). Put a stamp on top for FAKE or NOT NOTARIZED." });
+
+  obj("case-folder", "Case folder (a docket or case file)", [70, 90], { main: "#e0b260", back: "#c4913f", label: "#ffffff" }, (o, c) =>
+    `<path d="M-35,-4 V-80 H0 L6,-90 H28 L33,-80 H35 V-4 Z" fill="${c.back}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>` +
+    `<g transform="rotate(4 0 -60)">${rect(-27, -82, 54, 40, "#ffffff", { rx: 1, sw: 1.6 })}${path("M-20,-76 H18", { stroke: "#b9b9c4", sw: 2.4 })}</g>` +
+    sheet(-35, -70, 70, 70, c.main, 3) + rect(-27, -56, 54, 26, c.label, { rx: 2, sw: 1.8 }) +
+    (o.title ? txt(0, String(o.title).includes("\n") ? -45 : -39, o.title, { size: fit(String(o.title).split("\n").reduce((a, b) => (a.length > b.length ? a : b)), 48, 11, 0.6), maxw: 52 }) : "") +
+    path("M-22,-20 H22 M-22,-12 H10", { stroke: "#8a6428", sw: 2.4 }),
+    { options: { title: "text" }, defaults: { title: "CASE FILE" },
+      notes: "A case, a docket or a case record: the file of a suit, a case number, evidence dossiers, a decision cited as a file. title goes on the label (a G.R. number or a case name, \\n for two lines). Same size as document." });
+
+  obj("signature", "Signature (a scribble over a line)", [76, 34], { ink: "#1f4e99", forged: "#c62828", line: INK }, (o, c) => {
+    const fake = o.forged === true, ink = fake ? c.forged : c.ink;
+    const scribble = fake
+      ? "M-30,-16 l3,-8 l3,-5 l1,6 l-3,9 l5,-6 l3,-5 l1,8 l4,-4 l3,-4 l1,7 l4,-3 l2,-9 l4,-5 l-1,8 l-3,10 l6,-6 l3,1 l3,-4 l2,5 l5,-3"
+      : "M-30,-14 C-22,-34 -14,-32 -20,-18 C-24,-8 -15,-12 -10,-21 C-9,-12 -5,-12 0,-19 C0,-11 5,-12 9,-18 C12,-32 22,-32 15,-18 C10,-8 16,-11 22,-17 Q27,-20 32,-18";
+    return `<g data-sign="${fake ? "forged" : "true"}">` + path(scribble, { stroke: ink, sw: 2.8 }) + "</g>" +
+      path(fake ? "M-34,-10 H24" : "M-34,-10 H34", { stroke: c.line, sw: 1.4 }) +
+      (fake ? circle(31, -11, 7.5, "#ffffff", { stroke: c.forged, sw: 1.8 }) + txt(31, -7, "?", { size: 12, fill: c.forged }) : "") +
+      oneLine(o.text, fake ? -5 : 0, -1, 60, 8);
+  }, { options: { forged: [false, true], text: "text" }, defaults: { forged: false, text: "" },
+    notes: "A signature, on its own or laid over any paper: signing, consent, authority, a signature specimen. forged true is a shaky red copy with a question mark: forgery, a disputed signature. text prints a name under the line; leave it empty for no name." });
+
+  obj("ticket", "Ticket (airline or admission stub)", [84, 46], { main: "#ffffff", band: "#2e6db4", admit: "#f6b93b" }, (o, c) => {
+    const tear = path("M18,-42 V-4", { sw: 1.6 }).replace("/>", ' stroke-dasharray="3 3"/>');
+    if (o.kind === "admission") {
+      return `<path d="M-41,-44 H41 V-30 Q34,-23 41,-16 V-2 H-41 V-16 Q-34,-23 -41,-30 Z" fill="${c.admit}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>` + tear +
+        oneLine(o.title, -10, -26, 42, 13) + txt(-10, -11, "★ ★ ★", { size: 8, maxw: 40 }) +
+        `<g transform="translate(29,-23)">${[-7, -3, 0, 4, 7].map((x, i) => path(`M${x},-12 V12`, { sw: i % 2 ? 1 : 2.4 })).join("")}</g>`;
+    }
+    return `<g data-airline="1">` + sheet(-41, -44, 82, 42, c.main, 4) + rect(-41, -44, 82, 13, c.band, { rx: 3, sw: 1.6 }) + tear +
+      oneLine(o.title, -11, -34, 50, 10, { fill: "#ffffff" }) +
+      // a plane seen from above, flying right
+      `<path transform="translate(-12,-19)" d="M13,0 Q12,-2.5 8,-2.5 H2 L-5,-11 H-9 L-5,-2.5 H-10 L-13,-6 H-15.5 L-14,0 L-15.5,6 H-13 L-10,2.5 H-5 L-9,11 H-5 L2,2.5 H8 Q12,2.5 13,0 Z" fill="${c.band}" stroke="${INK}" stroke-width="1.2" stroke-linejoin="round"/>` +
+      path("M-35,-8 h12 M-9,-8 h19", { stroke: "#9aa0a8", sw: 2.4 }) + [23, 26, 30, 33, 36].map((x, i) => path(`M${x},-26 V-8`, { sw: i % 2 ? 2.6 : 1.2 })).join("") + "</g>";
+  }, { options: { kind: ["airline", "admission"], title: "text" }, defaults: { kind: "airline", title: "TICKET" },
+    notes: "A ticket. kind airline is a plane ticket: a flight, carriage of passengers, a travel agency. kind admission is a cinema or show stub: admission fees, amusement tax, a lottery or raffle. A person can hold it (holds_scale about 1.6)." });
+
+  obj("receipt", "Receipt (a torn-off till strip)", [50, 90], { main: "#ffffff", total: "#fff3c4" }, (o, c) => {
+    const teeth = (y, d) => Array.from({ length: 9 }, (_, i) => `${-23 + i * 5.75},${y + (i % 2 ? d : 0)}`);
+    return `<path d="M${teeth(-89, 4).join(" L")} L${teeth(-1, -4).reverse().join(" L")} Z" fill="${c.main}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>` +
+      oneLine(o.title, 0, -72, 40, 10) +
+      [-61, -52, -43].map((y, i) => path(`M-17,${y} h${[17, 12, 19][i]} M8,${y} h9`, { stroke: "#9aa0a8", sw: 2.6 })).join("") +
+      path("M-18,-34 H18", { sw: 1.4 }).replace("/>", ' stroke-dasharray="3 3"/>') +
+      rect(-18, -28, 36, 17, c.total, { rx: 2, sw: 1.6 }) + txt(-8, -15.5, "₱", { size: 12 }) + path("M1,-19.5 h12", { sw: 3.6 });
+  }, { options: { title: "text" }, defaults: { title: "RECEIPT" },
+    notes: "Proof of payment or of money received: a receipt, an official receipt, a loan or claim receipt, a voucher. title is the heading (RECEIPT, O.R.). A person can hold it (holds_scale about 1.5)." });
+
+  // a thumbprint: ridges looping inside one another, about 34 wide and 44 tall round (0, 0)
+  const ridges = (col) => `<g data-ridges="1"><ellipse cx="0" cy="0" rx="18" ry="23" fill="${col}" fill-opacity="0.14" stroke="none"/>` +
+    path("M-16,9 C-20,-12 -10,-21 0,-21 C11,-21 18,-12 17,2 C17,9 15,15 12,18 M-11,17 C-12,12 -13,6 -12,-2 C-11,-12 -6,-15 0,-15 C8,-15 12,-9 12,0 C12,9 10,16 6,21 " +
+      "M-5,20 C-6,13 -7,6 -7,-1 C-6,-7 -3,-9 1,-9 C5,-9 7,-5 6,2 C6,10 4,17 1,22 M0,15 C0,9 -2,4 -1,-1 C0,-4 2,-3 1,2", { stroke: col, sw: 2.5 }) + "</g>";
+  obj("thumbprint", "Thumbmark (by itself or on a paper)", [40, 50], { ink: "#3d3a8c", main: "#ffffff", fold: "#d8d8de" }, (o, c) =>
+    o.kind === "paper"
+      ? docDraw({ title: o.title, lines: 2 }, c) + `<g transform="translate(2,-27) scale(0.86)">${ridges(c.ink)}</g>` + path("M-24,-6 H24", { sw: 1.4 })
+      : `<g transform="translate(0,-25)">${ridges(c.ink)}</g>`,
+    { options: { kind: ["mark", "paper"], title: "text" }, defaults: { kind: "mark", title: "" },
+      sizeFor: (o) => (o.kind === "paper" ? [70, 90] : [40, 50]), anchorFor: (o) => (o.kind === "paper" ? [35, 90] : [20, 50]),
+      pointsFor: (o) => (o.kind === "paper" ? { top: [0, -90], center: [0, -45] } : { top: [0, -50], center: [0, -25] }),
+      notes: "A thumbmark used as a signature, often by a person who cannot write. kind mark is the print alone, to lay on a deed or other paper. kind paper is a thumbmarked paper a person can hold (title names it), same size as document." });
+
+  obj("torn-paper", "Torn paper (ripped in two)", [92, 90], { main: "#ffffff" }, (o, c) => {
+    const t = String(o.title || ""), cut = Math.ceil(t.length / 2), size = t ? fit(t.slice(0, cut), 25, 11, 0.62) : 0;
+    const half = (side, turn, pts, word, wx) => `<g data-half="${side}" transform="rotate(${turn} ${side === "left" ? -20 : 20} -40)">` + poly(pts, c.main, { sw: 2.2 }) +
+      (word ? txt(wx, -66, word, { size, maxw: 30 }) : "") + [-52, -42, -32, -22].map((y, i) => path(`M${wx - 11},${y} h${22 - (i % 2) * 5}`, { stroke: "#b9b9c4", sw: 2.6 })).join("") + "</g>";
+    const edge = [[0, -82], [-7, -70], [2, -60], [-8, -47], [1, -36], [-7, -23], [0, -8]];
+    return half("left", -7, [[-39, -82], ...edge.map(([x, y]) => [x - 4, y]), [-39, -8]], t.slice(0, cut), -23) +
+      half("right", 7, [[39, -82], [39, -8], ...edge.slice().reverse().map(([x, y]) => [x + 6, y])], t.slice(cut), 24);
+  }, { options: { title: "text" }, defaults: { title: "CONTRACT" },
+    notes: "A paper torn in two: a contract torn up, a repudiated or revoked agreement, a destroyed will or deed. title is split across the two halves; keep it to one word." });
+
+  obj("credit-card", "Credit card", [66, 44], { main: "#2f3e6b", chip: "#e2b93b", ink: "#ffffff" }, (o, c) =>
+    sheet(-32, -42, 64, 42, c.main, 6) + rect(-25, -30, 14, 11, c.chip, { rx: 2.5, sw: 1.4 }) + path("M-25,-24.5 h14 M-18,-30 v11", { sw: 0.8 }) +
+    path("M-6,-29 q4,4.5 0,9 M-1,-31 q6,6.5 0,13", { stroke: c.ink, sw: 1.6 }) +
+    [-26, -12, 2, 16].map((x) => [0, 3, 6, 9].map((d) => circle(x + d, -12, 1.1, c.ink, { sw: 0, stroke: "none" })).join("")).join("") +
+    oneLine(o.text, 0, -34, 54, 7, { fill: c.ink }) + path("M-25,-5 h20", { stroke: c.ink, sw: 2 }),
+    Object.assign(textOpt("CREDIT"), { notes: "A credit card: card charges, support or expenses paid by card, a card debt. text is printed along the top. Same size as id-card; a person can hold it (holds_scale about 1.3)." }));
+
+  obj("x-ray", "X-ray or scan film", [70, 90], { main: "#14283d", bone: "#dcecf7", clip: "#b8bec7" }, (o, c) => {
+    const bone = { stroke: c.bone, sw: 3 };
+    let pic;
+    if (o.part === "scan") {
+      pic = [[-14, -66], [14, -66], [-14, -40], [14, -40]].map(([x, y], i) => `<g data-slice="1">` + ellipse(x, y, 11, 11.5, "#5d7d99", { stroke: c.bone, sw: 2.2 }) +
+        path(`M${x},${y - 8} V${y + 8} M${x - 3},${y - 4} q${-5 - i},4 0,8 M${x + 3},${y - 4} q${5 + i},4 0,8`, { stroke: c.bone, sw: 1.4 }) + "</g>").join("");
+    } else if (o.part === "spine") {
+      pic = `<g data-spine="1">` + [-80, -73, -66, -59, -52, -45, -38].map((y, i) => rect(-8 + [0, 1.5, 2, 1, -1, -2, 0][i], y, 16, 6, c.bone, { rx: 2, sw: 0.8 })).join("") +
+        path("M-24,-34 Q-20,-21 -4,-28 M24,-34 Q20,-21 4,-28", bone) + "</g>";
+    } else {
+      pic = `<g data-chest="1">` + path("M0,-78 V-26", { stroke: c.bone, sw: 4.5 }) + [-70, -60, -50, -40].map((y, i) => {
+        const w = [17, 22, 24, 22][i];
+        return path(`M-3,${y} Q${-w},${y - 4} ${-w},${y + 10} M3,${y} Q${w},${y - 4} ${w},${y + 10}`, bone);
+      }).join("") + path("M-3,-77 Q-12,-73 -24,-77 M3,-77 Q12,-73 24,-77", { stroke: c.bone, sw: 2.4 }) + "</g>";
+    }
+    return sheet(-35, -90, 70, 90, c.main, 3) + rect(-31, -86, 62, 68, "none", { rx: 2, stroke: "#4c6a85", sw: 1.4 }) + pic +
+      rect(-12, -90, 24, 7, c.clip, { rx: 2, sw: 1.6 }) + oneLine(o.title, 0, -6, 58, 10, { fill: "#ffffff" });
+  }, { options: { part: ["chest", "spine", "scan"], title: "text" }, defaults: { part: "chest", title: "X-RAY" },
+    notes: "A medical film: an x-ray (part chest or spine) or an MRI or CT scan (part scan). Injury, illness, a seafarer's disability claim, a medical finding. title is printed at the bottom (X-RAY, MRI, a date). Same size as document." });
+
+  obj("eye-chart", "Eye chart", [62, 90], { main: "#ffffff", frame: "#2f3e5c" }, (o, c) =>
+    sheet(-30, -90, 60, 90, c.frame, 3) + rect(-25, -85, 50, 80, c.main, { rx: 1, sw: 1.4 }) +
+    [["E", -63, 24], ["F P", -48, 13], ["T O Z", -36.5, 10], ["L P E D", -27, 8], ["P E C F D", -19, 6.5]]
+      .map(([t, y, size]) => txt(0, y, t, { size, maxw: 46 })).join("") +
+    rect(-20, -16, 40, 3, "#c62828", { rx: 0, sw: 0 }) + rect(-20, -11, 40, 3, "#2f8f5b", { rx: 0, sw: 0 }),
+    { notes: "An eye chart: eyesight, an eye disease such as glaucoma, loss of vision, an optometrist or eye examination." });
+
+  obj("film-reel", "Film reel (a movie)", [90, 70], { main: "#8a93a0", film: "#2b2f36", frame: "#bfe3f5" }, (o, c) => {
+    let g = `<path d="M-12,-14 C4,-10 8,-24 44,-22 V-4 C16,-6 14,4 -12,0 Z" fill="${c.film}" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+    g += [[10, -15.5, -8], [25, -18, -2], [40, -19, 0]].map(([x, y, turn]) => `<g data-frame="1" transform="rotate(${turn} ${x - 3} ${y + 6})">` +
+      rect(x - 9, y + 2, 11, 9, c.frame, { rx: 1, sw: 1 }) + rect(x - 7, y - 0.8, 2.6, 1.8, "#ffffff", { rx: 0, sw: 0 }) + rect(x - 2, y - 0.8, 2.6, 1.8, "#ffffff", { rx: 0, sw: 0 }) + "</g>").join("");
+    g += circle(-12, -36, 32, c.main, { sw: 2.4 });
+    for (let i = 0; i < 5; i++) {
+      const a = -Math.PI / 2 + (i * 2 * Math.PI) / 5;
+      g += `<g data-hole="1">${circle(CC.r2(-12 + 18.5 * Math.cos(a)), CC.r2(-36 + 18.5 * Math.sin(a)), 8.5, c.film, { sw: 1.8 })}</g>`;
+    }
+    return g + circle(-12, -36, 6, "#d7dbe0", { sw: 1.8 }) + circle(-12, -36, 2, INK, { sw: 0 });
+  }, { notes: "Movies and the film industry: a film, a producer, a cinema, film grading or classification, broadcast or copyright in a motion picture." });
+
   obj("dna-test", "DNA test result (paper with a double helix)", [70, 90], { main: "#ffffff", fold: "#d8d8de", strand: "#2e6db4", strand2: "#c0392b", result: "#1b7a3d" }, (o, c) =>
     docDraw({ title: o.title, lines: 0 }, c) + `<g data-helix="1">` +
     [-18, -6, 6, 18].map((x) => path(`M${x},-49 V-35`, { stroke: "#8a8a94", sw: 1.6 })).join("") +
@@ -549,6 +715,51 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       circle(-3.5, -6, 2.8, "#a85a28", { sw: 0.8 }) + `<path d="M-5.6,-7.8 Q-10,-8 -9.4,-3.4 L-8,-5.2 L-5.6,-4.6 Z" fill="#f2b521" stroke="${INK}" stroke-width="0.6" stroke-linejoin="round"/>` +
       circle(-3.8, -6.6, 0.7, INK, { sw: 0 }) +
       path("M-8,-4.5 C-14,-4 -6,0 -11,1.5 Q-11,5 -4,3.5", { stroke: "#4e8a2e", sw: 1.6 }) + path("M-1,3 V6 M3,3 V6", { stroke: "#d4a017", sw: 1.2 }) + "</g>",
+    // second round (2026-12-24). Arms and emblems are simplified; layout and colours follow the real flags.
+    // Saudi Arabia (since 1973): the Shahada over a sword with its hilt to the right
+    "saudi-arabia": ({ x, y, w, h }, r) => r(x, y, w, h, "#006c35") +
+      txt(x + w / 2, y + 20, "لا إله إلا الله محمد رسول الله", { size: 5.6, fill: "#ffffff", maxw: 58 }) +
+      `<g data-sword="1">` + path(`M${x + 10},${y + 30} H${x + 46}`, { stroke: "#ffffff", sw: 2 }) + path(`M${x + 46},${y + 26.5} V${y + 33.5} M${x + 46},${y + 30} H${x + 52}`, { stroke: "#ffffff", sw: 2 }) +
+      circle(x + 52.5, y + 30, 1.5, "#ffffff", { sw: 0, stroke: "none" }) + "</g>",
+    kuwait: ({ x, y, w, h }, r) => r(x, y, w, h / 3, "#007a3d") + r(x, y + h / 3, w, h / 3, "#ffffff") + r(x, y + (2 * h) / 3, w, h / 3, "#ce1126") +
+      poly([[x, y], [x + w / 4, y + h / 3], [x + w / 4, y + (2 * h) / 3], [x, y + h]], "#000000", { sw: 0, stroke: "none" }),
+    sudan: ({ x, y, w, h }, r) => r(x, y, w, h / 3, "#d21034") + r(x, y + h / 3, w, h / 3, "#ffffff") + r(x, y + (2 * h) / 3, w, h / 3, "#000000") +
+      poly([[x, y], [x + w / 3, y + h / 2], [x, y + h]], "#007229", { sw: 0, stroke: "none" }),
+    jordan: ({ x, y, w, h }, r) => r(x, y, w, h / 3, "#000000") + r(x, y + h / 3, w, h / 3, "#ffffff") + r(x, y + (2 * h) / 3, w, h / 3, "#007a3d") +
+      poly([[x, y], [x + w / 2, y + h / 2], [x, y + h]], "#ce1126", { sw: 0, stroke: "none" }) +
+      // the seven-pointed star
+      poly(Array.from({ length: 14 }, (_, i) => {
+        const a = -Math.PI / 2 + (i * Math.PI) / 7, rr = i % 2 ? 2.6 : 4.8;
+        return [CC.r2(x + 10 + rr * Math.cos(a)), CC.r2(y + h / 2 + rr * Math.sin(a))];
+      }), "#ffffff", { sw: 0, stroke: "none" }),
+    california: ({ x, y, w, h }, r) => r(x, y, w, h, "#ffffff") + r(x, y + (h * 5) / 6, w, h / 6, "#b71234") + star(x + 10, y + 8.5, 5.5, "#b71234") +
+      ellipse(x + 32, y + 24, 20, 2.6, "#2e7d46", { sw: 0, stroke: "none" }) +
+      // the grizzly, walking towards the pole
+      `<path data-bear="1" d="M${x + 14},${y + 15} l3,-3 l1,-2.5 l2.5,1.5 Q${x + 25},${y + 9} ${x + 30},${y + 9} Q${x + 36},${y + 5} ${x + 43},${y + 8} Q${x + 51},${y + 11} ${x + 50},${y + 18} L${x + 48},${y + 24} H${x + 43} L${x + 43},${y + 20} L${x + 37},${y + 19} L${x + 35},${y + 24} H${x + 30} L${x + 31},${y + 20} L${x + 27},${y + 19} L${x + 24},${y + 23} H${x + 19} L${x + 23},${y + 17} L${x + 19},${y + 17} Z" fill="#7a4a24" stroke="#3d2412" stroke-width="0.8" stroke-linejoin="round"/>` +
+      txt(x + w / 2, y + 32, "CALIFORNIA REPUBLIC", { size: 4.4, fill: "#4a2c17", maxw: 56 }),
+    // the maple leaf as officially drawn, on the white square between two red quarters
+    canada: ({ x, y, w, h }, r) => r(x, y, w, h, "#ffffff") + r(x, y, w / 4, h, "#d80621") + r(x + (3 * w) / 4, y, w / 4, h, "#d80621") +
+      `<path transform="translate(${x + w / 2},${y + h / 2}) scale(${CC.r2((h / 4800) * 1000) / 1000})" d="m-90 2030 45-863a95 95 0 0 0-111-98l-859 151 116-320a65 65 0 0 0-20-73l-941-762 212-99a65 65 0 0 0 34-79l-186-572 542 115a65 65 0 0 0 73-38l105-247 423 454a65 65 0 0 0 111-57l-204-1052 327 189a65 65 0 0 0 91-27l332-652 332 652a65 65 0 0 0 91 27l327-189-204 1052a65 65 0 0 0 111 57l423-454 105 247a65 65 0 0 0 73 38l542-115-186 572a65 65 0 0 0 34 79l212 99-941 762a65 65 0 0 0-20 73l116 320-859-151a95 95 0 0 0-111 98l45 863z" fill="#d80621"/>`,
+    // Democratic Republic of the Congo: since 2006, and the flag of 1997 to 2006
+    "dr-congo": ({ x, y, w, h }, r) => r(x, y, w, h, "#007fff") +
+      poly([[x, y + h], [x, y + h - 12], [x + w - 16, y], [x + w, y], [x + w, y + 12], [x + 16, y + h]], "#f7d618", { sw: 0, stroke: "none" }) +
+      poly([[x, y + h], [x, y + h - 8], [x + w - 11, y], [x + w, y], [x + w, y + 8], [x + 11, y + h]], "#ce1021", { sw: 0, stroke: "none" }) +
+      star(x + 11.5, y + 11, 9, "#f7d618"),
+    "dr-congo-1997": ({ x, y, w, h }, r) => r(x, y, w, h, "#2f7fd6") + star(x + w / 2 + 4, y + h / 2 + 1, 13, "#f7d618") +
+      [0, 1, 2, 3, 4, 5].map((i) => star(x + 7, CC.r2(y + 4.4 + i * 6.3), 3.2, "#f7d618")).join(""),
+    "north-korea": ({ x, y, w, h }, r) => r(x, y, w, h, "#024fa2") + r(x, y + h / 6, w, (h * 2) / 3, "#ffffff") + r(x, y + (h * 2) / 9, w, (h * 5) / 9, "#ed1c27") +
+      circle(x + w / 3, y + h / 2, 9, "#ffffff", { sw: 0, stroke: "none" }) + star(x + w / 3, y + h / 2, 8.8, "#ed1c27"),
+    // United Nations: the world seen from the North Pole between two olive branches, in white
+    un: ({ x, y, w, h }, r) => {
+      const cx = x + w / 2, cy = y + 18, white = { stroke: "#ffffff", sw: 0.9 };
+      let g = r(x, y, w, h, "#5b92e5") + [3.5, 7, 10.5].map((rr) => circle(cx, cy, rr, "none", white)).join("") +
+        path(`M${cx - 10.5},${cy} H${cx + 10.5} M${cx},${cy - 10.5} V${cy + 10.5} M${cx - 7.4},${cy - 7.4} L${cx + 7.4},${cy + 7.4} M${cx + 7.4},${cy - 7.4} L${cx - 7.4},${cy + 7.4}`, { stroke: "#ffffff", sw: 0.6 }) +
+        `<path d="M${cx - 7},${cy - 4} q3,-4 6,-2 l2,3 l-3,1 l-1,4 l-2,-2 Z M${cx + 2},${cy - 6} l5,2 l1,4 l-4,1 Z M${cx + 1},${cy + 2} l3,1 l-1,5 l-3,-3 Z" fill="#ffffff"/>` +
+        path(`M${cx - 3},${cy + 15} C${cx - 14},${cy + 13} ${cx - 17},${cy + 2} ${cx - 13},${cy - 7} M${cx + 3},${cy + 15} C${cx + 14},${cy + 13} ${cx + 17},${cy + 2} ${cx + 13},${cy - 7}`, { stroke: "#ffffff", sw: 1.1 });
+      for (const s of [-1, 1]) for (const [dx, dy, turn] of [[13.5, -6, 20], [15, -0.5, 0], [13.8, 5.5, -30], [10, 10.5, -50], [5.5, 13.5, -70]])
+        g += `<ellipse cx="${CC.r2(cx + s * (dx + 0.8))}" cy="${CC.r2(cy + dy)}" rx="1.5" ry="2.9" fill="#ffffff" transform="rotate(${s * turn} ${CC.r2(cx + s * (dx + 0.8))} ${CC.r2(cy + dy)})"/>`;
+      return g;
+    },
   };
   function flagCloth(design, c) {
     const { x, y, w, h } = FLAG, flat = { sw: 0, stroke: "none" };
@@ -592,12 +803,12 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     return g + rect(x, y, w, h, "none", { sw: 2 });
   }
   CC.register("flag", {
-    category: "objects", label: "Flag on a pole (10 designs in any colours, plus three national flags)", size: [96, 110], anchor: [30, 110],
+    category: "objects", label: "Flag on a pole (10 designs in any colours, plus 13 national flags)", size: [96, 110], anchor: [30, 110],
     points: { top: [0, -108], cloth: [33, -80], base: [0, 0] },
-    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union", "israel", "mexico", "hong-kong"], mound: [false, true] },
+    options: { design: ["plain", "bicolor", "tricolor-h", "tricolor-v", "cross", "disc", "triangle", "star", "stripes", "union", "israel", "mexico", "hong-kong", "saudi-arabia", "kuwait", "sudan", "jordan", "california", "canada", "dr-congo", "dr-congo-1997", "north-korea", "un"], mound: [false, true] },
     defaults: { design: "tricolor-h", mound: false },
     colors: { field: "#2e6db4", second: "#ffffff", third: "#c62828", emblem: "#f5c518", pole: "#9aa0a8" },
-    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. The designs israel, mexico and hong-kong are those flags, drawn in their own colours (the colour settings other than pole are ignored). mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
+    notes: "A state, a ship's flag state, a party's nationality. Pick a design and set colors field, second, third and emblem to suggest the country (for the Philippines: design triangle, field #0038a8, second #ffffff, third #ce1126, emblem #fcd116; for the United States: design stripes, field #b22234, second #ffffff, third #3c3b6e, emblem #ffffff; for the United Kingdom: design union, field #012169, second #ffffff, third #c8102e). Red, white and blue bands (tricolor-h) are the Netherlands, never the United States. The designs israel, mexico and hong-kong are those flags, drawn in their own colours (the colour settings other than pole are ignored). So are saudi-arabia (never flip this flag: its sword would point the wrong way), kuwait, sudan, jordan, california (the US state), canada, north-korea (the DPRK), un (the United Nations), dr-congo (the Democratic Republic of the Congo since 2006) and dr-congo-1997 (its flag from 1997 to 2006, for events in those years). mound: true plants it in a mound of earth, for occupation or a claim of sovereignty over land or an island. The pole stands at x; the cloth flies to the right (flip to fly left).",
     draw: (o, c) => (o.mound ? ellipse(0, -9, 28, 9, "#a7895c", { sw: 2 }) + path("M-16,-12 q6,-4 12,0 M4,-8 q6,-4 12,0", { stroke: "#7d6440", sw: 1.6 }) : "") +
       rect(-2.5, -106, 5, o.mound ? 100 : 106, c.pole, { rx: 2, sw: 1.6 }) + circle(0, -106, 3.5, "#d4a017", { sw: 1.2 }) + flagCloth(o.design, c),
   });
