@@ -12,6 +12,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const LEAST = 1.25;   // and the least it ever does
   const SIDE = 8;       // px: the box's padding at each side (comic.css .zm-scroll),
   const SHADOW = 3;     // and a card's shadow
+  const KEEP = 24;      // px inside the screen's sides that the tapped spot stays, when the view slides
   const FINEST = 5;     // panel units: the library's smallest words. A still smaller speck doesn't get its own zoom
   const SLIP = 10;      // px a finger may move, and
   const HOLD = 500;     // ms it may rest, and still be a tap (longer is a long press, which selects text)
@@ -72,19 +73,28 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     box.scrollLeft += Math.min(0, b.left - left - edge) || Math.max(0, b.right - left - box.clientWidth + edge);
   }
 
-  // The first view can cut through a bubble or card next to the tapped spot (fractions of the picture):
-  // then it slides to show the nearest one whole.
+  // The first view can cut through a bubble or card next to the tapped spot (fractions of the picture).
+  // It slides to show the nearest such one whole, but never so far that the spot itself nears the edge.
   function revealNearest(box, copy, fx, fy) {
     const s = copy.getBoundingClientRect(), x = s.left + fx * s.width, y = s.top + fy * s.height;
-    const left = box.getBoundingClientRect().left, right = left + box.clientWidth;
-    let cut = false, nearest = null, least = Infinity;
+    const left = box.getBoundingClientRect().left, width = box.clientWidth, right = left + width;
+    // how far the view may slide each way; a spot already near an edge may only move away from it
+    const low = Math.max(-box.scrollLeft, Math.min(0, x - (right - KEEP)));
+    const high = Math.min(box.scrollWidth - width - box.scrollLeft, Math.max(0, x - (left + KEEP)));
+    let slide = 0, least = Infinity;
     copy.querySelectorAll(".bub").forEach((bub) => {
-      const b = bub.getBoundingClientRect();
-      if (b.left < right && b.right > left && (b.left < left || b.right > right)) cut = true;
+      const b = bub.getBoundingClientRect(), spare = width - b.width;
+      if (spare < 0 || !(b.left < right && b.right > left && (b.left < left || b.right > right))) return;
+      const from = Math.ceil(Math.max(low, b.right - right) - 0.01), to = Math.floor(Math.min(high, b.left - left) + 0.01);
       const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
-      if (d < least) { least = d; nearest = bub; }
+      if (from > to || d >= least) return;
+      // a little clear of the edge where the limits leave room for that
+      const edge = Math.min(SIDE, spare / 2);
+      const want = Math.min(0, b.left - left - edge) || Math.max(0, b.right - right + edge);
+      least = d;
+      slide = Math.max(from, Math.min(to, want));
     });
-    if (cut) reveal(box, nearest);
+    box.scrollLeft += slide;
   }
 
   function open(stage, x, y, hit) {
