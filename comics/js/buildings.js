@@ -135,8 +135,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const archWin = (x, y, w, h, fill) => `<path d="M${x - w / 2},${y} V${y - h + w / 2} Q${x - w / 2},${y - h} ${x},${y - h} Q${x + w / 2},${y - h} ${x + w / 2},${y - h + w / 2} V${y} Z" fill="${fill}" stroke="${INK}" stroke-width="1.8"/>`;
 
   bldg("bank", "Bank", [164, 132], { main: "#f1ead8", shade: "#d9d2bf", band: "#2f6f4f" },
-    (o, c) => classical(140, 132, o, c, circle(0, -116, 7, "#d4a017", { sw: 1.5 }) + txt(0, -112.5, "₱", { size: 10 })),
-    { options: { sign: "text", columns: [3, 4, 5] }, defaults: { sign: "BANK", columns: 4 } });
+    (o, c) => classical(140, 132, o, c, o.emblem === "none" ? "" :
+      circle(0, -116, 7, "#d4a017", { sw: 1.5 }) + txt(0, -112.5, o.emblem === "dollar" ? "$" : "₱", { size: 10 })),
+    { options: { sign: "text", columns: [3, 4, 5], emblem: ["peso", "dollar", "none"] }, defaults: { sign: "BANK", columns: 4, emblem: "peso" },
+      notes: "Any bank. The coin in the gable is a peso sign; for a foreign bank set emblem to none, or to dollar." });
 
   bldg("house", "House", [134, 120], { main: "#f3d9a4", roof: "#b5473a", trim: "#8d5a3b", window: GLASS, door: "#7a4b2a" }, (o, c) =>
     rect(28, -112, 14, 30, c.trim) + rect(-55, -72, 110, 72, c.main) + poly([[-67, -70], [0, -118], [67, -70]], c.roof) +
@@ -388,6 +390,182 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     }).join("") + (o.sign ? signBoard(44, -100, 96, 20, o.sign) : ""),
     { points: { top: [-37, -188], door: [44, 0], sign: [44, -100], left: [-98, -60], right: [98, -60] },
       notes: "United Nations headquarters in New York: tall glass tower, low assembly building and a row of flags. Use it for the UN, its Secretary-General or a filing with the UN. sign can write UNITED NATIONS. Inside the General Assembly use the assembly-hall backdrop." });
+
+  // ------------------------------------------------------------ gate, airport, palace, checkpoint, stall
+  // one leaf of the gate between x0 and x1; an open leaf is seen at an angle, its far edge shorter
+  function leaf(x0, x1, open, hinge, design, c) {
+    const far = hinge === x0 ? x1 : x0, lift = open ? 14 : 0;
+    const top = (x) => -84 + (x === far ? lift : 0), bot = (x) => -6 - (x === far ? lift : 0);
+    const at = (t, a, b) => a + (b - a) * t;
+    const frame = `M${x0},${top(x0)} L${x1},${top(x1)} L${x1},${bot(x1)} L${x0},${bot(x0)} Z`;
+    let g = "";
+    if (design === "base") {
+      // chain link
+      g += path(frame, { fill: "#d5dae2", sw: 0, stroke: "none" });
+      for (let i = 0; i < 4; i++) {
+        const a = i / 4, b = (i + 1) / 4;
+        g += path(`M${at(a, x0, x1)},${at(a, top(x0), top(x1))} L${at(b, x0, x1)},${at(b, bot(x0), bot(x1))} M${at(a, x0, x1)},${at(a, bot(x0), bot(x1))} L${at(b, x0, x1)},${at(b, top(x0), top(x1))}`, { stroke: c.bars, sw: 1.6 });
+      }
+      return g + path(frame, { stroke: c.bars, sw: 3.5 });
+    }
+    const n = open ? 3 : 5;
+    for (let i = 1; i <= n; i++) {
+      const t = i / (n + 1), x = at(t, x0, x1), y = at(t, top(x0), top(x1));
+      g += path(`M${x},${y - 8} V${at(t, bot(x0), bot(x1))}`, { stroke: c.bars, sw: 3.6 }) + poly([[x - 3.5, y - 6], [x, y - 14], [x + 3.5, y - 6]], c.bars, { sw: 1 });
+    }
+    return g + path(frame, { stroke: c.bars, sw: 4 }) + path(`M${x0},${top(x0) + 16} L${x1},${top(x1) + 16}`, { stroke: c.bars, sw: 3 });
+  }
+
+  bldg("gate", "Gate (closed, padlocked or open)", [184, 130], { main: "#c9ccd2", trim: "#8a939e", bars: "#2f3e5c", sign: "#ffffff" }, (o, c) => {
+    const base = o.design === "base", open = o.state === "open";
+    let g = "";
+    if (base) {
+      // fence wings and posts with coiled wire on top
+      g += [-1, 1].map((s) => path(`M${s * 60},-70 L${s * 90},-6 M${s * 90},-70 L${s * 60},-6 M${s * 60},-38 L${s * 75},-70 L${s * 90},-38 L${s * 75},-6 Z`, { stroke: c.trim, sw: 1.6 }) +
+        path(`M${s * 60},-70 H${s * 90} M${s * 60},-6 H${s * 90} M${s * 89},-74 V0`, { stroke: c.bars, sw: 3 })).join("") +
+        `<g data-wire="1">` + [-84, -72, -61, 61, 72, 84].map((x) => circle(x, -77, 6.5, "none", { sw: 1.8 })).join("") + "</g>" +
+        [-60, 54].map((x) => rect(x, -96, 6, 96, c.trim, { sw: 2 })).join("") +
+        [-57, 57].map((x) => circle(x, -100, 5, "#e0392b", { sw: 1.6 })).join("");
+    } else {
+      // concrete fence wings and two gate posts
+      g += [-90, 72].map((x) => rect(x, -54, 18, 54, c.main, { sw: 2 }) + rect(x, -60, 18, 7, c.trim, { sw: 1.6 }) + path(`M${x},-36 H${x + 18} M${x},-18 H${x + 18}`, { stroke: c.trim, sw: 1.4 })).join("") +
+        [-72, 54].map((x) => rect(x, -96, 18, 96, c.main) + rect(x - 3, -103, 24, 9, c.trim, { sw: 2 })).join("");
+    }
+    if (open) g += `<g data-open="1">` + leaf(-54, -28, true, -54, o.design, c) + leaf(28, 54, true, 54, o.design, c) + "</g>";
+    else g += leaf(-54, -1.5, false, -54, o.design, c) + leaf(1.5, 54, false, 54, o.design, c);
+    if (base && !open) g += `<g data-wire="1">` + [-45, -33, -21, -9, 9, 21, 33, 45].map((x) => circle(x, -89, 5.5, "none", { sw: 1.6 })).join("") + "</g>";
+    if (o.state === "padlocked") {
+      g += `<g data-padlock="1">` + path("M-16,-58 Q0,-30 16,-58", { stroke: "#4b4f56", sw: 6 }) + path("M-16,-58 Q0,-30 16,-58", { stroke: "#d5dae2", sw: 2.4, dash: true }) +
+        path("M-7,-40 V-47 Q-7,-55 0,-55 Q7,-55 7,-47 V-40", { sw: 4.5 }) + rect(-12, -42, 24, 20, "#f5c518", { rx: 3, sw: 2.4 }) +
+        circle(0, -34, 3, INK, { sw: 0 }) + path("M0,-34 V-28", { sw: 2.6 }) + "</g>";
+    }
+    return g + (o.sign ? path("M-46,-102 V-90 M46,-102 V-90", { sw: 2.4 }) + signBoard(0, -115, 130, 26, o.sign, { fill: c.sign }) : "");
+  },
+    { anchor: [92, 130], options: { sign: "text", state: ["closed", "padlocked", "open"], design: ["iron", "base"] },
+      defaults: { sign: "", state: "closed", design: "iron" },
+      points: { top: [0, -128], sign: [0, -115], door: [0, 0], lock: [0, -34], left: [-92, -50], right: [92, -50] },
+      notes: "The gate of a company, plant, school or compound, with a bit of fence on each side. state closed, padlocked (locked out, barred, shut down) or open. design base is a military or restricted gate of chain link and coiled wire. sign writes the name above it. People drawn after it stand in front." });
+
+  bldg("airport", "Airport (terminal, control tower and plane)", [224, 156], { main: "#e8eef5", roof: "#5d6f86", window: GLASS, accent: "#2e6db4" }, (o, c) =>
+    // a parked plane's tail behind the terminal
+    poly([[58, -50], [82, -126], [104, -126], [100, -50]], c.accent) + circle(90, -104, 8, "#ffffff", { sw: 1.6 }) +
+    // control tower
+    poly([[-96, 0], [-91, -108], [-75, -108], [-70, 0]], c.main) + poly([[-102, -134], [-64, -134], [-72, -108], [-94, -108]], c.window) +
+    path("M-83,-134 V-108", { sw: 1.6 }) + rect(-106, -141, 46, 8, c.roof, { sw: 2 }) + path("M-83,-141 V-154", { sw: 2.4 }) + circle(-83, -154, 2, "#e0392b", { sw: 1 }) +
+    // terminal
+    rect(-70, -62, 178, 62, c.main) + `<path d="M-76,-60 Q10,-98 112,-66 L112,-60 Z" fill="${c.roof}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/>` +
+    rect(-62, -52, 162, 36, c.window) + [-44, -26, -8, 10, 28, 46, 64, 82].map((x) => path(`M${x},-52 V-16`, { sw: 1.6 })).join("") +
+    rect(8, -30, 20, 30, c.roof, { sw: 2 }) + path("M18,-30 V0", { sw: 1.4 }) + signBoard(8, -68, 108, 22, o.sign),
+    { anchor: [112, 156], defaults: { sign: "AIRPORT" },
+      points: { top: [-83, -154], sign: [8, -68], door: [18, 0], left: [-106, -60], right: [112, -40] },
+      notes: "An airport: departures, arrivals, air services, a worker leaving for abroad. sign names it or says DEPARTURES. For a flight in the air use plane." });
+
+  const flagpole = (x, y, fill) => path(`M${x},${y} V${y - 28}`, { sw: 2.2 }) + poly([[x, y - 28], [x + 22, y - 22], [x, y - 16]], fill, { sw: 1.6 });
+  const PALACES = {
+    // a long two-storey official residence with a wide red roof, big window bays and a balcony
+    presidential: (o, c) => flagpole(0, -128, c.flag) +
+      rect(-92, -86, 184, 86, c.main) + poly([[-100, -84], [-72, -114], [72, -114], [100, -84]], c.roof) +
+      [-84, -62, 44, 66].map((x) => rect(x, -76, 18, 28, c.window, { sw: 2 }) + path(`M${x + 9},-76 V-48 M${x},-62 H${x + 18}`, { sw: 1.2 })).join("") +
+      [-84, -62, 44, 66].map((x) => arch(x + 9, 16, 30, c.window)).join("") + rect(-94, -44, 188, 7, c.trim, { sw: 1.8 }) +
+      // centre pavilion
+      rect(-38, -110, 76, 110, c.main) + poly([[-46, -108], [0, -132], [46, -108]], c.roof) +
+      [-22, 0, 22].map((x) => archWin(x, -62, 15, 32, c.window)).join("") +
+      rect(-42, -62, 84, 6, c.trim, { sw: 1.8 }) + [-34, -22, -10, 2, 14, 26, 34].map((x) => path(`M${x},-56 V-48`, { sw: 2 })).join("") + rect(-42, -48, 84, 5, c.trim, { sw: 1.8 }) +
+      arch(0, 26, 40, c.door) + signBoard(0, -97, 68, 16, o.sign),
+    // a prince's palace: two round towers with pointed roofs around a hall
+    prince: (o, c) => flagpole(0, -128, c.flag) +
+      rect(-64, -92, 128, 92, c.main) + [-64, -44, -24, 12, 32, 52].map((x) => rect(x, -102, 12, 11, c.main, { sw: 2 })).join("") +
+      rect(-26, -112, 52, 112, c.main) + poly([[-32, -110], [0, -130], [32, -110]], c.spire) +
+      [-90, 56].map((x) => rect(x, -112, 34, 112, c.main) + poly([[x - 6, -110], [x + 17, -158], [x + 40, -110]], c.spire) +
+        archWin(x + 17, -68, 12, 24, c.window) + archWin(x + 17, -24, 12, 24, c.window)).join("") +
+      archWin(-44, -44, 14, 28, c.window) + archWin(44, -44, 14, 28, c.window) + archWin(0, -62, 22, 32, c.window) +
+      arch(0, 30, 46, c.door) + signBoard(0, -103, 48, 16, o.sign),
+  };
+  bldg("palace", "Palace (presidential palace or a prince's palace)", [200, 160],
+    { main: "#f7f0df", roof: "#a4452f", spire: "#3d6c9e", trim: "#d9cfb4", window: "#bfe3f2", door: "#6b4f35", flag: "#c62828" },
+    (o, c) => (PALACES[o.design] || PALACES.presidential)(o, c),
+    { options: { sign: "text", design: ["presidential", "prince"] }, defaults: { sign: "", design: "presidential" },
+      notes: "The seat of a head of state. design presidential is a long official residence, for the President, the Executive or Malacanang; design prince has pointed towers, for a monarch or prince. Recolour flag for the state." });
+
+  const drum = (x, c) => `<path d="M${x - 16},-38 V-4 Q${x},3 ${x + 16},-4 V-38" fill="${c.main}" stroke="${INK}" stroke-width="2.4"/>` +
+    ellipse(x, -38, 16, 5, c.main, { sw: 2.2 }) + path(`M${x - 16},-28 Q${x},-22 ${x + 16},-28 M${x - 16},-14 Q${x},-8 ${x + 16},-14`, { stroke: c.stripe, sw: 6, cap: "butt" });
+  bldg("checkpoint", "Checkpoint (barrier and barrels, or one barrel)", [156, 100], { main: "#d94a2f", stripe: "#ffffff", post: "#8a939e" }, (o, c) => {
+    if (o.design === "barrel") return drum(0, c);
+    return `<g data-boom="1">` + rect(-70, -56, 12, 56, c.post, { sw: 2 }) + rect(60, -46, 8, 46, c.post, { sw: 2 }) +
+      rect(-76, -60, 14, 18, "#4b4f56", { sw: 2 }) + rect(-62, -56, 138, 12, c.stripe, { sw: 2 }) +
+      [-48, -20, 8, 36, 62].map((x) => poly([[x, -55], [x + 13, -55], [x + 7, -45], [x - 6, -45]], c.main, { sw: 0, stroke: "none" })).join("") +
+      circle(-64, -50, 5, "#f5c518", { sw: 1.6 }) + "</g>" + drum(-32, c) + drum(30, c) +
+      (o.sign ? path("M-64,-60 V-78", { sw: 3 }) + signBoard(-42, -87, 66, 22, o.sign) : "");
+  },
+    { sizeFor: (o) => (o.design === "barrel" ? [38, 46] : [156, 100]), anchorFor: (o) => (o.design === "barrel" ? [19, 45] : [78, 99]),
+      options: { sign: "text", design: ["barrier", "barrel"] }, defaults: { sign: "", design: "barrier" },
+      pointsFor: (o) => (o.design === "barrel" ? { top: [0, -42], center: [0, -20] } : { top: [0, -56], door: [0, 0], left: [-76, -40], right: [76, -40] }),
+      notes: "A road checkpoint: a striped boom with barrels. sign names the post. design barrel draws one striped barrel on its own, to mark a road or be hit by a car." });
+
+  bldg("stall", "Stall (vendor's booth at a market or fair)", [136, 134], { main: "#c49a6c", awning: "#d62828", trim: "#6b4f2a", sign: "#ffffff" }, (o, c) =>
+    rect(-56, -98, 6, 98, c.trim, { sw: 1.8 }) + rect(50, -98, 6, 98, c.trim, { sw: 1.8 }) +
+    // goods on the counter
+    [["#f5c518", -40], ["#2e6db4", -22], ["#2f8f5b", 12], ["#7b52ab", 30]].map(([col, x]) => rect(x, -62, 13, 16, col, { rx: 2, sw: 1.6 })).join("") + circle(0, -54, 8, "#e07a1f", { sw: 1.6 }) +
+    rect(-60, -46, 120, 46, c.main) + rect(-64, -50, 128, 8, c.trim, { sw: 2 }) + signBoard(0, -21, 100, 26, o.text) +
+    [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const x = -68 + i * 17, fill = i % 2 ? "#ffffff" : c.awning;
+      return `<path d="M${x},-108 H${x + 17} V-94 Q${x + 8.5},-82 ${x},-94 Z" fill="${fill}" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`;
+    }).join("") + signBoard(0, -119, 116, 24, o.sign, { fill: c.sign }),
+    { anchor: [68, 132], options: { sign: "text", text: "text" }, defaults: { sign: "BOOTH", text: "" },
+      points: { top: [0, -132], sign: [0, -119], counter: [0, -50], door: [0, 0], left: [-68, -50], right: [68, -50] },
+      notes: "A vendor's stall or a booth at a fair or market: space rented, goods sold, a concession. sign writes the name on top and text writes on the counter." });
+
+  // ------------------------------------------------------------ oil tanks, gas pipes, signpost, glass booth
+  const tank = (x, w, h, c) => rect(x, -h, w, h, c.main) + `<path d="M${x},${-h} Q${x + w / 2},${-h - 24} ${x + w},${-h} Z" fill="${c.roof}" stroke="${INK}" stroke-width="2.4"/>` +
+    path(`M${x},${-h * 0.66} H${x + w} M${x},${-h * 0.33} H${x + w}`, { stroke: c.roof, sw: 2 });
+  bldg("oil-tank", "Oil storage tanks and pipeline", [204, 122], { main: "#e4e7ec", roof: "#9aa0a8", pipe: "#f2b134", valve: "#d62828" }, (o, c) => {
+    let g = tank(-92, 82, 90, c) + tank(2, 56, 66, c) +
+      // ladder and an oil drop on the small tank
+      path("M-30,0 V-90 M-18,0 V-90", { sw: 1.8 }) + [-78, -66, -54, -42, -30, -18, -6].map((y) => path(`M-30,${y} H-18`, { sw: 1.6 })).join("") +
+      `<path d="M30,-50 Q42,-34 42,-28 A12,12 0 0 1 18,-28 Q18,-34 30,-50 Z" fill="#1b1b1f" stroke="${INK}" stroke-width="1.6"/>`;
+    if (o.pipeline) {
+      g += `<g data-pipeline="1">` + [48, 90].map((x) => rect(x - 3, -16, 6, 16, c.roof, { sw: 1.6 })).join("") +
+        path("M-55,-14 H101", { sw: 13, cap: "butt" }) + path("M-55,-14 H100", { stroke: c.pipe, sw: 8, cap: "butt" }) +
+        [-50, 14, 66, 96].map((x) => rect(x - 3, -23, 6, 18, c.pipe, { sw: 1.8 })).join("") +
+        path("M76,-20 V-34", { sw: 3.5 }) + ellipse(76, -35, 11, 4, c.valve, { sw: 2 }) + "</g>";
+    }
+    return g + signBoard(-55, -58, 46, 18, o.sign);
+  },
+    { anchor: [102, 122], options: { sign: "text", pipeline: [true, false] }, defaults: { sign: "OIL", pipeline: true },
+      points: { top: [-51, -102], door: [0, 0], pipe: [100, -14], left: [-92, -45], right: [101, -14] },
+      notes: "An oil depot or terminal: two storage tanks and a pipeline. pipeline false draws the tanks alone. Add an explosion or fire for an attack." });
+
+  bldg("gas-pipes", "Gas pipes (oxygen and other lines with valves)", [112, 104], { main: "#e8e1d0", upper: "#2f8f5b", lower: "#2e6db4", valve: "#d62828", gas: "#e4e4e8" }, (o, c) => {
+    const pipe = (y, fill, label) => path(`M-53,${y} H53`, { sw: 19, cap: "butt" }) + path(`M-52,${y} H52`, { stroke: fill, sw: 14, cap: "butt" }) +
+      [-44, 44].map((x) => rect(x - 4, y - 13, 8, 26, "#b8bec7", { sw: 1.8 })).join("") +
+      path(`M22,${y - 9} V${y - 17}`, { sw: 3.5 }) + ellipse(22, y - 19, 11, 4, c.valve, { sw: 2 }) + signBoard(-14, y, 40, 18, label);
+    let g = rect(-55, -101, 110, 100, c.main) + pipe(-72, c.upper, o.upper) + pipe(-30, c.lower, o.lower);
+    if (o.leak) g += `<g data-leak="1">` + [[30, -52, 7], [40, -58, 9], [42, -46, 8]].map(([x, y, r]) => circle(x, y, r, c.gas, { sw: 1.8 })).join("") +
+      poly([[6, -62], [16, -50], [9, -51], [20, -40], [2, -50], [9, -50]], "#ffd23f", { sw: 1.4 }) + "</g>";
+    return g;
+  },
+    { anchor: [56, 102], options: { upper: "text", lower: "text", leak: [false, true] }, defaults: { upper: "O2", lower: "N2O", leak: false },
+      points: { top: [0, -101], door: [0, 0], leak: [36, -52], left: [-55, -50], right: [55, -50] },
+      notes: "Gas lines on a wall, as in a hospital or plant: two labelled pipes with valves. upper and lower name the gases. leak true shows gas escaping, a safety defect or hazard." });
+
+  bldg("signpost", "Signpost at a fork (two ways to go)", [204, 152], { main: "#2f7d4f", other: "#2e6db4", post: "#8a6a4b", road: "#8a8f98" }, (o, c) => {
+    const board = (pts, fill, label, x, y) => poly(pts, fill) + (label ? txt(x, y + CC.art.fit(label, 84, 16) * 0.36, label, { size: CC.art.fit(label, 84, 16), font: "head", fill: "#ffffff", maxw: 88 }) : "");
+    return path("M-13,-1 Q-15,-26 -80,-40 L-56,-44 Q-12,-34 0,-24 Q12,-34 56,-44 L80,-40 Q15,-26 13,-1 Z", { fill: c.road, sw: 2 }) +
+      path("M0,-4 V-18", { stroke: "#ffffff", sw: 2.4, dash: true }) + rect(-5, -146, 10, 130, c.post, { sw: 2 }) + circle(0, -146, 5, c.post, { sw: 2 }) +
+      board([[-100, -126], [-86, -142], [8, -142], [8, -110], [-86, -110]], c.main, o.left, -40, -126) +
+      board([[100, -86], [86, -102], [-8, -102], [-8, -70], [86, -70]], c.other, o.right, 40, -86);
+  },
+    { anchor: [102, 151], options: { left: "text", right: "text" }, defaults: { left: "LEFT", right: "RIGHT" },
+      points: { top: [0, -150], left: [-100, -126], right: [100, -86], door: [0, 0] },
+      notes: "A choice between two ways: extradite or prosecute, one remedy or another. left and right write the two boards, one or two short words each." });
+
+  bldg("glass-booth", "Glass booth (protective dock in court)", [108, 152], { main: "#7d8794", base: "#7a5a36", glass: "#9fd3ff" }, (o, c) =>
+    `<rect x="-48" y="-140" width="96" height="108" fill="${c.glass}" fill-opacity="0.22" stroke="${INK}" stroke-width="2"/>` +
+    path("M-40,-102 L-22,-132 M-40,-78 L-8,-132 M30,-44 L42,-64", { stroke: "#ffffff", sw: 4 }) +
+    [-52, 46].map((x) => rect(x, -142, 6, 112, c.main, { sw: 1.8 })).join("") + rect(-53, -150, 106, 10, c.main, { sw: 2 }) +
+    rect(-52, -34, 104, 34, c.base) + rect(-53, -38, 106, 7, c.main, { sw: 2 }) + (o.sign ? signBoard(0, -16, 80, 18, o.sign) : ""),
+    { anchor: [54, 151], points: { top: [0, -150], inside: [0, 0], door: [0, 0], left: [-53, -70], right: [53, -70] },
+      notes: "The bulletproof glass booth for an accused at trial. Draw the person first, then the booth at the same x and y, so the glass is in front. sign writes a label on its base." });
 
   // ------------------------------------------------------------ batch 3
   CC.register("embassy", {
