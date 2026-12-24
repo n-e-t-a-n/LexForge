@@ -62,7 +62,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
       '<div class="sr-only pl-say" aria-live="polite"></div>';
     document.body.appendChild(el);
     document.documentElement.classList.add("cc-playing");
-    P = { data, root, opener, el, pages, page: 0, pushed: false, swipe: null, cur: null, playing: false, paused: false, t: 0, raf: 0 };
+    // id marks this opening's own history entry
+    P = { data, root, opener, el, pages, id: Date.now(), page: 0, pushed: false, swipe: null, cur: null, playing: false, paused: false, t: 0, raf: 0 };
     const q = (s) => el.querySelector(s);
     q(".pl-close").addEventListener("click", close);
     q(".pl-back").addEventListener("click", back);
@@ -83,7 +84,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     el.addEventListener("pointerup", onSwipeEnd);
     el.addEventListener("pointercancel", () => { if (P) P.swipe = null; });
     // the browser's (or phone's) Back closes the player and leaves the reader on the comic
-    try { history.pushState({ ccPlay: true }, "", location.pathname + location.search + "#play"); P.pushed = true; } catch (e) { /* file pages may refuse */ }
+    try { history.pushState({ ccPlay: P.id }, "", location.pathname + location.search + "#play"); P.pushed = true; } catch (e) { /* file pages may refuse */ }
     show(0, true);
     q(".pl-next").focus();
     // it zooms up out of the button with a little overshoot; nothing waits for it
@@ -229,10 +230,13 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   // Back shows the page before, already finished
   function back() { if (P && P.page > 0) show(P.page - 1, false); }
 
+  // whether the browser is on the entry this opening made (the address alone can be an older one's)
+  const onOwnEntry = () => !!history.state && history.state.ccPlay === P.id;
+
   function close() {
     if (!P || P.closing) return;  // a second Esc while the Back is on its way would go back a page
     stop();
-    if (P.pushed && location.hash === "#play") {
+    if (P.pushed && onOwnEntry()) {
       P.closing = true;
       history.back();  // popstate closes it
       const was = P;
@@ -295,7 +299,16 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     b.querySelector(".lbl").textContent = name;
   }
 
-  function onPop() { if (P && location.hash !== "#play") teardown(); }
+  function onPop() { if (P && !onOwnEntry()) teardown(); }
+  // after a reload, or Forward, the address can still say #play with nothing open
+  function tidy() {
+    if (P || location.hash !== "#play") return;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file pages may refuse */ }
+  }
+  if (typeof window !== "undefined" && window.addEventListener) {
+    tidy();
+    window.addEventListener("popstate", tidy);
+  }
   // a resize redraws the tails, so a page mid-play draws its moment again
   function onResize() {
     if (!P) return;

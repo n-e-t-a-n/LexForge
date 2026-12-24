@@ -15,7 +15,8 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   const FINEST = 5;     // panel units: the library's smallest words. A still smaller speck doesn't get its own zoom
   const SLIP = 10;      // px a finger may move, and
   const HOLD = 500;     // ms it may rest, and still be a tap (longer is a long press, which selects text)
-  const DOUBLE = 350;   // ms after opening in which a second tap is the end of a double tap, not a close
+  const DOUBLE = 350;   // ms after opening or closing in which a second tap is the end of a double tap
+  const PINCHED = 1.05; // a page zoomed past this is being read already, and Close could be off the screen
 
   // How wide to draw a panel of W units. page: its width on the page, px. words and drawn: the smallest words
   // in its bubbles and cards, and in its drawing, in units. widest: its widest bubble or card, in units.
@@ -44,6 +45,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   }
 
   let Z = null;  // the open view
+  let closedAt = 0;
   const reduced = () => !CC.motionOk();
   const clamp01 = (v) => Math.max(0, Math.min(1, v));
 
@@ -70,6 +72,21 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     box.scrollLeft += Math.min(0, b.left - left - edge) || Math.max(0, b.right - left - box.clientWidth + edge);
   }
 
+  // The first view can cut through a bubble or card next to the tapped spot (fractions of the picture):
+  // then it slides to show the nearest one whole.
+  function revealNearest(box, copy, fx, fy) {
+    const s = copy.getBoundingClientRect(), x = s.left + fx * s.width, y = s.top + fy * s.height;
+    const left = box.getBoundingClientRect().left, right = left + box.clientWidth;
+    let cut = false, nearest = null, least = Infinity;
+    copy.querySelectorAll(".bub").forEach((bub) => {
+      const b = bub.getBoundingClientRect();
+      if (b.left < right && b.right > left && (b.left < left || b.right > right)) cut = true;
+      const d = Math.hypot(Math.max(b.left - x, 0, x - b.right), Math.max(b.top - y, 0, y - b.bottom));
+      if (d < least) { least = d; nearest = bub; }
+    });
+    if (cut) reveal(box, nearest);
+  }
+
   function open(stage, x, y, hit) {
     const tapped = [...stage.querySelectorAll(".bub")].indexOf(hit);
     document.querySelectorAll(".cc-zoom").forEach((n) => n.remove());  // one still fading away
@@ -92,22 +109,27 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     document.body.appendChild(el);
     document.documentElement.classList.add("cc-zoomed");
     Z = { el, box, stage, copy, from, pushed: false, since: Date.now() };
+    Z.id = Z.since;  // marks this opening's own history entry
     size(fx, fy);
     if (tapped >= 0) reveal(box, copy.querySelectorAll(".bub")[tapped]);
+    else revealNearest(box, copy, fx, fy);
     close.addEventListener("click", shut);
     watchTaps(box, () => { if (Z && Date.now() - Z.since > DOUBLE) shut(); });
     document.addEventListener("keydown", onKey);
     window.addEventListener("popstate", onPop);
     window.addEventListener("resize", onResize);
     // the browser's (or phone's) Back closes it and leaves the reader on the comic
-    try { history.pushState({ ccZoom: true }, "", location.pathname + location.search + "#zoom"); Z.pushed = true; } catch (e) { /* file pages may refuse */ }
+    try { history.pushState({ ccZoom: Z.id }, "", location.pathname + location.search + "#zoom"); Z.pushed = true; } catch (e) { /* file pages may refuse */ }
     close.focus({ preventScroll: true });
     if (!reduced() && el.animate) el.animate([{ opacity: 0, transform: "scale(.92)" }, { opacity: 1, transform: "none" }], { duration: 180, easing: "ease-out" });
   }
 
+  // whether the browser is on the entry this opening made (the address alone can be an older one's)
+  const onOwnEntry = () => !!history.state && history.state.ccZoom === Z.id;
+
   function shut() {
     if (!Z || Z.closing) return;  // a second Esc while the Back is on its way would go back a page
-    if (Z.pushed && location.hash === "#zoom") {
+    if (Z.pushed && onOwnEntry()) {
       Z.closing = true;
       history.back();  // popstate closes it
       const was = Z;
@@ -123,6 +145,7 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     window.removeEventListener("resize", onResize);
     document.documentElement.classList.remove("cc-zoomed");
     Z = null;
+    closedAt = Date.now();
     if (from && from.isConnected) {
       if (from.matches("figure.panel")) from.tabIndex = -1;
       from.focus({ preventScroll: true });
@@ -136,7 +159,16 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
     setTimeout(gone, 400);  // in case the animation never runs (a background tab)
   }
 
-  function onPop() { if (Z && location.hash !== "#zoom") teardown(); }
+  function onPop() { if (Z && !onOwnEntry()) teardown(); }
+  // after a reload, or Forward, the address can still say #zoom with nothing open
+  function tidy() {
+    if (Z || location.hash !== "#zoom") return;
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) { /* file pages may refuse */ }
+  }
+  if (typeof window !== "undefined" && window.addEventListener) {
+    tidy();
+    window.addEventListener("popstate", tidy);
+  }
   // the phone turned: the same spot stays in the middle at the new size
   function onResize() {
     if (!Z) return;
@@ -170,7 +202,10 @@ var CC = (typeof window !== "undefined" ? window : globalThis).CC ||
   CC.enlarge = {
     // the comic page's pictures (Play's are its own: a tap there turns the page on)
     wire(root) {
-      root.querySelectorAll("main.grid .stage").forEach((stage) => watchTaps(stage, (x, y, bub) => { if (!Z) open(stage, x, y, bub); }));
+      root.querySelectorAll("main.grid .stage").forEach((stage) => watchTaps(stage, (x, y, bub) => {
+        const zoomed = window.visualViewport && window.visualViewport.scale > PINCHED;
+        if (!Z && !zoomed && Date.now() - closedAt > DOUBLE) open(stage, x, y, bub);
+      }));
     },
   };
 })(CC);
